@@ -1,0 +1,90 @@
+package com.gustate.uotan.uotan_multiplatform
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.rememberNavController
+import com.gustate.uotan.uotan_multiplatform.setting.data.SettingStorage
+import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
+import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
+import com.gustate.uotan.uotan_multiplatform.ui.theme.UotanTheme
+import com.gustate.uotan.uotan_multiplatform.ui.weight.dialog.TextToast
+import com.gustate.uotan.uotan_multiplatform.ui.weight.snackbar.SnackbarManager
+import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.NavigateHost
+import dev.chrisbanes.haze.rememberHazeState
+
+@Composable
+fun App() {
+
+    // 设置管理
+    SettingsManager.init(SettingStorage())
+
+    val settingsManager = remember { SettingsManager.instance }
+    val currentTheme by settingsManager.themeFlow.collectAsState()
+    val currentMonet by settingsManager.monetFlow.collectAsState()
+
+    UotanTheme(
+        themeType = currentTheme,
+        dynamicColorForce = currentMonet
+    ) {
+
+        val navController = rememberNavController()
+
+        val hazeState = rememberHazeState()
+        val snackbarHostState = remember { SnackbarHostState() }
+
+        LaunchedEffect(key1 = Unit) {
+            SnackbarManager.messagesFlow().collect { msg ->
+                val result = snackbarHostState.showSnackbar(
+                    message = msg.message,
+                    actionLabel = msg.action,
+                    duration = msg.duration
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    msg.onAction?.invoke()
+                }
+            }
+        }
+
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+        ) {
+            val isLargeScreen = maxWidth >= 600.dp
+            NavigateHost(
+                navController = navController,
+                startDestination = NavDestination.Welcome,
+                settingsManager = settingsManager,
+                hazeState = hazeState
+            )
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(
+                        alignment =
+                            if (isLargeScreen) Alignment.BottomEnd
+                            else Alignment.BottomCenter
+                    )
+            ) {
+                TextToast(
+                    message = snackbarHostState
+                        .currentSnackbarData
+                        ?.visuals
+                        ?.message
+                        ?: "",
+                    isLargeScreen = isLargeScreen,
+                    hazeState = hazeState
+                )
+            }
+        }
+    }
+}

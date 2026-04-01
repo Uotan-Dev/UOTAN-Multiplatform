@@ -1,0 +1,116 @@
+package com.gustate.uotan.uotan_multiplatform.utils.nav
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import com.gustate.uotan.uotan_multiplatform.AppModeViewModel
+import com.gustate.uotan.uotan_multiplatform.main.MainScreen
+import com.gustate.uotan.uotan_multiplatform.section.SectionPage
+import com.gustate.uotan.uotan_multiplatform.setting.SettingScreen
+import com.gustate.uotan.uotan_multiplatform.setting.SettingType
+import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
+import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyPage
+import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyType
+import com.gustate.uotan.uotan_multiplatform.setting.theme.ThemeScreen
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
+import com.gustate.uotan.uotan_multiplatform.startup.login.LoginPage
+import com.gustate.uotan.uotan_multiplatform.startup.login.LoginViewModel
+import com.gustate.uotan.uotan_multiplatform.startup.login.TwoStepPage
+import com.gustate.uotan.uotan_multiplatform.startup.welcome.WelcomePage
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+
+@Composable
+fun NavigateHost(
+    navController: NavHostController,
+    startDestination: NavDestination,
+    settingsManager: SettingsManager,
+    hazeState: HazeState
+) {
+    val pageModifier = Modifier
+        .fillMaxSize()
+        .background(color = uotanColors.background)
+        .hazeSource(state = hazeState)
+        .fillMaxSize()
+        .statusBarsPadding()
+    NavHost(
+        navController = navController,
+        startDestination = startDestination.route,
+        modifier = Modifier
+            .background(color = uotanColors.background)
+            .hazeSource(state = hazeState)
+    ) {
+        composable(route = NavDestination.Welcome.route) {
+            val viewModel = viewModel { AppModeViewModel() }
+            WelcomePage(
+                modifier = pageModifier,
+                viewModel = viewModel,
+                navController = navController,
+                hazeState = hazeState
+            )
+        }
+        composable(route = NavDestination.Login.route) {
+            val viewModel = viewModel { LoginViewModel() }
+            LoginPage(
+                modifier = pageModifier,
+                viewModel = viewModel,
+                navController = navController,
+                hazeState = hazeState
+            )
+        }
+        composable(route = NavDestination.LoginTwoStep.route) {
+            val parentEntry = remember {
+                navController.getBackStackEntry(NavDestination.Login.route)
+            }
+            val viewModel: LoginViewModel = viewModel(viewModelStoreOwner = parentEntry)
+            TwoStepPage(
+                modifier = pageModifier,
+                viewModel = viewModel,
+                navController = navController,
+                hazeState = hazeState
+            )
+        }
+
+        composable(route = NavDestination.Settings.route) {
+            SettingScreen(
+                hazeState = hazeState,
+                navController
+            )
+        }
+        composable<NavDestination.Setting> { backStackEntry ->
+            val args = backStackEntry.toRoute<NavDestination.Setting>()
+            val settingType = SettingType.fromRoute(args.type) ?: return@composable
+            when (settingType) {
+                SettingType.THEME -> ThemeScreen(settingsManager = settingsManager)
+                else -> { }
+            }
+        }
+
+        composable<NavDestination.Privacy> { backStackEntry ->
+            // 从路由参数中获取 type 参数
+            val args = backStackEntry.toRoute<NavDestination.Privacy>()
+            val privacyType = PrivacyType.fromRoute(args.type) ?: return@composable
+            PrivacyPage(
+                modifier = Modifier,
+                navController = navController,
+                privacyType = privacyType
+            )
+        }
+        composable(route = NavDestination.Home.route) {
+            MainScreen(
+                navController = navController
+            )
+        }
+    }
+}

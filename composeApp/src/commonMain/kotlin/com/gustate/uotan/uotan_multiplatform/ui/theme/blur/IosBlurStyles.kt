@@ -1,0 +1,88 @@
+package com.gustate.uotan.uotan_multiplatform.ui.theme.blur
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.unit.dp
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+
+/**
+ * UOTAN 主题 (默认) BlurStyle
+ * 继承自 [BaseBlurStyles]
+ * @see BaseBlurStyles
+ * @see BlurStyles
+ * @see dev.chrisbanes.haze.blur.HazeBlurStyle
+ * @see com.gustate.uotan.uotan_multiplatform.ui.theme.UotanTheme
+ */
+class UotanBlurStyles : BaseBlurStyles() {
+
+    /**
+     * 顶栏模糊样式的 UOTAN 主题实现
+     * @return [HazeBlurStyle] 实例
+     * @see HazeBlurStyle
+     */
+    @Composable
+    @ReadOnlyComposable
+    override fun topBarBlurStyle() = baseBlurStyle(
+        blurRadius = 24.dp,
+        containerColor = uotanColors.background,
+        lightAlpha = 0.84f,
+        darkAlpha = 0.62f
+    )
+
+    /**
+     * 底栏模糊样式的 UOTAN 主题实现
+     * @return [HazeBlurStyle] 实例
+     * @see HazeBlurStyle
+     */
+    @Composable
+    @ReadOnlyComposable
+    override fun bottomBarBlurStyle() = baseBlurStyle(
+        blurRadius = 24.dp,
+        containerColor = uotanColors.card,
+        lightAlpha = 0.84f,
+        darkAlpha = 0.62f
+    )
+
+    /**
+     * 填充按钮模糊样式的 UOTAN 主题实现
+     * @return [HazeBlurStyle] 实例
+     * @see HazeBlurStyle
+     */
+    @Composable
+    @ReadOnlyComposable
+    override fun filledButtonBlurStyle() = baseBlurStyle(
+        containerColor = uotanColors.filledButton,
+        lightAlpha = 0.52f,
+        darkAlpha = 0.48f
+    )
+
+    /**
+     * 卡片模糊样式的 UOTAN 主题实现
+     * @return [HazeBlurStyle] 实例
+     * @see HazeBlurStyle
+     */
+    @Composable
+    @ReadOnlyComposable
+    override fun cardBlurStyle() = baseBlurStyle(
+        blurRadius = 18.dp,
+        containerColor = uotanColors.card,
+        lightAlpha = 0.92f,
+        darkAlpha = 0.86f
+    )
+
+    /**
+     * 表单模糊样式的 UOTAN 主题实现
+     * @return [HazeBlurStyle] 实例
+     * @see HazeBlurStyle
+     */
+    @Composable
+    @ReadOnlyComposable
+    override fun sheetBlurStyle() = baseBlurStyle(
+        blurRadius = 48.dp,
+        containerColor = uotanColors.background,
+        lightAlpha = 0.42f,
+        darkAlpha = 0.54f
+    )
+
+}

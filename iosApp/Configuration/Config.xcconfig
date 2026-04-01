@@ -1,0 +1,7 @@
+TEAM_ID=
+
+PRODUCT_NAME=uotan_multiplatform
+PRODUCT_BUNDLE_IDENTIFIER=com.gustate.uotan.uotan_multiplatform.uotan_multiplatform$(TEAM_ID)
+
+CURRENT_PROJECT_VERSION=1
+MARKETING_VERSION=1.0
