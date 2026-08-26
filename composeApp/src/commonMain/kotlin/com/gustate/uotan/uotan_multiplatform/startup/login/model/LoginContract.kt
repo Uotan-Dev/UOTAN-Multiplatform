@@ -1,5 +1,7 @@
 package com.gustate.uotan.uotan_multiplatform.startup.login.model
 
+import com.gustate.uotan.uotan_multiplatform.utils.model.UserId
+
 data class LoginUiState(
     val loading: Boolean = false,
     val twoFactor: TwoFactorInfo? = null,
@@ -7,9 +9,9 @@ data class LoginUiState(
 )
 
 data class TwoFactorInfo(
-    val url: String,
-    val xfToken: String,
-    val provider: String
+    val userId: UserId,
+    val tfaToken: String,
+    val tfaProvider: String
 )
 
 data class ErrorDialogState(

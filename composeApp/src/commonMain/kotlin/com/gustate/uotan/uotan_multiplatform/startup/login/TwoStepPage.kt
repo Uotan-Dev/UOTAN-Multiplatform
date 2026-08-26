@@ -22,8 +22,8 @@ import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.ui.theme.buttonBasicTextStyle
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.textButtonColors
-import com.gustate.uotan.uotan_multiplatform.ui.weight.UotanLogo
-import com.gustate.uotan.uotan_multiplatform.ui.weight.text.Input
+import com.gustate.uotan.uotan_multiplatform.ui.widget.UotanLogo
+import com.gustate.uotan.uotan_multiplatform.ui.widget.text.Input
 import com.kyant.capsule.ContinuousRoundedRectangle
 import dev.chrisbanes.haze.HazeState
 import org.jetbrains.compose.resources.stringResource
@@ -46,7 +46,7 @@ fun TwoStepPage(
     hazeState: HazeState
 ) {
     val loginState by viewModel.uiState.collectAsState()
-    val provider = loginState.twoFactor?.provider
+    val provider = loginState.twoFactor?.tfaProvider
         /*BaseDialog(
             title = "Two-Factor",
             description = stringResource(resource = Res.string.intent_error_dialog),
@@ -105,7 +105,7 @@ fun TwoStepForm(
     modifier: Modifier = Modifier
 ) {
     val loginState by viewModel.uiState.collectAsState()
-    val provider = loginState.twoFactor?.provider
+    val provider = loginState.twoFactor?.tfaProvider
     var code by rememberSaveable { mutableStateOf(value = "") }
     Column(
         modifier = modifier
