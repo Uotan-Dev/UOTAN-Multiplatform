@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.text
+package com.gustate.uotan.uotan_multiplatform.ui.widget.text
 
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text

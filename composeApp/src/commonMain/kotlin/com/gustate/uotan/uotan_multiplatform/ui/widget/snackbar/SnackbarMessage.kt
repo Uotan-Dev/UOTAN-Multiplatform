@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.snackbar
+package com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar
 
 import androidx.compose.material3.SnackbarDuration
 

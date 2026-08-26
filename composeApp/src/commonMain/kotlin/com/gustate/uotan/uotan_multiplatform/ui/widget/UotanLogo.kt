@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight
+package com.gustate.uotan.uotan_multiplatform.ui.widget
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row

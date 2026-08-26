@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.text
+package com.gustate.uotan.uotan_multiplatform.ui.widget.text
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -32,7 +32,7 @@ expect fun rememberSpriteBitmap(): ImageBitmap
 /**
  * 渲染 (位移和裁切) 表情
  * @param modifier 请参考 [Modifier] 说明
- * @param sprite 用 [rememberSpriteBitmap] 获取雪碧图
+ * @param sprite 用 [com.uotan.forum.ui.widget.text.rememberSpriteBitmap] 获取雪碧图
  * @param smilie 雪碧图中单独的表情 定义在 [Smilie] 数据类
  * @param fontSize 后面转为 dp [TextUnit] 来确定实际宽高
  */
@@ -80,7 +80,7 @@ private fun SmilieSprite(
  * @param fontSize 表情图标的显示尺寸 [TextUnit] (通常与文字字号一致)
  * @param smilies 雪碧图表情位置映射表 [List]<[Smilie]>, 默认表情集合 [Smilie.smilieList]
  * @param inlineMap 缓存内联内容位 [Map] 成对 <[String], [InlineTextContent]> (避免重复创建)
- * @param sprite 用 [rememberSpriteBitmap] 获取雪碧图
+ * @param sprite 用 [com.uotan.forum.ui.widget.text.rememberSpriteBitmap] 获取雪碧图
  * @return [AnnotatedString] 可直接被 [Text] 使用的富文本
  */
 @Suppress("unused")
@@ -153,7 +153,7 @@ private fun buildSmilieAnnotatedString(
  * @param fontSize 表情图标的显示尺寸 [TextUnit]
  * @param smilies 雪碧图表情位置映射表
  * @param inlineMap 缓存内联内容位
- * @param sprite 用 [rememberSpriteBitmap] 获取雪碧图
+ * @param sprite 用 [com.uotan.forum.ui.widget.text.rememberSpriteBitmap] 获取雪碧图
  * @return [AnnotatedString] 保留原有样式并解析表情
  */
 private fun buildSmilieAnnotatedString(
@@ -198,7 +198,7 @@ private fun buildSmilieAnnotatedString(
  * @param fontSize 表情图标的显示尺寸 [TextUnit]
  * @param triggers 表情与 ID 映射表
  * @param inlineMap 缓存内联内容位
- * @param sprite 用 [rememberSpriteBitmap] 获取雪碧图
+ * @param sprite 用 [com.uotan.forum.ui.widget.text.rememberSpriteBitmap] 获取雪碧图
  * @return [AnnotatedString] 保留原有样式并解析表情
  */
 private fun appendWithSmilies(

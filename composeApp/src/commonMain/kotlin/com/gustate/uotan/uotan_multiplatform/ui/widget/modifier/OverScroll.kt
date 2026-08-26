@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.modifier
+package com.gustate.uotan.uotan_multiplatform.ui.widget.modifier
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationState

@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.button
+package com.gustate.uotan.uotan_multiplatform.ui.widget.button
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

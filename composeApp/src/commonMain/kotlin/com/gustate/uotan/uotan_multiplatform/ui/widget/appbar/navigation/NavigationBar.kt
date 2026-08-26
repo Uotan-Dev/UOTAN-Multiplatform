@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation
+package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,8 +17,8 @@ import androidx.compose.ui.unit.dp
 import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanThemes
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation.ios.IosNavigationBar
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation.uotan.UotanNavigationBar
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.ios.IosNavigationBar
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.uotan.UotanNavigationBar
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.HazeState

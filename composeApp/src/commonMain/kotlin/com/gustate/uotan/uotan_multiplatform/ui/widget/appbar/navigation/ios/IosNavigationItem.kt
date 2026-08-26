@@ -1,10 +1,9 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation.ios
+package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.ios
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText

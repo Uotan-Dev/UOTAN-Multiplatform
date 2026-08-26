@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation.rail
+package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.rail
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,7 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFirst
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
-import com.gustate.uotan.uotan_multiplatform.ui.weight.UotanLogo
+import com.gustate.uotan.uotan_multiplatform.ui.widget.UotanLogo
 import com.kyant.capsule.ContinuousRoundedRectangle
 import org.jetbrains.compose.resources.painterResource
 import uotan_multiplatform.composeapp.generated.resources.Res

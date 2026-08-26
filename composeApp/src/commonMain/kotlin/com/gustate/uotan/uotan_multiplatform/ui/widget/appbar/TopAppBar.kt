@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.appbar
+package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -74,7 +74,6 @@ import kotlin.math.roundToInt
  * @param onRightIconClick 左侧按钮点击回调
  * @param leftIcon 左侧导航图标插槽，默认显示返回箭头
  */
-@Suppress("AssignedValueIsNeverRead")
 @Composable
 fun TopAppBar(
     modifier: Modifier = Modifier,

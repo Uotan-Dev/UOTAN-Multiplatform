@@ -1,13 +1,13 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation
+package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanThemes
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation.ios.IosNavigationItem
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation.material.MaterialNavigationItem
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation.uotan.UotanNavigationBarItem
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.ios.IosNavigationItem
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.material.MaterialNavigationItem
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.uotan.UotanNavigationBarItem
 
 @Composable
 fun NavigationItem(

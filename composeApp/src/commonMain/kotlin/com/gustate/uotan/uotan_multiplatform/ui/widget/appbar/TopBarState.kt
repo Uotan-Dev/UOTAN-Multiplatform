@@ -1,10 +1,9 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.appbar
+package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf

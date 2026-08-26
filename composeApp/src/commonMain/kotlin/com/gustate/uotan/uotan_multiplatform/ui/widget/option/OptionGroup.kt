@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.option
+package com.gustate.uotan.uotan_multiplatform.ui.widget.option
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background

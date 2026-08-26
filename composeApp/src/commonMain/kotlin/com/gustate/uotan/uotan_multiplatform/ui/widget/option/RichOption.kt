@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.option
+package com.gustate.uotan.uotan_multiplatform.ui.widget.option
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

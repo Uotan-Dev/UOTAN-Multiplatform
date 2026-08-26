@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.toast
+package com.gustate.uotan.uotan_multiplatform.ui.widget.toast
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable

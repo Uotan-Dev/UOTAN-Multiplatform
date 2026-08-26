@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation.rail
+package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.rail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation.rail.NavigationRailItemColors.Companion.defaultNavigationRailItemColors
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.rail.NavigationRailItemColors.Companion.defaultNavigationRailItemColors
 import com.kyant.capsule.ContinuousRoundedRectangle
 
 @Composable

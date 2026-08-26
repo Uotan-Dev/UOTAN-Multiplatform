@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.dialog
+package com.gustate.uotan.uotan_multiplatform.ui.widget.dialog
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box

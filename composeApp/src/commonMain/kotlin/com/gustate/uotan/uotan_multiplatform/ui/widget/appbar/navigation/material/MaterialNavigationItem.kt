@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation.material
+package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.material
 
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationItemColors

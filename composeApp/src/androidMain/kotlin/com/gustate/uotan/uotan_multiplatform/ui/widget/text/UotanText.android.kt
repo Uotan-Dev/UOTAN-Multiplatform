@@ -1,4 +1,4 @@
-package com.uotan.forum.ui.widget.text
+package com.gustate.uotan.uotan_multiplatform.ui.widget.text
 
 import android.annotation.SuppressLint
 import android.graphics.BitmapFactory

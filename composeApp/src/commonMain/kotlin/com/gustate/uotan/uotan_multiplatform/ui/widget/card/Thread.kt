@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.card
+package com.gustate.uotan.uotan_multiplatform.ui.widget.card
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box

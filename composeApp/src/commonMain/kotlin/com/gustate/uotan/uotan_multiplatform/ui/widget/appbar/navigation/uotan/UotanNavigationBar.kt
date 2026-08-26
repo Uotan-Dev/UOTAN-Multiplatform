@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.navigation.uotan
+package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.uotan
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
