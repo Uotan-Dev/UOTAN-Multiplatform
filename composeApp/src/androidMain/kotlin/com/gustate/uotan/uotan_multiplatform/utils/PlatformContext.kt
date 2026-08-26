@@ -1,10 +1,12 @@
-package com.uotan.forum.utils
+package com.gustate.uotan.uotan_multiplatform.utils
+
+import android.app.Application
 
 object PlatformContext {
-    lateinit var context: com.uotan.forum.Application
+    lateinit var context: Application
         private set
 
-    fun init(application: com.uotan.forum.Application) {
+    fun init(application: Application) {
         this.context = application
     }
 }

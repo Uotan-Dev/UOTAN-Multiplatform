@@ -10,3 +10,15 @@ import platform.UIKit.UIScreen
 actual fun getDeviceWidth(): Double {
     return UIScreen.mainScreen.bounds.useContents { size.width }
 }
+
+actual fun getDeviceId(): String {
+    TODO("Not yet implemented")
+}
+
+actual fun getDeviceName(): String {
+    TODO("Not yet implemented")
+}
+
+actual fun getDeviceOS(): String {
+    TODO("Not yet implemented")
+}

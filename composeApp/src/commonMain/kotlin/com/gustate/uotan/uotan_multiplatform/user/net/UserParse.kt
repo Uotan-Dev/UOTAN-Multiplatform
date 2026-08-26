@@ -14,7 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 
-object UserParse {
+/*object UserParse {
 
     suspend fun parseMineData(
         userId: UserId = -1,
@@ -331,4 +331,4 @@ object UserParse {
                 onException(e)
             }
         }
-}
+}*/

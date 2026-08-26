@@ -1,5 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.data
-
+package com.gustate.uotan.uotan_multiplatform.user.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -8,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.gustate.uotan.uotan_multiplatform.user.model.Mine
+import com.gustate.uotan.uotan_multiplatform.utils.PlatformContext
 import com.gustate.uotan.uotan_multiplatform.utils.net.UserId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -21,7 +21,7 @@ actual class UserDataStorage actual constructor() {
     private val json = Json { ignoreUnknownKeys = true }
 
     private fun getAndroidContext(): Context {
-        return _root_ide_package_.com.uotan.forum.utils.PlatformContext.context
+        return PlatformContext.context
     }
 
     actual suspend fun saveMineData(userId: UserId, mine: Mine) {

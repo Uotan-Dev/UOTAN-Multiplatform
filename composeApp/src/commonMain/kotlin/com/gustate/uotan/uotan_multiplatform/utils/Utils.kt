@@ -16,7 +16,6 @@ object Utils {
         get() = "$baseUrl/api"
     const val USER_AGENT = "UotanAPP/1.0"
     const val TIMEOUT_MS = 300000
-    const val XF_API_KEY = "JHXfW92A_j7wHMJM6tK8Py6Albj0KZpV"
     var userId: UserId = -1
     val isLogin: Boolean
         get() = userId == -1
@@ -41,3 +40,9 @@ object Utils {
 
 @Composable
 expect fun getDeviceWidth(): Double
+
+expect fun getDeviceId(): String
+
+expect fun getDeviceName(): String
+
+expect fun getDeviceOS(): String

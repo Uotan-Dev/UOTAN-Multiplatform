@@ -6,21 +6,25 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AllTokenResp(
     val status: String,
+    @SerialName(value = "user_id")
+    val userId: UserId,
     val token: String,
     @SerialName(value = "refresh_expires")
-    val refreshExpires: String,
+    val refreshExpires: Int,
 )
 
 @Serializable
 data class TFAToken(
     val status: String,
+    @SerialName(value = "user_id")
+    val userId: UserId,
     @SerialName(value = "tfa_type")
     val tfaType: String,
     @SerialName(value = "tfa_token")
     val tfaToken: String
 )
 
-object TokenError { 
+object AuthError {
     
     // 登录
     // 登录次数过多错误代码

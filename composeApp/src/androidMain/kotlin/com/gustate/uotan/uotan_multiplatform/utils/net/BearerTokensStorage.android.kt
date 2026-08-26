@@ -11,15 +11,15 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Android 平台下的 Bearer Token 存储实现
  */
-actual class BearerTokensStorage {
+actual object BearerTokensStorage {
 
-    companion object {
-        // 本地 Prefs 文件名开头
-        const val PREFS_START_NAME = "tokens_"
-        // Token 表列名
-        const val PREFS_ACCESS_TOKEN = "access_token"
-        const val PREFS_REFRESH_TOKEN = "refresh_token"
-    }
+    // 本地 Prefs 文件名开头
+    const val PREFS_START_NAME = "tokens_"
+    // Token 表列名
+    const val PREFS_ACCESS_TOKEN = "access_token"
+    const val PREFS_REFRESH_TOKEN = "refresh_token"
+    const val PREFS_USER_ID_LIST = "user_ids"
+    const val PREFS_CURRENT_USER_ID = "current_user_id"
 
     // 该类依赖安卓 Context
     private val context = PlatformContext.context
@@ -64,7 +64,7 @@ actual class BearerTokensStorage {
         userIdsPrefsMutex.withLock {
             val prefs = getUserIdListPrefs()
             val currentIds = prefs
-                .getString("user_ids", "")
+                .getString(PREFS_USER_ID_LIST, "")
                 ?: ""
             val idsSet = currentIds
                 .split(",")
@@ -72,9 +72,14 @@ actual class BearerTokensStorage {
                 .toMutableSet()
             if (idsSet.add(userId.toString())) {
                 prefs.edit {
+                    remove(PREFS_CURRENT_USER_ID)
                     putString(
-                        "user_ids",
+                        PREFS_USER_ID_LIST,
                         idsSet.joinToString(",")
+                    )
+                    putString(
+                        PREFS_CURRENT_USER_ID,
+                        userId.toString()
                     )
                 }
             }
@@ -94,7 +99,7 @@ actual class BearerTokensStorage {
         userIdsPrefsMutex.withLock {
             val prefs = getUserIdListPrefs()
             val currentIds = prefs
-                .getString("user_ids", "")
+                .getString(PREFS_USER_ID_LIST, "")
                 ?: ""
             val idsSet = currentIds
                 .split(",")
@@ -102,8 +107,9 @@ actual class BearerTokensStorage {
                 .toMutableSet()
             if (idsSet.remove(userId.toString())) {
                 prefs.edit {
+                    remove(PREFS_CURRENT_USER_ID)
                     putString(
-                        "user_ids",
+                        PREFS_USER_ID_LIST,
                         idsSet.joinToString(",")
                     )
                 }
@@ -121,7 +127,7 @@ actual class BearerTokensStorage {
         // 读取用户 ID 列表
         val prefs = getUserIdListPrefs()
         val idsString = prefs
-            .getString("user_ids", "")
+            .getString(PREFS_USER_ID_LIST, "")
             ?: ""
         val userIds = idsString
             .split(",")
@@ -131,6 +137,29 @@ actual class BearerTokensStorage {
         return userIds.mapNotNull { userId ->
             val tokens = getUserTokens(userId)
             tokens?.let { mapOf(userId to it) }
+        }
+    }
+
+    /**
+     * 获取当前用户 ID
+     * @return UserId 用户 ID 的类型别名
+     * @see UserId 用户 ID 的类型别名
+     */
+    actual suspend fun getCurrentUserId(): UserId? =
+        getUserIdListPrefs().getString(PREFS_CURRENT_USER_ID, null)?.toInt()
+
+    /**
+     * 设置当前用户 ID
+     * @param userId 用户 ID
+     * @see UserId 用户 ID 的类型别名
+     */
+    actual suspend fun setCurrentUserId(userId: UserId) {
+        getUserIdListPrefs().edit {
+            remove(PREFS_CURRENT_USER_ID)
+            putString(
+                PREFS_CURRENT_USER_ID,
+                userId.toString()
+            )
         }
     }
 
@@ -148,24 +177,12 @@ actual class BearerTokensStorage {
     }
 
     /**
-     * 通过 Prefs 名取 Tokens Prefs 对象
-     * @param prefsName Prefs 名称
-     * @return SharedPreferences 对象
-     */
-    private fun getTokensPrefs(prefsName: String): SharedPreferences {
-        return context.getSharedPreferences(
-            prefsName,
-            Context.MODE_PRIVATE
-        )
-    }
-
-    /**
      * 取登录用户 ID 列表 Prefs 对象
      * @return SharedPreferences 对象
      */
     private fun getUserIdListPrefs(): SharedPreferences {
         return context.getSharedPreferences(
-            "user_ids",
+            PREFS_USER_ID_LIST,
             Context.MODE_PRIVATE
         )
     }

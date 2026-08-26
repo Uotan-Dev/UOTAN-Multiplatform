@@ -5,7 +5,7 @@ import io.ktor.client.plugins.auth.providers.BearerTokens
 /**
  * Bearer Token 存储
  */
-expect class BearerTokensStorage {
+expect object BearerTokensStorage {
 
     /**
      * 获取指定用户的 Token
@@ -36,5 +36,19 @@ expect class BearerTokensStorage {
      * @see BearerTokens Bearer Token 对象
      */
     suspend fun getAllTokens(): List<Map<UserId, BearerTokens>>
+
+    /**
+     * 获取当前用户 ID
+     * @return UserId 用户 ID 的类型别名
+     * @see UserId 用户 ID 的类型别名
+     */
+    suspend fun getCurrentUserId(): UserId?
+
+    /**
+     * 设置当前用户 ID
+     * @param userId 用户 ID
+     * @see UserId 用户 ID 的类型别名
+     */
+    suspend fun setCurrentUserId(userId: UserId)
 
 }

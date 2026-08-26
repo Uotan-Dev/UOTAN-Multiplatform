@@ -1,39 +1,84 @@
 package com.gustate.uotan.uotan_multiplatform.utils.net
 
+import com.gustate.uotan.uotan_multiplatform.startup.login.net.AuthRepo
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.cookies.HttpCookies
+import io.ktor.client.plugins.auth.Auth
+import io.ktor.client.plugins.auth.providers.BearerTokens
+import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.request.header
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-class KtorClient {
-    private val clients = mutableMapOf<UserId, HttpClient>()
+object KtorClient {
 
-    operator fun get(userId: UserId): HttpClient {
-        return clients.getOrPut(key = userId) {
-            HttpClient {
-                engine {
-                    followRedirects = true
-                }
-                install(plugin = DefaultRequest) {
-                    //header("User-Agent", Utils.USER_AGENT)
-                    header(
-                        "Accept",
-                        "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8"
-                    )
-                    header("Accept-Language", "zh-CN,zh;q=0.9")
-                    header("Connection", "keep-alive")
-                }
-                install(plugin = HttpCookies) {
-                    storage = PersistentCookiesStorage(userId)
-                }
-                install(plugin = HttpTimeout) {
-                    connectTimeoutMillis = 30_000
-                    requestTimeoutMillis = 30_000
-                    socketTimeoutMillis = 30_000
+    private val cacheMutex = Mutex()
+    private val cache = mutableMapOf<UserId, HttpClient>()
+
+    suspend fun getUserClient(userId: UserId): HttpClient {
+
+        // 使用互斥锁保护对缓存的访问
+        cacheMutex.withLock {
+            return cache.getOrPut(key = userId) {
+                HttpClient {
+
+                    // 为请求添加默认 User-Agent
+                    install(plugin = DefaultRequest) {
+                        header("User-Agent", Utils.USER_AGENT)
+                    }
+
+                    // 为 Client 添加鉴权逻辑
+                    install(plugin = Auth) {
+                        // UOTAN-API 采用 Bearer Token 鉴权方式
+                        bearer {
+
+                            // 关闭 Token 缓存
+                            cacheTokens = false
+
+                            // 加载令牌
+                            loadTokens {
+                                // 在本地中查找令牌
+                                // 若不存在当前账户令牌, 返回空令牌或触发登录逻辑
+                                BearerTokensStorage
+                                    .getUserTokens(userId)
+                                    ?: BearerTokens(
+                                        accessToken = "",
+                                        refreshToken = ""
+                                    )
+                            }
+
+                            // Access 令牌过期时, 触发刷新令牌逻辑
+                            refreshTokens {
+                                oldTokens?.let { AuthRepo.refreshTokens(oldTokens = it) }
+                            }
+                        }
+                    }
+
+                    // 安装超时插件
+                    install(plugin = HttpTimeout) {
+                        connectTimeoutMillis = 10_000
+                        requestTimeoutMillis = 10_000
+                        socketTimeoutMillis = 10_000
+                    }
+
                 }
             }
+        }
+    }
+
+    // 专门用于登录/注册的“裸”客户端，不安装 Auth 插件
+    val publicClient = HttpClient {
+        // 为请求添加默认 User-Agent
+        install(plugin = DefaultRequest) {
+            header("User-Agent", Utils.USER_AGENT)
+        }
+        // 安装超时插件
+        install(plugin = HttpTimeout) {
+            connectTimeoutMillis = 10_000
+            requestTimeoutMillis = 10_000
+            socketTimeoutMillis = 10_000
         }
     }
 
@@ -41,14 +86,14 @@ class KtorClient {
      * 关闭指定账户的 HttpClient 并释放资源
      */
     suspend fun close(accountId: UserId) {
-        clients.remove(accountId)?.close()
+        cache.remove(accountId)?.close()
     }
 
     /**
      * 关闭所有账户的 HttpClient
      */
     suspend fun closeAll() {
-        clients.values.forEach { it.close() }
-        clients.clear()
+        cache.values.forEach { it.close() }
+        cache.clear()
     }
 }
