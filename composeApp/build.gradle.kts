@@ -6,7 +6,7 @@ val appVersionName = "2.00.0"
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidApplication)
+    alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.composeHotReload)
@@ -14,11 +14,6 @@ plugins {
 }
 
 kotlin {
-    androidTarget {
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_11)
-        }
-    }
 
     listOf(
         iosArm64(),
@@ -30,12 +25,23 @@ kotlin {
         }
     }
 
+    androidLibrary {
+        namespace = "com.gustate.uotan.uotan_multiplatform"
+        compileSdk = libs.versions.android.compileSdk.get().toInt()
+
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_11)
+        }
+
+        androidResources {
+            enable = true
+        }
+    }
+
     jvm()
 
     sourceSets {
         androidMain.dependencies {
-            implementation(libs.ui.tooling.preview)
-            implementation(libs.androidx.activity.compose)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.datastore.core)
             implementation(libs.androidx.datastore.preferences)
@@ -45,6 +51,11 @@ kotlin {
             implementation(libs.runtime)
             implementation(libs.foundation)
             implementation(libs.material3)
+            implementation(libs.adaptive)
+            // TODO("下3个引用仅用作查看实现，记得删，记得删，记得删")
+            implementation(libs.material3.adaptive.navigation.suite)
+            implementation(libs.adaptive.layout)
+            implementation(libs.adaptive.navigation)
             implementation(libs.ui)
             implementation(libs.components.resources)
             implementation(libs.ui.tooling.preview)
@@ -61,8 +72,11 @@ kotlin {
             // ktorio/ktor Apache-2.0 https://ktor.io/
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.logging)
+            implementation(libs.ktor.client.auth)
             // chrisbanes/haze Apache-2.0 https://github.com/chrisbanes/haze
             implementation(libs.haze)
+            implementation(libs.haze.blur)
+            implementation(libs.haze.blur.materials)
             // xfqwdsj/capsule Apache-2.0 https://github.com/xfqwdsj/capsule
             implementation(libs.capsule)
             // fleeksoft/ksoup MIT https://github.com/fleeksoft/ksoup
@@ -95,40 +109,19 @@ kotlin {
     }
 }
 
-android {
-    namespace = "com.gustate.uotan.uotan_multiplatform"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
-
-    defaultConfig {
-        applicationId = "com.gustate.uotan.uotan_multiplatform"
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = appVersionCode
-        versionName = appVersionName
-    }
-    packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
-    }
-    buildTypes {
-        getByName("release") {
-            isMinifyEnabled = false
-        }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-}
-
-dependencies {
-    debugImplementation(compose.uiTooling)
-}
-
 compose.desktop {
     application {
         mainClass = "com.gustate.uotan.uotan_multiplatform.MainKt"
+
+        jvmArgs.addAll(listOf(
+            "-XX:+UseG1GC",                    // 使用G1垃圾收集器
+            "-XX:MaxGCPauseMillis=50",         // 限制GC暂停时间为50ms
+            "-XX:+ParallelRefProcEnabled",     // 并行引用处理
+            "-XX:InitialHeapSize=512m",        // 初始堆大小
+            "-XX:MaxHeapSize=2g",              // 最大堆大小
+            "-XX:StringTableSize=200000",      // 优化字符串表
+            "-XX:+UseStringDeduplication"      // 启用字符串去重
+        ))
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
