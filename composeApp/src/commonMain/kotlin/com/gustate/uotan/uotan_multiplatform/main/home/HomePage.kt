@@ -1,6 +1,5 @@
 package com.gustate.uotan.uotan_multiplatform.main.home
 
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -53,24 +52,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
 import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeTab
 import com.gustate.uotan.uotan_multiplatform.main.home.model.SectionUiState
 import com.gustate.uotan.uotan_multiplatform.main.home.model.ThreadItem
 import com.gustate.uotan.uotan_multiplatform.section.SectionInfo
 import com.gustate.uotan.uotan_multiplatform.section.net.Categories
 import com.gustate.uotan.uotan_multiplatform.ui.theme.basicButtonColors
-import com.gustate.uotan.uotan_multiplatform.ui.theme.bottomSheetHazeStyle
-import com.gustate.uotan.uotan_multiplatform.ui.theme.cardHazeStyle
-import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonHazeStyle
-import com.gustate.uotan.uotan_multiplatform.ui.theme.topBarHazeStyle
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
-import com.gustate.uotan.uotan_multiplatform.ui.weight.card.Thread
+import com.gustate.uotan.uotan_multiplatform.ui.widget.card.Thread
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
-import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.capsule.ContinuousRoundedRectangle
-import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.blurEffect
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -101,6 +95,9 @@ fun HomePage(
     var isShowTopTabSheet by rememberSaveable { mutableStateOf(value = false) }
     val systemPadding = WindowInsets.systemBars.asPaddingValues()
     val layoutDirection = LocalLayoutDirection.current
+
+    val topBarBlurProgressive = uotanBlurStyles.topBarBlurProgressive()
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -171,25 +168,30 @@ fun HomePage(
                     )
                 }
             ) {
+
+                val bottomSheetBlurStyle = uotanBlurStyles.sheetBlurStyle()
+                val topBarBlurStyle = uotanBlurStyles.topBarBlurStyle()
+                    .copy(backgroundColor = Color.Transparent)
+
                 Column(
                     modifier = Modifier
                         .clip(shape = ContinuousRoundedRectangle(topStart = 36.dp, topEnd = 36.dp))
-                        .hazeEffect(state = hazeState, style = bottomSheetHazeStyle())
+                        .hazeEffect(state = hazeState) {
+                            blurEffect {
+                                style = bottomSheetBlurStyle
+                            }
+                        }
                         .fillMaxSize(),
                 ) {
                     val sheetHazeState = rememberHazeState()
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .hazeEffect(
-                                state = sheetHazeState,
-                                style = topBarHazeStyle()
-                                    .copy(backgroundColor = Color.Transparent)
-                            ) {
-                                progressive = HazeProgressive.verticalGradient(
-                                    startIntensity = 1f,
-                                    endIntensity = 0f
-                                )
+                            .hazeEffect(state = sheetHazeState) {
+                                blurEffect {
+                                    style = topBarBlurStyle
+                                    progressive = topBarBlurProgressive
+                                }
                             }
                     ) {
                         Box(
@@ -238,16 +240,22 @@ fun TopSearchBar(
     onTabChange: (Int) -> Unit = {},
     onTabEditClick: () -> Unit = {},
 ) {
+
+    val topBarBlurStyle = uotanBlurStyles.topBarBlurStyle()
+    val topBarBlurProgressive = uotanBlurStyles.topBarBlurProgressive()
+    val cardBlurStyle = uotanBlurStyles.cardBlurStyle()
+    val filledButtonBlurStyle = uotanBlurStyles.filledButtonBlurStyle()
+
     Box(
         modifier = modifier
             .background(color = uotanColors.background)
             .fillMaxWidth()
             .hazeSource(state = hazeState, zIndex = 1f)
-            .hazeEffect(state = hazeState, style = topBarHazeStyle()) {
-                progressive = HazeProgressive.verticalGradient(
-                    startIntensity = 1f,
-                    endIntensity = 0f
-                )
+            .hazeEffect(state = hazeState) {
+                blurEffect {
+                    style = topBarBlurStyle
+                    progressive = topBarBlurProgressive
+                }
             }
     ) {
         Column(
@@ -265,7 +273,11 @@ fun TopSearchBar(
                         .height(height = 48.dp)
                         .weight(weight = 1f)
                         .clip(shape = ContinuousRoundedRectangle(size = 16.dp))
-                        .hazeEffect(state = hazeState, style = cardHazeStyle())
+                        .hazeEffect(state = hazeState) {
+                            blurEffect {
+                                style = cardBlurStyle
+                            }
+                        }
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -297,10 +309,11 @@ fun TopSearchBar(
                         .padding(start = 10.dp)
                         .size(size = 48.dp)
                         .clip(shape = ContinuousRoundedRectangle(size = 16.dp))
-                        .hazeEffect(
-                            state = hazeState,
-                            style = filledButtonHazeStyle()
-                        )
+                        .hazeEffect(state = hazeState) {
+                            blurEffect {
+                                style = filledButtonBlurStyle
+                            }
+                        }
                         .clickable {
                             onNewPostClick()
                         },

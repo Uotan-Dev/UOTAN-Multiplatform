@@ -1,16 +1,14 @@
 package com.gustate.uotan.uotan_multiplatform.setting.policy
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -18,20 +16,14 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.fleeksoft.ksoup.Ksoup
 import com.gustate.uotan.uotan_multiplatform.thread.content.UotanContent
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.TopAppBarFold
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.rememberFoldingTopBarState
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.scrollableHeight
-import com.gustate.uotan.uotan_multiplatform.utils.Utils
-import com.gustate.uotan.uotan_multiplatform.utils.net.KtorClient
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
+import dev.chrisbanes.haze.HazePositionStrategy
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
-import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsText
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -44,11 +36,11 @@ fun PrivacyPage(
     navController: NavController,
     privacyType: PrivacyType
 ) {
-    var html by remember { mutableStateOf(value = "") }
-    LaunchedEffect(key1 = privacyType.url) {
-        html = convertToSpannable(privacyType.url)
-    }
-    val hazeState = rememberHazeState()
+    /*val webContent = /*rememberWebContent(url = privacyType.url)*/"1111"
+    
+    val hazeState = rememberHazeState(
+        positionStrategy = HazePositionStrategy.Local
+    )
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val systemTopBarHeight = with(receiver = density) {
@@ -69,45 +61,66 @@ fun PrivacyPage(
             layoutDirection = layoutDirection
         ).toDp()
     }
-    val topBarState = rememberFoldingTopBarState()
+    val topBarState = rememberTopBarState()
+    
     Box(
         modifier = modifier
             .fillMaxSize()
     ) {
-        UotanContent(
-            modifier = Modifier
-                .hazeSource(state = hazeState)
-                .fillMaxSize()
-                .nestedScroll(connection = topBarState.nestedScrollConnection),
-            fontSize = 14.sp,
-            htmlString = html,
-            contentPadding = PaddingValues(
-                top = scrollableHeight + systemTopBarHeight,
-                bottom = systemBottomBarHeight,
-                start = systemLeftBarHeight + 28.dp,
-                end = systemRightBarHeight + 28.dp
-            )
-        )
-        TopAppBarFold(
+        when {
+            webContent.isLoading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(color = uotanColors.background),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        color = uotanColors.filledButton
+                    )
+                }
+            }
+            webContent.error != null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(color = uotanColors.background),
+                    contentAlignment = Alignment.Center
+                ) {
+                    androidx.compose.material3.Text(
+                        text = "加载失败: ${webContent.error}",
+                        color = uotanColors.errorCard
+                    )
+                }
+            }
+            else -> {
+                Box(
+                    modifier = Modifier
+                        .hazeSource(state = hazeState)
+                        .fillMaxSize()
+                        .nestedScroll(connection = topBarState.nestedScrollConnection)
+                ) {
+                    UotanContent(
+                        modifier = Modifier,
+                        fontSize = 14.sp,
+                        htmlString = webContent.content,
+                        contentPadding = PaddingValues(
+                            top = scrollableHeight + systemTopBarHeight,
+                            bottom = systemBottomBarHeight,
+                            start = systemLeftBarHeight + 28.dp,
+                            end = systemRightBarHeight + 28.dp
+                        )
+                    )
+                }
+            }
+        }
+        
+        TopAppBar(
             hazeState = hazeState,
+            topBarState = topBarState,
             title = stringResource(resource = privacyType.titleRes),
             expandHeight = scrollableHeight,
-            toolbarOffsetPx = topBarState.toolbarOffsetPx,
             onLeftIconClick = { navController.popBackStack() }
         )
-    }
-}
-
-private suspend fun convertToSpannable(
-    url: String
-): String = withContext(context = Dispatchers.IO) {
-    val client = KtorClient()[Utils.userId]
-    val response = client.get(urlString = "${Utils.baseUrl}$url")
-    val document = Ksoup.parse(html = response.bodyAsText())
-    val htmlContent = document
-        .getElementsByClass(className = "block-body block-row")
-        .first()
-        ?.html()
-        ?: ""
-    return@withContext htmlContent
+    }*/
 }

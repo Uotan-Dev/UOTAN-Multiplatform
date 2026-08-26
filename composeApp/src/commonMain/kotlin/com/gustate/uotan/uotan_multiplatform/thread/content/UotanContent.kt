@@ -7,6 +7,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -14,10 +19,12 @@ import androidx.compose.ui.unit.sp
 import com.gustate.uotan.uotan_multiplatform.thread.content.content.ContentBlock
 import com.gustate.uotan.uotan_multiplatform.thread.content.content.ContentParse
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
-import com.gustate.uotan.uotan_multiplatform.ui.weight.modifier.overScrollVertical
-import com.gustate.uotan.uotan_multiplatform.ui.weight.modifier.rememberOverscrollFlingBehavior
-import com.gustate.uotan.uotan_multiplatform.ui.weight.text.CodeText
-import com.gustate.uotan.uotan_multiplatform.ui.weight.text.SmilieText
+import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.overScrollVertical
+import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.rememberOverscrollFlingBehavior
+import com.gustate.uotan.uotan_multiplatform.ui.widget.text.CodeText
+import com.gustate.uotan.uotan_multiplatform.ui.widget.text.SmilieText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun UotanContent(
@@ -26,7 +33,12 @@ fun UotanContent(
     htmlString: String,
     contentPadding: PaddingValues
 ) {
-    val blocks = ContentParse.parse(html = htmlString)
+    var blocks by remember { mutableStateOf(emptyList<ContentBlock>()) }
+    LaunchedEffect(htmlString) {
+        blocks = withContext(Dispatchers.Default) {
+            ContentParse.parse(html = htmlString)
+        }
+    }
     val scrollState = rememberLazyListState()
     LazyColumn(
         modifier = modifier

@@ -4,20 +4,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
-import com.gustate.uotan.uotan_multiplatform.ui.theme.UotanTheme
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.TopAppBarFold
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.rememberFoldingTopBarState
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.scrollableHeight
-import com.gustate.uotan.uotan_multiplatform.ui.weight.option.OptionGroup
-import com.gustate.uotan.uotan_multiplatform.ui.weight.option.RichOption
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
+import com.gustate.uotan.uotan_multiplatform.ui.widget.option.OptionGroup
+import com.gustate.uotan.uotan_multiplatform.ui.widget.option.RichOption
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
 import dev.chrisbanes.haze.HazeState
 import org.jetbrains.compose.resources.painterResource
@@ -30,7 +25,7 @@ fun SettingScreen(
     hazeState: HazeState,
     navController: NavController
 ) {
-    val topBarState = rememberFoldingTopBarState()
+    val topBarState = rememberTopBarState()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -63,11 +58,11 @@ fun SettingScreen(
         }
     }
 
-    TopAppBarFold(
+    TopAppBar(
         hazeState = hazeState,
+        topBarState = topBarState,
         title = stringResource(resource = Res.string.settings),
         expandHeight = scrollableHeight,
-        toolbarOffsetPx = topBarState.toolbarOffsetPx,
         onLeftIconClick = {   }
     )
 }

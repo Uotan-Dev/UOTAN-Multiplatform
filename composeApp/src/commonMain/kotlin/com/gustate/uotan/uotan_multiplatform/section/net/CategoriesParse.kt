@@ -10,9 +10,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 
-object CategoriesParse {
+/*object CategoriesParse {
 
-    /**
+    /*/**
      * 爬取并解析第一次为用户展示的版块列表（位于 首页->版块）
      * @param onSuccess 加载成功时的回调
      * @param onException 加载失败时的回调且包含所抛出的异常
@@ -136,5 +136,5 @@ object CategoriesParse {
             }
         }
         return result
-    }
-}
+    }*
+}*/

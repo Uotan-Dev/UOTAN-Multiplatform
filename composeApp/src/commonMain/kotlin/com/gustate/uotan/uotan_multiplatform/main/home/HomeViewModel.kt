@@ -1,17 +1,12 @@
 package com.gustate.uotan.uotan_multiplatform.main.home
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeTab
 import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeUiState
 import com.gustate.uotan.uotan_multiplatform.main.home.model.SectionUiState
-import com.gustate.uotan.uotan_multiplatform.main.home.net.LatestParse
-import com.gustate.uotan.uotan_multiplatform.main.home.net.RecommendParse
-import com.gustate.uotan.uotan_multiplatform.section.net.CategoriesParse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 class HomeViewModel : ViewModel() {
 
@@ -53,7 +48,7 @@ class HomeViewModel : ViewModel() {
      * @param isRefresh 是否为刷新时调用
      */
     fun loadInitialRecommend(isRefresh: Boolean) {
-        if (isRefresh) {
+        /*if (isRefresh) {
             recommendCurrentPage = 1
             _uiState.update {
                 it.copy(
@@ -88,11 +83,11 @@ class HomeViewModel : ViewModel() {
                     }
                 }
             )
-        }
+        }*/
     }
 
     fun loadMoreRecommend() {
-        val state = _uiState.value
+        /*val state = _uiState.value
         if (state.isRecommendLastPage || state.isLoadingRecommend) return
 
         viewModelScope.launch {
@@ -120,7 +115,7 @@ class HomeViewModel : ViewModel() {
                     }
                 }
             )
-        }
+        }*/
     }
 
     /**
@@ -128,7 +123,7 @@ class HomeViewModel : ViewModel() {
      * @param isRefresh 是否为刷新时调用
      */
     fun loadLatest(isRefresh: Boolean) {
-        val state = _uiState.value
+        /*val state = _uiState.value
         if (!isRefresh && state.isLoadingLatest) return
         viewModelScope.launch {
             _uiState.update {
@@ -152,12 +147,12 @@ class HomeViewModel : ViewModel() {
                     }
                 }
             )
-        }
+        }*/
     }
 
 
     fun loadSheetOnce() {
-        if (_sheetState.value !is SectionUiState.Idle) return
+        /*if (_sheetState.value !is SectionUiState.Idle) return
 
         viewModelScope.launch {
             _sheetState.value = SectionUiState.Loading
@@ -170,7 +165,7 @@ class HomeViewModel : ViewModel() {
                 }
             )
 
-        }
+        }*/
     }
 
 }

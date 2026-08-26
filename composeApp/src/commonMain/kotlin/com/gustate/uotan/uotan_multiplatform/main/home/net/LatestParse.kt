@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 
 object LatestParse {
 
-    /**
+    /*/**
      * 爬取/解析最新帖子
      * @param onSuccess 爬取成功时回调并附带结果
      * @param onException 爬取失败时回调并附带错误信息
@@ -123,6 +123,6 @@ object LatestParse {
         } catch (e: Exception) {
             onException(e)
         }
-    }
+    }*/
 
 }

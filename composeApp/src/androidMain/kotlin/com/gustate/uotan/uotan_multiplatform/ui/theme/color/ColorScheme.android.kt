@@ -1,12 +1,12 @@
-package com.uotan.forum.ui.theme.color
+package com.gustate.uotan.uotan_multiplatform.ui.theme.color
 
 import android.content.Context
 import androidx.annotation.RequiresApi
 
 @RequiresApi(value = 31)
-fun dynamicLightColorScheme(context: Context): com.gustate.uotan.uotan_multiplatform.ui.theme.color.ColorScheme {
+fun dynamicLightColorScheme(context: Context): ColorScheme {
     val scheme = androidx.compose.material3.dynamicLightColorScheme(context)
-    return _root_ide_package_.com.gustate.uotan.uotan_multiplatform.ui.theme.color.uotanLightColorScheme(
+    return uotanLightColorScheme(
         bkg = scheme.background,
         onBkgPrimary = scheme.onBackground,
         onBkgSecondary = scheme.onBackground.copy(alpha = 0.8f),
@@ -31,9 +31,9 @@ fun dynamicLightColorScheme(context: Context): com.gustate.uotan.uotan_multiplat
 }
 
 @RequiresApi(value = 31)
-fun dynamicDarkColorScheme(context: Context): com.gustate.uotan.uotan_multiplatform.ui.theme.color.ColorScheme {
+fun dynamicDarkColorScheme(context: Context): ColorScheme {
     val scheme = androidx.compose.material3.dynamicDarkColorScheme(context)
-    return _root_ide_package_.com.gustate.uotan.uotan_multiplatform.ui.theme.color.uotanDarkColorScheme(
+    return uotanDarkColorScheme(
         bkg = scheme.background,
         onBkgPrimary = scheme.onBackground,
         onBkgSecondary = scheme.onBackground.copy(alpha = 0.8f),

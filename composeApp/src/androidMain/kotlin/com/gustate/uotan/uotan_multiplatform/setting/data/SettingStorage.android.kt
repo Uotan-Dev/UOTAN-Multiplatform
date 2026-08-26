@@ -1,11 +1,13 @@
-package com.uotan.forum.setting.data
+package com.gustate.uotan.uotan_multiplatform.setting.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.gustate.uotan.uotan_multiplatform.utils.PlatformContext
+import kotlin.getValue
 
 actual class SettingStorage {
 
-    val context = _root_ide_package_.com.uotan.forum.utils.PlatformContext.context
+    val context = PlatformContext.context
 
     private val sharedPreferences by lazy {
         context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)

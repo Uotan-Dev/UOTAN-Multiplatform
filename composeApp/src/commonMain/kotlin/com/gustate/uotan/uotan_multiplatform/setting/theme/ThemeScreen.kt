@@ -1,7 +1,5 @@
 package com.gustate.uotan.uotan_multiplatform.setting.theme
 
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,34 +10,24 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.gustate.uotan.uotan_multiplatform.setting.SettingType
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
 import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
-import com.gustate.uotan.uotan_multiplatform.ui.theme.UotanTheme
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.TopAppBarFold
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.rememberFoldingTopBarState
-import com.gustate.uotan.uotan_multiplatform.ui.weight.appbar.scrollableHeight
-import com.gustate.uotan.uotan_multiplatform.ui.weight.modifier.overScrollVertical
-import com.gustate.uotan.uotan_multiplatform.ui.weight.modifier.rememberOverscrollFlingBehavior
-import com.gustate.uotan.uotan_multiplatform.ui.weight.option.Menu
-import com.gustate.uotan.uotan_multiplatform.ui.weight.option.MenuOption
-import com.gustate.uotan.uotan_multiplatform.ui.weight.option.OptionGroup
-import com.gustate.uotan.uotan_multiplatform.ui.weight.option.RichOption
-import com.gustate.uotan.uotan_multiplatform.ui.weight.option.SwitchOption
-import dev.chrisbanes.haze.HazeState
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
+import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.overScrollVertical
+import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.rememberOverscrollFlingBehavior
+import com.gustate.uotan.uotan_multiplatform.ui.widget.option.Menu
+import com.gustate.uotan.uotan_multiplatform.ui.widget.option.MenuOption
+import com.gustate.uotan.uotan_multiplatform.ui.widget.option.OptionGroup
+import com.gustate.uotan.uotan_multiplatform.ui.widget.option.SwitchOption
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
 import uotan_multiplatform.composeapp.generated.resources.dynamic_color_theme
-import uotan_multiplatform.composeapp.generated.resources.settings
 import uotan_multiplatform.composeapp.generated.resources.theme
-import kotlin.collections.component1
-import kotlin.collections.component2
 import kotlin.collections.listOf
 
 @Composable
@@ -48,7 +36,7 @@ fun ThemeScreen(
 ) {
 
     val scrollState = rememberScrollState()
-    val topBarState = rememberFoldingTopBarState()
+    val topBarState = rememberTopBarState()
     val hazeState = rememberHazeState()
     val viewModel = viewModel { ThemeViewModel(settingsManager) }
 
@@ -98,11 +86,11 @@ fun ThemeScreen(
         )
     }
 
-    TopAppBarFold(
+    TopAppBar(
         hazeState = hazeState,
+        topBarState = topBarState,
         title = stringResource(resource = Res.string.theme),
         expandHeight = scrollableHeight,
-        toolbarOffsetPx = topBarState.toolbarOffsetPx,
         onLeftIconClick = {}
     )
 }

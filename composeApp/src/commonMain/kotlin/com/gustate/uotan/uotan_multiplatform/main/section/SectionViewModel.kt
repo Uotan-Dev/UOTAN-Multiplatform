@@ -2,7 +2,6 @@ package com.gustate.uotan.uotan_multiplatform.main.section
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gustate.uotan.uotan_multiplatform.section.net.CategoriesParse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -19,7 +18,7 @@ class SectionViewModel: ViewModel() {
     }
 
     fun load() {
-        if (_uiState.value.isLoaded) return
+        /*if (_uiState.value.isLoaded) return
 
         viewModelScope.launch {
             CategoriesParse.parseCollapseSectionItemList(
@@ -35,7 +34,7 @@ class SectionViewModel: ViewModel() {
 
                 }
             )
-        }
+        }*/
     }
 
     fun selectTab(index: Int) {
@@ -47,7 +46,7 @@ class SectionViewModel: ViewModel() {
     }
 
     private fun loadFollow() {
-        viewModelScope.launch {
+        /*viewModelScope.launch {
             CategoriesParse.parseCategoriesSectionList(
                 section = "/watched/forums",
                 onSuccess = { list ->
@@ -62,6 +61,6 @@ class SectionViewModel: ViewModel() {
 
                 }
             )
-        }
+        }*/
     }
 }
