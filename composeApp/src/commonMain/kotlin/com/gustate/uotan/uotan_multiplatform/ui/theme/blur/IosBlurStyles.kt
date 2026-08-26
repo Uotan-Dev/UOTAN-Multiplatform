@@ -5,19 +5,21 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.unit.dp
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeProgressive
+import dev.chrisbanes.haze.blur.HazeProgressive.LinearGradient
 
 /**
- * UOTAN 主题 (默认) BlurStyle
+ * iOS 主题 BlurStyle
  * 继承自 [BaseBlurStyles]
  * @see BaseBlurStyles
  * @see BlurStyles
  * @see dev.chrisbanes.haze.blur.HazeBlurStyle
  * @see com.gustate.uotan.uotan_multiplatform.ui.theme.UotanTheme
  */
-class UotanBlurStyles : BaseBlurStyles() {
+class IosBlurStyles : BaseBlurStyles() {
 
     /**
-     * 顶栏模糊样式的 UOTAN 主题实现
+     * 顶栏模糊样式的 iOS 主题实现
      * @return [HazeBlurStyle] 实例
      * @see HazeBlurStyle
      */
@@ -31,7 +33,20 @@ class UotanBlurStyles : BaseBlurStyles() {
     )
 
     /**
-     * 底栏模糊样式的 UOTAN 主题实现
+     * 顶栏渐变模糊蒙版的 iOS 主题实现
+     * @return [HazeProgressive.LinearGradient] 实例
+     * @see HazeProgressive.LinearGradient
+     */
+    @Composable
+    @ReadOnlyComposable
+    override fun topBarBlurProgressive() = baseBlurProgressive(
+        isVertical = true,
+        startIntensity = 1f,
+        endIntensity = 0f
+    )
+
+    /**
+     * 底栏模糊样式的 iOS 主题实现
      * @return [HazeBlurStyle] 实例
      * @see HazeBlurStyle
      */
@@ -45,7 +60,20 @@ class UotanBlurStyles : BaseBlurStyles() {
     )
 
     /**
-     * 填充按钮模糊样式的 UOTAN 主题实现
+     * 顶栏渐变模糊蒙版的 iOS 主题实现
+     * @return [HazeProgressive.LinearGradient] 实例
+     * @see HazeProgressive.LinearGradient
+     */
+    @Composable
+    @ReadOnlyComposable
+    override fun bottomBarBlurProgressive() = baseBlurProgressive(
+        isVertical = true,
+        startIntensity = 0f,
+        endIntensity = 1f
+    )
+
+    /**
+     * 填充按钮模糊样式的 iOS 主题实现
      * @return [HazeBlurStyle] 实例
      * @see HazeBlurStyle
      */
@@ -58,7 +86,7 @@ class UotanBlurStyles : BaseBlurStyles() {
     )
 
     /**
-     * 卡片模糊样式的 UOTAN 主题实现
+     * 卡片模糊样式的 iOS 主题实现
      * @return [HazeBlurStyle] 实例
      * @see HazeBlurStyle
      */
@@ -72,7 +100,35 @@ class UotanBlurStyles : BaseBlurStyles() {
     )
 
     /**
-     * 表单模糊样式的 UOTAN 主题实现
+     * 对话框模糊样式的 iOS 主题实现
+     * @return [HazeBlurStyle] 实例
+     * @see HazeBlurStyle
+     */
+    @Composable
+    @ReadOnlyComposable
+    override fun dialogBlurStyle() = baseBlurStyle(
+        blurRadius = 18.dp,
+        containerColor = uotanColors.card,
+        lightAlpha = 0.92f,
+        darkAlpha = 0.86f
+    )
+
+    /**
+     * Toast 模糊样式的 iOS 主题实现
+     * @return [HazeBlurStyle] 实例
+     * @see HazeBlurStyle
+     */
+    @Composable
+    @ReadOnlyComposable
+    override fun toastBlurStyle() = baseBlurStyle(
+        blurRadius = 18.dp,
+        containerColor = uotanColors.card,
+        lightAlpha = 0.92f,
+        darkAlpha = 0.86f
+    )
+
+    /**
+     * 表单模糊样式的 iOS 主题实现
      * @return [HazeBlurStyle] 实例
      * @see HazeBlurStyle
      */

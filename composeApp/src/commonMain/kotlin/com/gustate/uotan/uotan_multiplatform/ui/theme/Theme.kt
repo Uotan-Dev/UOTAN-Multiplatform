@@ -6,15 +6,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.gustate.uotan.uotan_multiplatform.ui.theme.blur.BaseBlurStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.blur.BlurStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.blur.IosBlurStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.blur.MaterialBlurStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.blur.UotanBlurStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.color.ColorScheme
 import com.gustate.uotan.uotan_multiplatform.ui.theme.color.rememberAnimatedColorScheme
 import com.gustate.uotan.uotan_multiplatform.ui.theme.color.uotanLightColorScheme
 
 // 创建 CompositionLocal 用于提供自定义 ColorScheme
-
 private val LocalUotanColors = staticCompositionLocalOf { uotanLightColorScheme() }
-// 创建 CompositionLocal 用于提供主题配置（可选）
-private val LocalUotanThemeConfig = staticCompositionLocalOf { UotanThemeConfig() }
+// 创建 CompositionLocal 用于提供主题配置
+private val LocalUotanThemes = staticCompositionLocalOf { UotanThemeConfig() }
+// 创建 CompositionLocal 用于提供自定义 BlurStyle
+private val LocalUotanBlurStyles = staticCompositionLocalOf<BaseBlurStyles> { UotanBlurStyles() }
 
 /**
  * UOTAN Theme
@@ -35,18 +41,24 @@ fun UotanTheme(
         darkTheme = darkTheme,
         dynamicColorForce = dynamicColorForce
     )
+    val themeConfig = UotanThemeConfig(
+        isDark = darkTheme,
+        isDynamicColor = dynamicColorForce,
+        themeType = themeType
+    )
+    val blurStyles = when (themeType) {
+        ThemeType.Uotan -> UotanBlurStyles()
+        ThemeType.Material -> MaterialBlurStyles()
+        ThemeType.Ios -> IosBlurStyles()
+    }
 
-    // 2. 在这里应用动画！将 targetColorScheme 转换为 animatedColorScheme
-    val animatedColorScheme = rememberAnimatedColorScheme(colorScheme)
+    // 在这里主题颜色应用动画 将 targetColorScheme 转换为 animatedColorScheme
+    val animatedColorScheme = rememberAnimatedColorScheme(target = colorScheme)
 
     CompositionLocalProvider(
         LocalUotanColors provides animatedColorScheme,
-        LocalUotanThemeConfig provides
-                UotanThemeConfig(
-                    isDark = darkTheme,
-                    isDynamicColor = dynamicColorForce,
-                    themeType = themeType
-                )
+        LocalUotanThemes provides themeConfig,
+        LocalUotanBlurStyles provides blurStyles
     ) {
 
         MaterialTheme(
@@ -125,12 +137,19 @@ val uotanColors: ColorScheme
     get() = LocalUotanColors.current
 
 // 供外部读取主题状态
-val uotanThemeConfig: UotanThemeConfig
+val uotanThemes: UotanThemeConfig
     @Composable
     @ReadOnlyComposable
-    get() = LocalUotanThemeConfig.current
+    get() = LocalUotanThemes.current
 
+// 供外部读取模糊样式
+val uotanBlurStyles: BlurStyles
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalUotanBlurStyles.current
+
+// 供外部读取是否使用 MD3E 主题
 val isMaterialTheme: Boolean
     @Composable
     @ReadOnlyComposable
-    get() = LocalUotanThemeConfig.current.themeType == ThemeType.Material
+    get() = LocalUotanThemes.current.themeType == ThemeType.Material
