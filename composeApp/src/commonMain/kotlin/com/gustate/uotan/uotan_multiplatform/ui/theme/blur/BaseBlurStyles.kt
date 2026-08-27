@@ -9,9 +9,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
+import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
-import dev.chrisbanes.haze.blur.HazeProgressive
 
 /**
  * Blur 样式基类
@@ -28,6 +28,7 @@ abstract class BaseBlurStyles : BlurStyles {
      * @param containerColor 模糊内容色
      * @param lightAlpha 浅色模式透明度
      * @param darkAlpha 深色模式透明度
+     * @param progressive 渐进模糊实例
      * @return [HazeBlurStyle] 实例
      * @see HazeBlurStyle
      * @see BlurStyles
@@ -40,17 +41,26 @@ abstract class BaseBlurStyles : BlurStyles {
             uotanColors.background,
         lightAlpha: Float= 0.36f,
         darkAlpha: Float = 0.48f,
-    ) = HazeBlurStyle(
-        blurRadius = blurRadius,
-        backgroundColor = containerColor,
-        colorEffect = HazeColorEffect.tint(
+        forceDarkMode: Boolean = false,
+        progressive: HazeProgressive.LinearGradient? = null
+    ): HazeBlurStyle {
+        val dark = forceDarkMode || isSystemInDarkTheme()
+        val tint = HazeColorEffect.tint(
             color = containerColor.copy(
-                alpha =
-                    if (isSystemInDarkTheme()) lightAlpha
-                    else darkAlpha
+                alpha = if (dark) lightAlpha else darkAlpha
             )
         )
-    )
+        return HazeBlurStyle(
+            block = {
+                blurRadius(radius = blurRadius)
+                backgroundColor(color = containerColor)
+                colorEffects(effects = listOf(element = tint))
+                progressive?.let {
+                    progressive(progressive = it)
+                }
+            }
+        )
+    }
 
     /**
      * 生成 [HazeProgressive.LinearGradient] 的基础方法
@@ -61,7 +71,6 @@ abstract class BaseBlurStyles : BlurStyles {
      * @param startIntensity 渐变起始强度
      * @param endX 渐变结束位置
      * @param endIntensity 渐变结束强度
-     * @param preferPerformance 是否优先性能优化
      * @return [HazeProgressive.LinearGradient] 实例
      * @see HazeProgressive.LinearGradient
      * @see BlurStyles
@@ -74,8 +83,7 @@ abstract class BaseBlurStyles : BlurStyles {
         startPosition: Float = 0f,
         startIntensity: Float = 1f,
         endX: Float = Float.POSITIVE_INFINITY,
-        endIntensity: Float = 0f,
-        preferPerformance: Boolean = false
+        endIntensity: Float = 0f
     ): HazeProgressive.LinearGradient {
         return if (isVertical) {
             HazeProgressive.verticalGradient(
@@ -83,8 +91,7 @@ abstract class BaseBlurStyles : BlurStyles {
                 startY = startPosition,
                 startIntensity = startIntensity,
                 endY = endX,
-                endIntensity = endIntensity,
-                preferPerformance = preferPerformance
+                endIntensity = endIntensity
             )
         } else {
             HazeProgressive.horizontalGradient(
@@ -92,8 +99,7 @@ abstract class BaseBlurStyles : BlurStyles {
                 startX = startPosition,
                 startIntensity = startIntensity,
                 endX = endX,
-                endIntensity = endIntensity,
-                preferPerformance = preferPerformance
+                endIntensity = endIntensity
             )
         }
     }

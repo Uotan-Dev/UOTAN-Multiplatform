@@ -1,8 +1,8 @@
 package com.gustate.uotan.uotan_multiplatform.ui.theme.blur
 
 import androidx.compose.runtime.Composable
+import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeProgressive
 
 /**
  * BlurStyles 接口类
@@ -21,28 +21,12 @@ interface BlurStyles {
     fun topBarBlurStyle(): HazeBlurStyle
 
     /**
-     * 顶栏模糊渐变蒙版空函数
-     * @return [HazeProgressive.LinearGradient] 实例
-     * @see HazeProgressive.LinearGradient
-     */
-    @Composable
-    fun topBarBlurProgressive(): HazeProgressive.LinearGradient
-
-    /**
      * 底栏模糊样式空函数
      * @return [HazeBlurStyle] 实例
      * @see HazeBlurStyle
      */
     @Composable
     fun bottomBarBlurStyle(): HazeBlurStyle
-
-    /**
-     * 底栏模糊渐变蒙版空函数
-     * @return [HazeProgressive.LinearGradient] 实例
-     * @see HazeProgressive.LinearGradient
-     */
-    @Composable
-    fun bottomBarBlurProgressive(): HazeProgressive.LinearGradient
 
     /**
      * 填充按钮模糊样式空函数

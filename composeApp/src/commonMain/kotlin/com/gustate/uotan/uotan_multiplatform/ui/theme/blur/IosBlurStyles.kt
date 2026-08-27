@@ -5,8 +5,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.unit.dp
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeProgressive
-import dev.chrisbanes.haze.blur.HazeProgressive.LinearGradient
 
 /**
  * iOS 主题 BlurStyle
@@ -29,20 +27,12 @@ class IosBlurStyles : BaseBlurStyles() {
         blurRadius = 24.dp,
         containerColor = uotanColors.background,
         lightAlpha = 0.84f,
-        darkAlpha = 0.62f
-    )
-
-    /**
-     * 顶栏渐变模糊蒙版的 iOS 主题实现
-     * @return [HazeProgressive.LinearGradient] 实例
-     * @see HazeProgressive.LinearGradient
-     */
-    @Composable
-    @ReadOnlyComposable
-    override fun topBarBlurProgressive() = baseBlurProgressive(
-        isVertical = true,
-        startIntensity = 1f,
-        endIntensity = 0f
+        darkAlpha = 0.62f,
+        progressive = baseBlurProgressive(
+            isVertical = true,
+            startIntensity = 1f,
+            endIntensity = 0f
+        )
     )
 
     /**
@@ -56,20 +46,12 @@ class IosBlurStyles : BaseBlurStyles() {
         blurRadius = 24.dp,
         containerColor = uotanColors.card,
         lightAlpha = 0.84f,
-        darkAlpha = 0.62f
-    )
-
-    /**
-     * 顶栏渐变模糊蒙版的 iOS 主题实现
-     * @return [HazeProgressive.LinearGradient] 实例
-     * @see HazeProgressive.LinearGradient
-     */
-    @Composable
-    @ReadOnlyComposable
-    override fun bottomBarBlurProgressive() = baseBlurProgressive(
-        isVertical = true,
-        startIntensity = 0f,
-        endIntensity = 1f
+        darkAlpha = 0.62f,
+        progressive = baseBlurProgressive(
+            isVertical = true,
+            startIntensity = 0f,
+            endIntensity = 1f
+        )
     )
 
     /**
