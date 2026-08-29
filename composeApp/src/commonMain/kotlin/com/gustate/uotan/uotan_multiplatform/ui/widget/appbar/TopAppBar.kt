@@ -37,9 +37,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.blurEffect
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -130,9 +130,6 @@ fun TopAppBar(
         )
     topBarState.appBarHeight = appBarHeight
 
-    val topBarBlurStyle = uotanBlurStyles.topBarBlurStyle()
-    val topBarBlurProgressive = uotanBlurStyles.topBarBlurProgressive()
-
     val expandedX = with(receiver = density) {
         expandTitleMarginStart.roundToPx()
     }.toFloat()
@@ -170,12 +167,10 @@ fun TopAppBar(
 
     Box(
         modifier = modifier
-            .hazeEffect(state = hazeState) {
-                blurEffect {
-                    style = topBarBlurStyle
-                    progressive = topBarBlurProgressive
-                }
-            }
+            .hazeBlur(
+                input = HazeInput.Sources(state = hazeState),
+                style = uotanBlurStyles.topBarBlurStyle()
+            )
     ) {
         Box(
             modifier = Modifier

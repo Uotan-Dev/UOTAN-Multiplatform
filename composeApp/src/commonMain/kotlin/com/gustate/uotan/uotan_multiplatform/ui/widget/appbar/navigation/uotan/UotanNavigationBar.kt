@@ -12,9 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.blurEffect
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 
 @Composable
 fun UotanNavigationBar(
@@ -23,16 +23,12 @@ fun UotanNavigationBar(
     paddingValues: PaddingValues,
     content: @Composable () -> Unit
 ) {
-    val bottomBarBlurStyle = uotanBlurStyles.bottomBarBlurStyle()
-    val bottomBarBlurProgressive = uotanBlurStyles.bottomBarBlurProgressive()
     Box(
         modifier = modifier
-            .hazeEffect(state = hazeState) {
-                blurEffect {
-                    style = bottomBarBlurStyle
-                    progressive = bottomBarBlurProgressive
-                }
-            }
+            .hazeBlur(
+                input = HazeInput.Sources(state = hazeState),
+                style = uotanBlurStyles.bottomBarBlurStyle()
+            )
     ) {
         Row(
             modifier = Modifier

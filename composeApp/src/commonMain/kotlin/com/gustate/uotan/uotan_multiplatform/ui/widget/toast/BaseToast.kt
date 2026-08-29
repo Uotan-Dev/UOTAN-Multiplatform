@@ -30,8 +30,9 @@ import androidx.compose.ui.unit.sp
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.kyant.capsule.ContinuousRoundedRectangle
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.blurEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeEffect
 
 /**
@@ -83,11 +84,10 @@ fun BaseToast(
             )
         )
         .clip(shape = ContinuousRoundedRectangle(size = 16.dp))
-        .hazeEffect(state = hazeState) {
-            blurEffect {
-                style = toastBlurStyles
-            }
-        }
+        .hazeBlur(
+            input = HazeInput.Sources(state = hazeState),
+            style = uotanBlurStyles.toastBlurStyle()
+        )
         .widthIn(max = 280.dp)
         .padding(
             vertical = 12.dp,

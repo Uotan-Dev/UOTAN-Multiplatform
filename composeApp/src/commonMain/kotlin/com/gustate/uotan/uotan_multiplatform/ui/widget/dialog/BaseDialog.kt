@@ -23,8 +23,9 @@ import androidx.compose.ui.window.Dialog
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.kyant.capsule.ContinuousRoundedRectangle
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.blurEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeEffect
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -62,11 +63,10 @@ fun BaseDialog(
                     color = uotanColors.dialog.copy(alpha = 0.8f),
                     shape = ContinuousRoundedRectangle(size = bkgCornerRadius)
                 )
-                .hazeEffect(state = hazeState) {
-                    blurEffect {
-                        style = dialogBlurStyle
-                    }
-                }
+                .hazeBlur(
+                    input = HazeInput.Sources(state = hazeState),
+                    style = uotanBlurStyles.dialogBlurStyle()
+                )
                 .fillMaxWidth(),
             colors = CardColors(
                 containerColor = Color.Transparent,
