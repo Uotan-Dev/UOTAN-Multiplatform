@@ -2,366 +2,141 @@ package com.gustate.uotan.uotan_multiplatform.main.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SecondaryScrollableTabRow
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.ripple
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavHostController
-import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeTab
-import com.gustate.uotan.uotan_multiplatform.main.home.model.SectionUiState
-import com.gustate.uotan.uotan_multiplatform.main.home.model.ThreadItem
-import com.gustate.uotan.uotan_multiplatform.section.SectionInfo
-import com.gustate.uotan.uotan_multiplatform.section.net.Categories
-import com.gustate.uotan.uotan_multiplatform.ui.theme.elevatedButtonColors
-import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
+import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeThread
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.card.Thread
-import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
-import com.kyant.capsule.ContinuousRoundedRectangle
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
-import kotlinx.coroutines.CoroutineScope
+import com.gustate.uotan.uotan_multiplatform.utils.Utils
+import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
-import uotan_multiplatform.composeapp.generated.resources.edit
+import uotan_multiplatform.composeapp.generated.resources.latest
+import uotan_multiplatform.composeapp.generated.resources.loading
+import uotan_multiplatform.composeapp.generated.resources.network_request_failed
+import uotan_multiplatform.composeapp.generated.resources.none_post
+import uotan_multiplatform.composeapp.generated.resources.recommend
+import uotan_multiplatform.composeapp.generated.resources.refresh
+import uotan_multiplatform.composeapp.generated.resources.retry
 import uotan_multiplatform.composeapp.generated.resources.search
 import uotan_multiplatform.composeapp.generated.resources.search_all
 import uotan_multiplatform.composeapp.generated.resources.search_bar_icon
-import uotan_multiplatform.composeapp.generated.resources.search_bar_new
-import uotan_multiplatform.composeapp.generated.resources.search_bar_tab_edit_icon
 
-@OptIn(ExperimentalMaterial3Api::class)
-/** 显示首页分页与搜索栏；底部导航占位由 MainNavigationScaffold 统一处理 */
+/**
+ * 迁移旧版最新/推荐双页：首页视觉仍由固定搜索头与双标签承载，数据改为真实 API 的 Paging 3 流。
+ * 搜索入口暂时打开站内搜索；发布页尚无完整 KMP 垂直切片，不再错误跳转到设置。
+ */
 @Composable
 fun HomePage(
     viewModel: HomeViewModel,
-    navController: NavHostController,
-    scope: CoroutineScope
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val sheetUiState by viewModel.sheetState.collectAsState()
-    val hazeState = rememberHazeState()
-    val sheetState = rememberModalBottomSheetState()
-    val pagerState = rememberPagerState(initialPage = 1) { viewModel.homeTabList.value.size }
-    var isShowTopTabSheet by rememberSaveable { mutableStateOf(value = false) }
-    val systemPadding = WindowInsets.systemBars.asPaddingValues()
-    val layoutDirection = LocalLayoutDirection.current
+    val latest = viewModel.latest.collectAsLazyPagingItems()
+    val recommended = viewModel.recommended.collectAsLazyPagingItems()
+    val pagerState = rememberPagerState(initialPage = 1, pageCount = { 2 })
+    val scope = rememberCoroutineScope()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier
-                .hazeSource(hazeState)
-                .fillMaxWidth()
+            modifier = Modifier.fillMaxSize(),
         ) { page ->
-            when (viewModel.homeTabList.value[page].uri) {
-                "latest" -> {
-                    ThreadColumn(
-                        threadList = uiState.latestList,
-                        systemPadding = systemPadding,
-                        appBarPadding = appBarHeight,
-                        navBarPadding = 0.dp
-                    )
-                }
-                "recommend" -> {
-                    ThreadColumn(
-                        threadList = uiState.recommendList,
-                        systemPadding = systemPadding,
-                        appBarPadding = appBarHeight,
-                        navBarPadding = 0.dp
-                    )
-                }
-                else -> {
-                    SectionInfo(
-                        appBarPadding = appBarHeight
-                    )
-                }
-            }
-        }
-        TopSearchBar(
-            modifier = Modifier,
-            viewModel = viewModel,
-            hazeState = hazeState,
-            paddingValues = systemPadding,
-            searchContent = "",
-            selectedTabIndex = pagerState.currentPage,
-            onNewPostClick = {
-                navController.navigate(route = NavDestination.Settings.route)
-            },
-            onTabChange = { tabIndex ->
-                scope.launch {
-                    pagerState.scrollToPage(tabIndex)
-                }
-            },
-            onTabEditClick = {
-                isShowTopTabSheet = true
-                viewModel.loadSheetOnce()
-            }
-        )
-        if (isShowTopTabSheet) {
-            ModalBottomSheet(
-                modifier = Modifier,
-                onDismissRequest = { isShowTopTabSheet = false },
-                sheetState = sheetState,
-                containerColor = Color.Transparent,
-                dragHandle = null,
-                contentWindowInsets = {
-                    WindowInsets(
-                        left = systemPadding.calculateLeftPadding(layoutDirection = layoutDirection),
-                        top = systemPadding.calculateTopPadding() + appBarHeight,
-                        right = systemPadding.calculateRightPadding(layoutDirection = layoutDirection),
-                        bottom = 0.dp,
-                    )
-                }
-            ) {
-
-                Column(
-                    modifier = Modifier
-                        .clip(shape = ContinuousRoundedRectangle(topStart = 36.dp, topEnd = 36.dp))
-                        .hazeBlur(
-                            input = HazeInput.Sources(state = hazeState),
-                            style = uotanBlurStyles.sheetBlurStyle()
-                        )
-                        .fillMaxSize(),
-                ) {
-                    val sheetHazeState = rememberHazeState()
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .hazeBlur(
-                                input = HazeInput.Sources(state = hazeState),
-                                style = uotanBlurStyles.topBarBlurStyle().then {
-                                    backgroundColor(color = Color.Transparent)
-                                }
-                            )
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .padding(vertical = 9.dp)
-                                .align(Alignment.CenterHorizontally)
-                                .size(width = 68.dp, height = 3.6.dp)
-                                .background(
-                                    color = uotanColors.onCardSecondary.copy(alpha = 0.16f),
-                                    shape = ContinuousRoundedRectangle(size = 99.dp)
-                                )
-                        )
-                        Text(
-                            modifier = Modifier
-                                .height(height = 60.dp)
-                                .align(Alignment.CenterHorizontally)
-                                .wrapContentHeight(Alignment.CenterVertically),
-                            text = "首页展示版块",
-                            fontSize = 20.sp,
-                            color = uotanColors.onBackgroundPrimary
-                        )
-                    }
-                    if (sheetUiState is SectionUiState.Success) {
-                        Categories(
-                            modifier = Modifier
-                                .hazeSource(state = sheetHazeState),
-                            homeTabList = viewModel.homeTabList.value,
-                            categories = (sheetUiState as SectionUiState.Success).list
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun TopSearchBar(
-    modifier: Modifier = Modifier,
-    viewModel: HomeViewModel,
-    hazeState: HazeState,
-    paddingValues: PaddingValues,
-    searchContent: String = "",
-    selectedTabIndex: Int = 0,
-    onNewPostClick: () -> Unit = {},
-    onTabChange: (Int) -> Unit = {},
-    onTabEditClick: () -> Unit = {},
-) {
-
-    Box(
-        modifier = modifier
-            .background(color = uotanColors.background)
-            .fillMaxWidth()
-            .hazeSource(state = hazeState, zIndex = 1f)
-            .hazeBlur(
-                input = HazeInput.Sources(state = hazeState),
-                style = uotanBlurStyles.topBarBlurStyle()
+            HomeThreadList(
+                items = if (page == 0) latest else recommended,
+                modifier = Modifier.fillMaxSize(),
             )
-    ) {
+        }
         Column(
             modifier = Modifier
-                .padding(
-                    top = paddingValues.calculateTopPadding(),
-                    bottom = 6.dp,
-                    start = 12.dp,
-                    end = 12.dp
-                )
+                .fillMaxWidth()
+                .background(color = uotanColors.background)
+                .statusBarsPadding(),
         ) {
-            Row {
+            Row(
+                modifier = Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Row(
                     modifier = Modifier
                         .height(height = 48.dp)
                         .weight(weight = 1f)
-                        .clip(shape = ContinuousRoundedRectangle(size = 16.dp))
-                        .hazeBlur(
-                            input = HazeInput.Sources(state = hazeState),
-                            style = uotanBlurStyles.cardBlurStyle()
-                        )
+                        .background(color = uotanColors.card)
+                        .clickable { openUrl(url = "${Utils.baseUrl}/search/") }
                         .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
                 ) {
                     Icon(
                         painter = painterResource(resource = Res.drawable.search_bar_icon),
-                        modifier = Modifier
-                            .padding(end = 12.dp),
                         contentDescription = stringResource(resource = Res.string.search),
-                        tint = uotanColors.onBackgroundSecondary
+                        tint = uotanColors.onCardSecondary,
                     )
                     Text(
-                        text = searchContent.ifEmpty {
-                            stringResource(resource = Res.string.search_all)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth(),
-                        color =
-                            if (searchContent.isNotEmpty())
-                                uotanColors.onBackgroundPrimary
-                            else
-                                uotanColors.onBackgroundSecondary,
-                        fontSize = 15.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = stringResource(resource = Res.string.search_all),
+                        color = uotanColors.onCardSecondary,
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .padding(start = 10.dp)
-                        .size(size = 48.dp)
-                        .clip(shape = ContinuousRoundedRectangle(size = 16.dp))
-                        .hazeBlur(
-                            input = HazeInput.Sources(state = hazeState),
-                            style = uotanBlurStyles.filledButtonBlurStyle()
-                        )
-                        .clickable {
-                            onNewPostClick()
-                        },
-                    contentAlignment = Alignment.Center
+                TextButton(
+                    onClick = {
+                        if (pagerState.currentPage == 0) latest.refresh() else recommended.refresh()
+                    },
                 ) {
-                    Icon(
-                        painter = painterResource(resource = Res.drawable.search_bar_new),
-                        contentDescription = null,
-                        tint = uotanColors.onFilledButton
-                    )
+                    Text(text = stringResource(resource = Res.string.refresh))
                 }
             }
-            Row(
-               verticalAlignment = Alignment.CenterVertically
+            SecondaryTabRow(
+                selectedTabIndex = pagerState.currentPage,
+                containerColor = uotanColors.background,
+                divider = {},
             ) {
-                SecondaryScrollableTabRow(
-                    modifier = Modifier
-                        .height(height = 38.dp)
-                        .weight(1f),
-                    selectedTabIndex = selectedTabIndex,
-                    containerColor = Color.Transparent,
-                    edgePadding = 6.dp,
-                    indicator = { },
-                    divider = { },
-                    minTabWidth = 0.dp
-                ) {
-                    viewModel.homeTabList.value.forEachIndexed { index, tab ->
-                        val selected = index == selectedTabIndex
-                        val interactionSource = remember { MutableInteractionSource() }
-                        Tab(
-                            modifier = Modifier
-                                .clip(shape = ContinuousRoundedRectangle(size = 12.dp))
-                                .indication(
-                                    interactionSource = interactionSource,
-                                    indication = ripple(bounded = false)
-                                )
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            selected = selected,
-                            interactionSource = interactionSource,
-                            onClick = {
-                                onTabChange(index)
-                            }
-                        ) {
+                listOf(Res.string.latest, Res.string.recommend).forEachIndexed { index, label ->
+                    Tab(
+                        selected = pagerState.currentPage == index,
+                        onClick = { scope.launch { pagerState.animateScrollToPage(page = index) } },
+                        text = {
                             Text(
-                                text = tab.label,
-                                color =
-                                    if (selected) uotanColors.onBackgroundPrimary
-                                    else uotanColors.onBackgroundSecondary,
-                                fontSize = 16.sp,
-                                fontWeight =
-                                    if (selected) FontWeight(weight = 600)
-                                    else FontWeight(weight = 400)
+                                text = stringResource(resource = label),
+                                fontWeight = if (pagerState.currentPage == index) {
+                                    FontWeight.SemiBold
+                                } else {
+                                    FontWeight.Normal
+                                },
                             )
-                        }
-                    }
-                }
-                IconButton(
-                    onClick = onTabEditClick
-                ) {
-                    Icon(
-                        painter = painterResource(resource = Res.drawable.search_bar_tab_edit_icon),
-                        contentDescription = stringResource(resource = Res.string.edit),
-                        tint = uotanColors.onBackgroundPrimary
+                        },
                     )
                 }
             }
@@ -369,129 +144,88 @@ fun TopSearchBar(
     }
 }
 
+/** 显示统一主题卡片，并分别处理首次加载、空态、追加加载及可重试错误。 */
 @Composable
-private fun ThreadColumn(
+private fun HomeThreadList(
+    items: LazyPagingItems<HomeThread>,
     modifier: Modifier = Modifier,
-    threadList: List<ThreadItem>,
-    systemPadding: PaddingValues,
-    appBarPadding: Dp,
-    navBarPadding: Dp
 ) {
     LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .overscroll(overscrollEffect = rememberOverscrollEffect()),
+        modifier = modifier,
+        contentPadding = PaddingValues(top = 112.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        item {
-            Spacer(
-                modifier = Modifier
-                    .height(height = appBarPadding)
-                    .padding(paddingValues = systemPadding)
-            )
-        }
-        items(count = threadList.size) { index ->
-            val content = threadList[index]
-            Thread(
-                modifier = Modifier,
-                title = content.title,
-                description = content.description,
-                coverUrl = content.coverUrl,
-                author = content.author,
-                avatarUrl = content.userId,
-                timestamp = content.timestamp,
-                topic = content.topic,
-                viewCount = content.viewCount,
-                replyCount = content.replyCount,
-            ) {
-
-            }
-        }
-        item {
-            Spacer(
-                modifier = Modifier
-                    .height(height = navBarPadding)
-                    .padding(paddingValues = systemPadding)
-            )
-        }
-    }
-}
-
-@Composable
-fun Categories(
-    modifier: Modifier = Modifier,
-    homeTabList: List<HomeTab>,
-    categories: List<Categories>
-) {
-    LazyColumn {
-        item {
-            Column(
-                modifier = modifier
-                    .padding(
-                        start = 12.dp,
-                        end = 12.dp,
-                        bottom = 8.dp
-                    )
-            ) {
-                Text(
-                    modifier = Modifier
-                        .padding(start = 16.dp, bottom = 4.dp),
-                    text = "已添加",
-                    fontSize = 14.sp,
-                    color = uotanColors.onBackgroundSubtitle
-                )
-                FlowRow {
-                    homeTabList.forEach { section ->
-                        Button(
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp),
-                            colors = elevatedButtonColors(),
-                            shape = ContinuousRoundedRectangle(size = 14.dp),
-                            onClick = {
-
-                            }
-                        ) {
-                            Text(text = section.label)
-                        }
-                    }
-                }
-            }
-        }
-        categories.forEach { category ->
-            item {
-                Column(
-                    modifier = modifier
-                        .padding(
-                            start = 12.dp,
-                            end = 12.dp,
-                            bottom = 8.dp
-                        )
-                ) {
+        item(key = "refresh-state") {
+            when (items.loadState.refresh) {
+                is LoadState.Loading -> HomeLoadingState()
+                is LoadState.Error -> HomeErrorState(onRetry = items::retry)
+                is LoadState.NotLoading -> if (items.itemCount == 0) {
                     Text(
-                        modifier = Modifier
-                            .padding(start = 16.dp, bottom = 4.dp),
-                        text = category.title,
-                        fontSize = 14.sp,
-                        color = uotanColors.onBackgroundSubtitle
+                        text = stringResource(resource = Res.string.none_post),
+                        modifier = Modifier.padding(all = 32.dp),
+                        color = uotanColors.onBackgroundSecondary,
                     )
-                    FlowRow {
-                        category.sectionList.forEach { section ->
-                            Button(
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp),
-                                colors = elevatedButtonColors(),
-                                shape = ContinuousRoundedRectangle(size = 14.dp),
-                                onClick = {
-
-                                }
-                            ) {
-                                Text(text = section.title)
-                            }
-                        }
-                    }
                 }
+            }
+        }
+        items(
+            count = items.itemCount,
+            key = items.itemKey { item -> item.threadId },
+        ) { index ->
+            items[index]?.let { item ->
+                Thread(
+                    modifier = Modifier.widthIn(max = 960.dp),
+                    title = item.title,
+                    description = item.description,
+                    coverUrl = item.coverUrl,
+                    author = item.author,
+                    avatarUrl = item.avatarUrl.orEmpty(),
+                    timestamp = item.timestamp,
+                    viewCount = item.viewCount.toString(),
+                    replyCount = item.replyCount.toString(),
+                    onThreadClick = { openUrl(url = item.url) },
+                )
+            }
+        }
+        item(key = "append-state") {
+            when (items.loadState.append) {
+                is LoadState.Loading -> HomeLoadingState()
+                is LoadState.Error -> HomeErrorState(onRetry = items::retry)
+                is LoadState.NotLoading -> Spacer(modifier = Modifier.height(height = 8.dp))
             }
         }
     }
 }
 
-val appBarHeight = 140.dp
+/** 首页加载反馈只占用列表局部，不遮挡可继续浏览的旧页内容。 */
+@Composable
+private fun HomeLoadingState() {
+    Row(
+        modifier = Modifier.padding(all = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircularProgressIndicator(modifier = Modifier.size(size = 22.dp))
+        Text(
+            text = stringResource(resource = Res.string.loading),
+            color = uotanColors.onBackgroundSecondary,
+        )
+    }
+}
+
+/** 首页错误反馈保留已加载内容，并允许 Paging 3 重试失败的原页。 */
+@Composable
+private fun HomeErrorState(onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.padding(all = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(resource = Res.string.network_request_failed),
+            color = uotanColors.onBackgroundSecondary,
+        )
+        Button(onClick = onRetry) {
+            Text(text = stringResource(resource = Res.string.retry))
+        }
+    }
+}

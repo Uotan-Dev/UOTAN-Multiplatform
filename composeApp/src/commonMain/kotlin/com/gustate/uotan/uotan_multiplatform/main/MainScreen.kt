@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -42,7 +41,6 @@ fun MainScreen(
     val sectionViewModel = viewModel { SectionViewModel() }
     val pagerState =
         rememberPagerState(initialPage = 0) { entries.size }
-    val scope = rememberCoroutineScope()
     val navigationSuiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(
         adaptiveInfo = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true)
     )
@@ -97,11 +95,7 @@ fun MainScreen(
             userScrollEnabled = false
         ) { page ->
             when (entries[page]) {
-                HOME -> HomePage(
-                    viewModel = homeViewModel,
-                    navController = navController,
-                    scope = scope
-                )
+                HOME -> HomePage(viewModel = homeViewModel)
 
                 SECTION -> SectionPage(
                     modifier = Modifier,
@@ -129,11 +123,7 @@ fun MainScreen(
             userScrollEnabled = false
         ) { page ->
             when (entries[page]) {
-                HOME -> HomePage(
-                    viewModel = homeViewModel,
-                    navController = navController,
-                    scope = scope
-                )
+                HOME -> HomePage(viewModel = homeViewModel)
                 SECTION -> SectionPage(
                     modifier = Modifier,
                     viewModel = sectionViewModel
