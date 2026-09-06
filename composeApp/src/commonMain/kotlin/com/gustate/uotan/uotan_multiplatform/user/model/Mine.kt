@@ -2,24 +2,77 @@ package com.gustate.uotan.uotan_multiplatform.user.model
 
 import kotlinx.serialization.Serializable
 
+/** 当前登录用户的可缓存资料；字段与 app-threads/me 的 profile 数据保持一致。 */
 @Serializable
 data class Mine(
-    var userName: String,
-    var cover: String,
-    var avatar: String,
-    var signature: String,
-    var auth: String,
-    var postCount: String,
-    var resCount: String,
-    var userId: String,
-    var points: String,
-    var uCoin: String,
-    var ipAddress: String,
-    var phoneNumber: String,
-    var email: String,
-    var emailChoice: Boolean,
-    var birthday: String,
-    var address: String,
-    var home: String,
-    var device: String
+    val userId: Int,
+    val username: String,
+    val avatarUrl: String,
+    val userTitle: String,
+    val registerDate: Long,
+    val messageCount: Long,
+    val reactionScore: Long,
+    val trophyPoints: Long,
+    val isAdmin: Boolean,
+    val isModerator: Boolean,
+    val location: String,
+    val website: String,
+    val about: String,
+    val signature: String,
+    val age: Int? = null,
+    val lastActivity: Long? = null,
+    val email: String = "",
+    val alertsUnread: Long = 0,
+    val conversationsUnread: Long = 0,
+    val timezone: String = "",
+    val languageId: Long = 0,
+)
+
+/** 个人页展示的用户帖子；字段来自 app-threads/threads。 */
+@Serializable
+data class MineThread(
+    val threadId: Long,
+    val nodeId: Long,
+    val userId: Long,
+    val username: String,
+    val title: String,
+    val type: String,
+    val postDate: Long,
+    val lastPostDate: Long,
+    val viewCount: Long,
+    val replyCount: Long,
+    val reactionScore: Long,
+    val url: String,
+)
+
+/** 签到周期中的今日状态；服务端按每日 04:00 划分签到日。 */
+@Serializable
+data class ClockInToday(
+    val date: String,
+    val checkedIn: Boolean,
+    val checkedInAt: Long,
+)
+
+/** 签到统计中个人页需要的字段。 */
+@Serializable
+data class ClockInPeriod(
+    val period: String,
+    val count: Int,
+    val streak: Int,
+    val today: ClockInToday,
+)
+
+/** 签到状态响应；周、月数据由同一服务端规则生成。 */
+@Serializable
+data class ClockInStats(
+    val week: ClockInPeriod,
+    val month: ClockInPeriod,
+)
+
+/** 签到操作成功后的记录。 */
+@Serializable
+data class ClockInRecord(
+    val clockinDate: String,
+    val clockinAt: Long,
+    val isMakeup: Int,
 )

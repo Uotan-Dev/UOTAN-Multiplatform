@@ -82,6 +82,7 @@ object AuthRepo {
                             userId = respJson.userId,
                             bearerTokens = bearerTokens
                         )
+                        BearerTokensStorage.setCurrentUserId(userId = respJson.userId)
                         return LoginResult.Success
                     }
                     AuthStatus.TFA_REQUIRED -> {
@@ -181,6 +182,7 @@ object AuthRepo {
                             userId = respJson.userId,
                             bearerTokens = bearerTokens
                         )
+                        BearerTokensStorage.setCurrentUserId(userId = respJson.userId)
                         return TwoFactorResult.Success
                     }
                     BasicStatus.ERROR -> {
