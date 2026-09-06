@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
 import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
@@ -32,7 +33,8 @@ import kotlin.collections.listOf
 
 @Composable
 fun ThemeScreen(
-    settingsManager: SettingsManager
+    settingsManager: SettingsManager,
+    navController: NavController,
 ) {
 
     val scrollState = rememberScrollState()
@@ -91,6 +93,6 @@ fun ThemeScreen(
         topBarState = topBarState,
         title = stringResource(resource = Res.string.theme),
         expandHeight = scrollableHeight,
-        onLeftIconClick = {}
+        onLeftIconClick = { navController.popBackStack() }
     )
 }
