@@ -110,7 +110,7 @@ fun MainScreen(
 
                 MESSAGE -> MessagePage()
                 RES -> ResourcePage()
-                ME -> MinePage()
+                ME -> MinePage(navController = navController)
             }
         }
     }
@@ -140,7 +140,7 @@ fun MainScreen(
                 )
                 MESSAGE -> MessagePage()
                 RES -> ResourcePage()
-                ME -> MinePage()
+                ME -> MinePage(navController = navController)
             }
         }
         NavigationBar(
