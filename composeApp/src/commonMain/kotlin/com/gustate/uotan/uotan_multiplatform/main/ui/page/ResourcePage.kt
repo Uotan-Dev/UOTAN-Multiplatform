@@ -1,15 +1,23 @@
 package com.gustate.uotan.uotan_multiplatform.main.ui.page
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -17,6 +25,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,19 +35,41 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.gustate.uotan.uotan_multiplatform.content.ResourceViewModel
+import com.gustate.uotan.uotan_multiplatform.content.model.ResourceItem
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
+import com.gustate.uotan.uotan_multiplatform.utils.openUrl
+import com.kyant.capsule.ContinuousRoundedRectangle
+import org.jetbrains.compose.resources.stringResource
+import uotan_multiplatform.composeapp.generated.resources.Res
+import uotan_multiplatform.composeapp.generated.resources.all_categories
+import uotan_multiplatform.composeapp.generated.resources.category_load_failed
+import uotan_multiplatform.composeapp.generated.resources.download_and_rating
+import uotan_multiplatform.composeapp.generated.resources.filter_categories
+import uotan_multiplatform.composeapp.generated.resources.latest_resources
+import uotan_multiplatform.composeapp.generated.resources.load_more_failed
+import uotan_multiplatform.composeapp.generated.resources.no_categories
+import uotan_multiplatform.composeapp.generated.resources.no_recommended_resources
+import uotan_multiplatform.composeapp.generated.resources.no_resources_in_category
+import uotan_multiplatform.composeapp.generated.resources.recommended_resources
+import uotan_multiplatform.composeapp.generated.resources.refresh
+import uotan_multiplatform.composeapp.generated.resources.refresh_categories
+import uotan_multiplatform.composeapp.generated.resources.resource
+import uotan_multiplatform.composeapp.generated.resources.resource_load_failed
+import uotan_multiplatform.composeapp.generated.resources.retry
 
 /**
- * 迁移旧版推荐横列、最新纵列与分类弹层，三个数据列表均由 Paging 3 按需加载。
- * 只组合现有 Material 组件和项目主题，不新增文字组件或资源卡片组件。
+ * 对照旧 ResFragment 保留推荐横列、最新列表和分类底部弹层。
+ * 手机使用紧凑列表，宽屏使用自适应网格；三组数据都由 Paging 3 独立管理状态。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,149 +80,316 @@ fun ResourcePage() {
     val category by viewModel.category.collectAsState()
     var showCategories by rememberSaveable { mutableStateOf(value = false) }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(all = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(space = 8.dp)
-    ) {
-        item(key = "heading") {
-            Text(text = "资源", color = uotanColors.onBackgroundPrimary)
-            TextButton(onClick = { recommended.refresh(); resources.refresh() }) {
-                Text(text = "刷新")
-            }
-            Text(text = "推荐资源", color = uotanColors.onBackgroundPrimary)
-        }
-        item(key = "recommend-refresh") {
-            when (recommended.loadState.refresh) {
-                is LoadState.Loading -> CircularProgressIndicator()
-                is LoadState.Error -> {
-                    Text(text = "推荐资源加载失败", color = uotanColors.onBackgroundPrimary)
-                    Button(onClick = { recommended.retry() }) { Text(text = "重试") }
-                }
-                is LoadState.NotLoading -> if (recommended.itemCount == 0) {
-                    Text(text = "暂无推荐资源", color = uotanColors.onBackgroundSecondary)
-                }
-            }
-        }
-        item(key = "recommendations") {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(space = 8.dp)) {
-                items(count = recommended.itemCount, key = recommended.itemKey { it.resourceId }) { index ->
-                    val resource = recommended[index]
-                    if (resource != null) {
-                        Card(
-                            modifier = Modifier.width(width = 240.dp),
-                            colors = CardDefaults.cardColors(containerColor = uotanColors.card)
-                        ) {
-                            Column(modifier = Modifier.padding(all = 16.dp)) {
-                                Text(text = resource.title, color = uotanColors.onCardPrimary,
-                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(text = resource.tagLine, color = uotanColors.onCardSecondary,
-                                    maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                Text(text = resource.username, color = uotanColors.onCardSecondary)
-                            }
-                        }
-                    }
-                }
-                item(key = "append") {
-                    when (recommended.loadState.append) {
-                        is LoadState.Loading -> CircularProgressIndicator()
-                        is LoadState.Error -> Button(onClick = { recommended.retry() }) {
-                            Text(text = "加载更多失败，重试")
-                        }
-                        is LoadState.NotLoading -> Unit
-                    }
-                }
-            }
-        }
-        item(key = "filter") {
-            TextButton(onClick = { showCategories = true }) {
-                Text(text = category?.title ?: "全部分类")
-            }
-            Text(text = "最新资源", color = uotanColors.onBackgroundPrimary)
-        }
-        item(key = "refresh") {
-            when (resources.loadState.refresh) {
-                is LoadState.Loading -> CircularProgressIndicator()
-                is LoadState.Error -> {
-                    Text(text = "资源加载失败", color = uotanColors.onBackgroundPrimary)
-                    Button(onClick = { resources.retry() }) { Text(text = "重试") }
-                }
-                is LoadState.NotLoading -> if (resources.itemCount == 0) {
-                    Text(text = "该分类暂无资源", color = uotanColors.onBackgroundSecondary)
-                }
-            }
-        }
-        items(count = resources.itemCount, key = resources.itemKey { it.resourceId }) { index ->
-            val resource = resources[index]
-            if (resource != null) {
-                ListItem(
-                    headlineContent = { Text(text = resource.title) },
-                    supportingContent = {
-                        Text(text = "${resource.tagLine}\n${resource.username} · 下载 ${resource.downloadCount} · 评分 ${resource.ratingAverage}")
-                    },
-                    colors = ListItemDefaults.colors(
-                        containerColor = uotanColors.card,
-                        headlineColor = uotanColors.onCardPrimary,
-                        supportingColor = uotanColors.onCardSecondary
-                    )
-                )
-            }
-        }
-        item(key = "append") {
-            when (resources.loadState.append) {
-                is LoadState.Loading -> CircularProgressIndicator()
-                is LoadState.Error -> Button(onClick = { resources.retry() }) {
-                    Text(text = "加载更多失败，重试")
-                }
-                is LoadState.NotLoading -> Unit
-            }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+        val wide = maxWidth >= 600.dp
+        if (wide) {
+            WideResourceContent(
+                recommended = recommended,
+                resources = resources,
+                categoryTitle = category?.title,
+                onRefresh = { recommended.refresh(); resources.refresh() },
+                onFilter = { showCategories = true },
+            )
+        } else {
+            CompactResourceContent(
+                recommended = recommended,
+                resources = resources,
+                categoryTitle = category?.title,
+                onRefresh = { recommended.refresh(); resources.refresh() },
+                onFilter = { showCategories = true },
+            )
         }
     }
+
     if (showCategories) {
-        // 仅打开弹层时订阅分类流，不在资源页启动时预抓所有分类。
         val categories = viewModel.categories.collectAsLazyPagingItems()
         ModalBottomSheet(
             onDismissRequest = { showCategories = false },
-            containerColor = uotanColors.background
+            containerColor = uotanColors.background,
         ) {
-            LazyColumn(modifier = Modifier.fillMaxWidth()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+            ) {
                 item(key = "all") {
-                    TextButton(onClick = {
-                        viewModel.selectCategory(category = null)
-                        showCategories = false
-                    }) { Text(text = "全部分类") }
-                    TextButton(onClick = { categories.refresh() }) { Text(text = "刷新分类") }
-                }
-                item(key = "refresh") {
-                    when (categories.loadState.refresh) {
-                        is LoadState.Loading -> CircularProgressIndicator()
-                        is LoadState.Error -> Button(onClick = { categories.retry() }) {
-                            Text(text = "分类加载失败，重试")
-                        }
-                        is LoadState.NotLoading -> if (categories.itemCount == 0) {
-                            Text(text = "暂无分类", color = uotanColors.onBackgroundSecondary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(onClick = {
+                            viewModel.selectCategory(category = null)
+                            showCategories = false
+                        }) { Text(text = stringResource(Res.string.all_categories)) }
+                        TextButton(onClick = { categories.refresh() }) {
+                            Text(text = stringResource(Res.string.refresh_categories))
                         }
                     }
+                }
+                item(key = "refresh-state") {
+                    PagingState(
+                        loadState = categories.loadState.refresh,
+                        isEmpty = categories.itemCount == 0,
+                        emptyText = stringResource(Res.string.no_categories),
+                        errorText = stringResource(Res.string.category_load_failed),
+                        onRetry = categories::retry,
+                    )
                 }
                 items(count = categories.itemCount, key = categories.itemKey { it.categoryId }) { index ->
-                    val item = categories[index]
-                    if (item != null) {
-                        TextButton(onClick = {
-                            viewModel.selectCategory(category = item)
-                            showCategories = false
-                        }) { Text(text = item.title) }
+                    categories[index]?.let { item ->
+                        ListItem(
+                            modifier = Modifier.clickable {
+                                viewModel.selectCategory(category = item)
+                                showCategories = false
+                            },
+                            headlineContent = { Text(text = item.title) },
+                            supportingContent = item.description.takeIf(String::isNotBlank)?.let { description ->
+                                { Text(text = description, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                            },
+                            colors = resourceListItemColors(),
+                        )
                     }
                 }
-                item(key = "append") {
-                    when (categories.loadState.append) {
-                        is LoadState.Loading -> CircularProgressIndicator()
-                        is LoadState.Error -> Button(onClick = { categories.retry() }) {
-                            Text(text = "加载更多分类失败，重试")
-                        }
-                        is LoadState.NotLoading -> Unit
-                    }
+                item(key = "append-state") {
+                    AppendState(loadState = categories.loadState.append, onRetry = categories::retry)
                 }
             }
         }
     }
 }
+
+/** 手机布局延续旧版推荐横列与最新纵列，筛选状态直接显示在按钮上。 */
+@Composable
+private fun CompactResourceContent(
+    recommended: LazyPagingItems<ResourceItem>,
+    resources: LazyPagingItems<ResourceItem>,
+    categoryTitle: String?,
+    onRefresh: () -> Unit,
+    onFilter: () -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(all = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(space = 10.dp),
+    ) {
+        item(key = "header") { ResourceHeader(onRefresh = onRefresh) }
+        item(key = "recommended-title") { SectionTitle(text = stringResource(Res.string.recommended_resources)) }
+        item(key = "recommended-state") {
+            PagingState(
+                loadState = recommended.loadState.refresh,
+                isEmpty = recommended.itemCount == 0,
+                emptyText = stringResource(Res.string.no_recommended_resources),
+                errorText = stringResource(Res.string.resource_load_failed),
+                onRetry = recommended::retry,
+            )
+        }
+        item(key = "recommended") { RecommendedResources(items = recommended) }
+        item(key = "filter") { FilterHeader(categoryTitle = categoryTitle, onFilter = onFilter) }
+        item(key = "resource-state") {
+            PagingState(
+                loadState = resources.loadState.refresh,
+                isEmpty = resources.itemCount == 0,
+                emptyText = stringResource(Res.string.no_resources_in_category),
+                errorText = stringResource(Res.string.resource_load_failed),
+                onRetry = resources::retry,
+            )
+        }
+        items(count = resources.itemCount, key = resources.itemKey { it.resourceId }) { index ->
+            resources[index]?.let { ResourceListItem(resource = it) }
+        }
+        item(key = "append-state") { AppendState(resources.loadState.append, resources::retry) }
+    }
+}
+
+/** 宽屏将最新资源改为自适应网格，同时保持推荐区和筛选区横跨整行。 */
+@Composable
+private fun WideResourceContent(
+    recommended: LazyPagingItems<ResourceItem>,
+    resources: LazyPagingItems<ResourceItem>,
+    categoryTitle: String?,
+    onRefresh: () -> Unit,
+    onFilter: () -> Unit,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 320.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(all = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+    ) {
+        item(key = "header", span = { GridItemSpan(maxLineSpan) }) { ResourceHeader(onRefresh = onRefresh) }
+        item(key = "recommended-title", span = { GridItemSpan(maxLineSpan) }) {
+            SectionTitle(text = stringResource(Res.string.recommended_resources))
+        }
+        item(key = "recommended-state", span = { GridItemSpan(maxLineSpan) }) {
+            PagingState(
+                loadState = recommended.loadState.refresh,
+                isEmpty = recommended.itemCount == 0,
+                emptyText = stringResource(Res.string.no_recommended_resources),
+                errorText = stringResource(Res.string.resource_load_failed),
+                onRetry = recommended::retry,
+            )
+        }
+        item(key = "recommended", span = { GridItemSpan(maxLineSpan) }) {
+            RecommendedResources(items = recommended)
+        }
+        item(key = "filter", span = { GridItemSpan(maxLineSpan) }) {
+            FilterHeader(categoryTitle = categoryTitle, onFilter = onFilter)
+        }
+        item(key = "resource-state", span = { GridItemSpan(maxLineSpan) }) {
+            PagingState(
+                loadState = resources.loadState.refresh,
+                isEmpty = resources.itemCount == 0,
+                emptyText = stringResource(Res.string.no_resources_in_category),
+                errorText = stringResource(Res.string.resource_load_failed),
+                onRetry = resources::retry,
+            )
+        }
+        items(count = resources.itemCount, key = resources.itemKey { it.resourceId }) { index ->
+            resources[index]?.let { ResourceCard(resource = it) }
+        }
+        item(key = "append-state", span = { GridItemSpan(maxLineSpan) }) {
+            AppendState(resources.loadState.append, resources::retry)
+        }
+    }
+}
+
+@Composable
+private fun ResourceHeader(onRefresh: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(Res.string.resource),
+            color = uotanColors.onBackgroundPrimary,
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        TextButton(onClick = onRefresh) { Text(text = stringResource(Res.string.refresh)) }
+    }
+}
+
+@Composable
+private fun FilterHeader(categoryTitle: String?, onFilter: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SectionTitle(text = stringResource(Res.string.latest_resources))
+        TextButton(onClick = onFilter) {
+            Text(text = categoryTitle ?: stringResource(Res.string.filter_categories))
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text = text, color = uotanColors.onBackgroundPrimary, style = MaterialTheme.typography.titleMedium)
+}
+
+/** 推荐横列保留旧版发现入口，并在尾部独立呈现追加加载与错误。 */
+@Composable
+private fun RecommendedResources(items: LazyPagingItems<ResourceItem>) {
+    if (items.itemCount == 0) return
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(space = 10.dp)) {
+        items(count = items.itemCount, key = items.itemKey { it.resourceId }) { index ->
+            items[index]?.let { resource -> ResourceCard(resource = resource, modifier = Modifier.width(260.dp)) }
+        }
+        item(key = "append-state") { AppendState(items.loadState.append, items::retry) }
+    }
+}
+
+@Composable
+private fun ResourceListItem(resource: ResourceItem) {
+    ListItem(
+        modifier = Modifier.clickable { openUrl(url = resource.url) },
+        headlineContent = { Text(text = resource.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(space = 3.dp)) {
+                Text(text = resource.tagLine, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(text = resource.username)
+                Text(text = stringResource(Res.string.download_and_rating, resource.downloadCount, resource.ratingAverage))
+            }
+        },
+        colors = resourceListItemColors(),
+    )
+}
+
+@Composable
+private fun ResourceCard(resource: ResourceItem, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.fillMaxWidth().clickable { openUrl(url = resource.url) },
+        colors = CardDefaults.cardColors(containerColor = uotanColors.card),
+        shape = ContinuousRoundedRectangle(size = 18.dp),
+    ) {
+        Column(modifier = Modifier.padding(all = 16.dp), verticalArrangement = Arrangement.spacedBy(space = 6.dp)) {
+            Text(
+                text = resource.title,
+                color = uotanColors.onCardPrimary,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = resource.tagLine,
+                color = uotanColors.onCardSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(text = resource.username, color = uotanColors.onCardSecondary)
+            Text(
+                text = stringResource(Res.string.download_and_rating, resource.downloadCount, resource.ratingAverage),
+                color = uotanColors.onCardSecondary,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+}
+
+/** 首次加载、首次错误和空态互斥，避免加载时短暂显示空态。 */
+@Composable
+private fun PagingState(
+    loadState: LoadState,
+    isEmpty: Boolean,
+    emptyText: String,
+    errorText: String,
+    onRetry: () -> Unit,
+) {
+    when (loadState) {
+        is LoadState.Loading -> Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+        }
+        is LoadState.Error -> ErrorAction(text = errorText, onRetry = onRetry)
+        is LoadState.NotLoading -> if (isEmpty) {
+            Text(text = emptyText, color = uotanColors.onBackgroundSecondary)
+        }
+    }
+}
+
+/** 追加错误只占列表尾部，不覆盖已经成功展示的资源。 */
+@Composable
+private fun AppendState(loadState: LoadState, onRetry: () -> Unit) {
+    when (loadState) {
+        is LoadState.Loading -> CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+        is LoadState.Error -> ErrorAction(text = stringResource(Res.string.load_more_failed), onRetry = onRetry)
+        is LoadState.NotLoading -> Unit
+    }
+}
+
+@Composable
+private fun ErrorAction(text: String, onRetry: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(space = 8.dp)) {
+        Text(text = text, color = MaterialTheme.colorScheme.error)
+        Button(onClick = onRetry) { Text(text = stringResource(Res.string.retry)) }
+    }
+}
+
+@Composable
+private fun resourceListItemColors() = ListItemDefaults.colors(
+    containerColor = uotanColors.card,
+    headlineColor = uotanColors.onCardPrimary,
+    supportingColor = uotanColors.onCardSecondary,
+)

@@ -311,4 +311,16 @@
     <string name="release_date">Release date</string>
     <string name="open_official_document">Open official document</string>
     <string name="policy_browser_description">The latest official text will open securely in your browser. No account token is sent with this request.</string>
+    <string name="recommended_resources">Recommended resources</string>
+    <string name="latest_resources">Latest resources</string>
+    <string name="filter_categories">All categories</string>
+    <string name="all_categories">All categories</string>
+    <string name="refresh_categories">Refresh categories</string>
+    <string name="resource_load_failed">Resources failed to load</string>
+    <string name="category_load_failed">Categories failed to load</string>
+    <string name="load_more_failed">Couldn’t load more</string>
+    <string name="no_recommended_resources">No recommended resources</string>
+    <string name="no_resources_in_category">No resources in this category</string>
+    <string name="no_categories">No categories</string>
+    <string name="download_and_rating">%1$d downloads · %2$.1f rating</string>
 </resources>

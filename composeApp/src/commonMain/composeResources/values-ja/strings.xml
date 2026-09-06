@@ -294,4 +294,16 @@
     <string name="release_date">リリース日</string>
     <string name="open_official_document">公式文書を開く</string>
     <string name="policy_browser_description">最新の公式文書をブラウザで安全に開きます。このリクエストにアカウント Token は付加されません。</string>
+    <string name="recommended_resources">おすすめリソース</string>
+    <string name="latest_resources">最新リソース</string>
+    <string name="filter_categories">すべてのカテゴリ</string>
+    <string name="all_categories">すべてのカテゴリ</string>
+    <string name="refresh_categories">カテゴリを更新</string>
+    <string name="resource_load_failed">リソースを読み込めませんでした</string>
+    <string name="category_load_failed">カテゴリを読み込めませんでした</string>
+    <string name="load_more_failed">追加読み込みに失敗しました</string>
+    <string name="no_recommended_resources">おすすめリソースはありません</string>
+    <string name="no_resources_in_category">このカテゴリにリソースはありません</string>
+    <string name="no_categories">カテゴリはありません</string>
+    <string name="download_and_rating">ダウンロード %1$d・評価 %2$.1f</string>
 </resources>

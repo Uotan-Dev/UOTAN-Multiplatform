@@ -293,4 +293,16 @@
     <string name="release_date">发布日期</string>
     <string name="open_official_document">打开官方原文</string>
     <string name="policy_browser_description">将在浏览器中安全打开最新官方原文，此请求不会附带账号 Token。</string>
+    <string name="recommended_resources">推荐资源</string>
+    <string name="latest_resources">最新资源</string>
+    <string name="filter_categories">全部分类</string>
+    <string name="all_categories">全部分类</string>
+    <string name="refresh_categories">刷新分类</string>
+    <string name="resource_load_failed">资源加载失败</string>
+    <string name="category_load_failed">分类加载失败</string>
+    <string name="load_more_failed">加载更多失败</string>
+    <string name="no_recommended_resources">暂无推荐资源</string>
+    <string name="no_resources_in_category">该分类暂无资源</string>
+    <string name="no_categories">暂无分类</string>
+    <string name="download_and_rating">下载 %1$d · 评分 %2$.1f</string>
 </resources>
