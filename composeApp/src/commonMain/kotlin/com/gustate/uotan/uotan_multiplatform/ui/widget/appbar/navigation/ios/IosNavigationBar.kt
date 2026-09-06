@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -56,6 +57,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
 
+/** 绘制 Compose 液态玻璃近似底栏；尺寸和回调随旋转更新，选择仅由用户操作向外提交 */
 @Composable
 fun IosNavigationBar(
     selectedTabIndex: () -> Int,
@@ -65,7 +67,10 @@ fun IosNavigationBar(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val isLightTheme = !isSystemInDarkTheme()
+    if (tabsCount <= 0) return
+    val latestOnTabSelected by rememberUpdatedState(newValue = onTabSelected)
+    val latestSelectedTabIndex by rememberUpdatedState(newValue = selectedTabIndex)
+    val isLightTheme = !com.gustate.uotan.uotan_multiplatform.ui.theme.uotanThemes.isDark
     val accentColor = uotanColors.filledButton
     val containerColor = uotanColors.card.copy(0.4f)
 
@@ -80,8 +85,9 @@ fun IosNavigationBar(
             (constraints.maxWidth.toFloat() - 8.dp.toPx()) / tabsCount
         }
 
+        val latestTabWidth by rememberUpdatedState(newValue = tabWidth.coerceAtLeast(1f))
         val offsetAnimation = remember { Animatable(initialValue = 0f) }
-        val panelOffset by remember(key1 = density) {
+        val panelOffset by remember(key1 = density, key2 = constraints.maxWidth) {
             derivedStateOf {
                 val fraction = (offsetAnimation.value / constraints.maxWidth).fastCoerceIn(-1f, 1f)
                 with(density) {
@@ -92,10 +98,12 @@ fun IosNavigationBar(
 
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
-        var currentIndex by remember(selectedTabIndex) {
-            mutableIntStateOf(selectedTabIndex())
+        val latestIsLtr by rememberUpdatedState(newValue = isLtr)
+        val latestPanelOffset by rememberUpdatedState(newValue = panelOffset)
+        var currentIndex by remember(tabsCount) {
+            mutableIntStateOf(selectedTabIndex().coerceIn(0, tabsCount - 1))
         }
-        val dampedDragAnimation = remember(animationScope) {
+        val dampedDragAnimation = remember(animationScope, tabsCount) {
             DampedDragAnimation(
                 animationScope = animationScope,
                 initialValue = selectedTabIndex().toFloat(),
@@ -107,6 +115,7 @@ fun IosNavigationBar(
                 onDragStopped = {
                     val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
                     currentIndex = targetIndex
+                    latestOnTabSelected(targetIndex)
                     animateToValue(targetIndex.toFloat())
                     animationScope.launch {
                         offsetAnimation.animateTo(
@@ -117,7 +126,7 @@ fun IosNavigationBar(
                 },
                 onDrag = { _, dragAmount ->
                     updateValue(
-                        (targetValue + dragAmount.x / tabWidth * if (isLtr) 1f else -1f)
+                        (targetValue + dragAmount.x / latestTabWidth * if (latestIsLtr) 1f else -1f)
                             .fastCoerceIn(0f, (tabsCount - 1).toFloat())
                     )
                     animationScope.launch {
@@ -126,28 +135,26 @@ fun IosNavigationBar(
                 }
             )
         }
-        LaunchedEffect(selectedTabIndex) {
-            snapshotFlow { selectedTabIndex() }
+        LaunchedEffect(tabsCount) {
+            snapshotFlow { latestSelectedTabIndex().coerceIn(0, tabsCount - 1) }
                 .collectLatest { index ->
                     currentIndex = index
                 }
         }
         LaunchedEffect(dampedDragAnimation) {
             snapshotFlow { currentIndex }
-                .drop(1)
                 .collectLatest { index ->
                     dampedDragAnimation.animateToValue(index.toFloat())
-                    onTabSelected(index)
                 }
         }
 
-        val interactiveHighlight = remember(animationScope) {
+        val interactiveHighlight = remember(animationScope, dampedDragAnimation) {
             InteractiveHighlight(
                 animationScope = animationScope,
                 position = { size, _ ->
                     Offset(
-                        if (isLtr) (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset
-                        else size.width - (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset,
+                        if (latestIsLtr) (dampedDragAnimation.value + 0.5f) * latestTabWidth + latestPanelOffset
+                        else size.width - (dampedDragAnimation.value + 0.5f) * latestTabWidth + latestPanelOffset,
                         size.height / 2f
                     )
                 }

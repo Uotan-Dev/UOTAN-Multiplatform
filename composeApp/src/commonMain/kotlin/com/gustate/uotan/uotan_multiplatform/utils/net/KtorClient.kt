@@ -2,13 +2,17 @@ package com.gustate.uotan.uotan_multiplatform.utils.net
 
 import com.gustate.uotan.uotan_multiplatform.startup.login.net.AuthRepo
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
+import com.gustate.uotan.uotan_multiplatform.startup.login.model.RefreshTokenResult
+import com.gustate.uotan.uotan_multiplatform.utils.Utils.baseApiUrl
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.header
+import io.ktor.client.request.post
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -18,25 +22,20 @@ object KtorClient {
     private val cache = mutableMapOf<UserId, HttpClient>()
 
     suspend fun getUserClient(userId: UserId): HttpClient {
-
         // 使用互斥锁保护对缓存的访问
         cacheMutex.withLock {
             return cache.getOrPut(key = userId) {
                 HttpClient {
-
                     // 为请求添加默认 User-Agent
                     install(plugin = DefaultRequest) {
                         header("User-Agent", Utils.USER_AGENT)
                     }
-
                     // 为 Client 添加鉴权逻辑
                     install(plugin = Auth) {
                         // UOTAN-API 采用 Bearer Token 鉴权方式
                         bearer {
-
                             // 关闭 Token 缓存
                             cacheTokens = false
-
                             // 加载令牌
                             loadTokens {
                                 // 在本地中查找令牌
@@ -48,21 +47,48 @@ object KtorClient {
                                         refreshToken = ""
                                     )
                             }
-
                             // Access 令牌过期时, 触发刷新令牌逻辑
                             refreshTokens {
-                                oldTokens?.let { AuthRepo.refreshTokens(oldTokens = it) }
+                                val refreshToken = oldTokens
+                                    ?.refreshToken
+                                    ?: return@refreshTokens null
+                                try {
+                                    val response = client.post(
+                                        urlString = "$baseApiUrl/app-auth/refresh"
+                                    ) {
+                                        bearerAuth(token = refreshToken)
+                                        markAsRefreshTokenRequest()
+                                    }
+                                    val refreshResult = AuthRepo
+                                        .handleRefreshResponse(response = response)
+                                    when (refreshResult) {
+                                        is RefreshTokenResult.Success -> {
+                                            refreshResult.bearerTokens
+                                        }
+
+                                        is RefreshTokenResult.Failure -> {
+                                            // TODO 判断问题
+                                            return@refreshTokens null
+                                        }
+
+                                        is RefreshTokenResult.Error -> {
+                                            // TODO 交给错误UI统一处理
+                                            return@refreshTokens null
+                                        }
+                                    }
+                                } catch (e: Exception) {
+                                    // TODO 交给错误UI统一处理
+                                    return@refreshTokens null
+                                }
                             }
                         }
                     }
-
                     // 安装超时插件
                     install(plugin = HttpTimeout) {
                         connectTimeoutMillis = 10_000
                         requestTimeoutMillis = 10_000
                         socketTimeoutMillis = 10_000
                     }
-
                 }
             }
         }
@@ -86,14 +112,20 @@ object KtorClient {
      * 关闭指定账户的 HttpClient 并释放资源
      */
     suspend fun close(accountId: UserId) {
-        cache.remove(accountId)?.close()
+        // 使用互斥锁保护对缓存的访问
+        cacheMutex.withLock {
+            cache.remove(key = accountId)?.close()
+        }
     }
 
     /**
      * 关闭所有账户的 HttpClient
      */
     suspend fun closeAll() {
-        cache.values.forEach { it.close() }
-        cache.clear()
+        // 使用互斥锁保护对缓存的访问
+        cacheMutex.withLock {
+            cache.values.forEach { it.close() }
+            cache.clear()
+        }
     }
 }

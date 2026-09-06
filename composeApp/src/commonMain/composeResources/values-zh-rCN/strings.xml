@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <!-- 通用错误相关 -->
+    <string name="error_occurred">发生错误</string>
+    <string name="server_error">服务器内部发生错误</string>
+    <string name="session_expired">账户登录状态失效，请重新登录</string>
+    <string name="sync_mismatch">软件或后端逻辑不同步，具体表现为：服务器未收到必要参数，请联系开发人员</string>
+    <string name="not_found">我们没有在服务器上查询到相关信息，请联系运维人员</string>
+    <string name="unknown_error">发生未知错误</string>
+    <string name="error_code">错误代码：</string>
+
     <string name="app_name">柚坛社区</string>
     <string name="next">下一步</string>
     <string name="title">标题</string>
@@ -45,7 +55,6 @@
     <string name="please_press_username_password">请输入用户名/邮箱和密码</string>
     <string name="please_press_username">请输入用户名/邮箱</string>
     <string name="please_press_password">请输入密码</string>
-    <string name="password_incorrect">您的账密不正确或未注册</string>
     <string name="my_follow">我的关注</string>
     <string name="skip">跳过</string>
     <string name="developing">开发中</string>
@@ -60,7 +69,6 @@
     <string name="unknown">未知</string>
     <string name="ip_location">IP 属地</string>
     <string name="login_successful">登录成功喵~</string>
-    <string name="login_failed">登录失败</string>
     <string name="copy">复制</string>
 
     <!-- 两步验证相关 -->
@@ -71,8 +79,15 @@
     <string name="backup_code">备份代码</string>
     <string name="code_format_doesnt_match">一次性代码格式不符</string>
     <string name="code_incorrect">一次性代码不正确</string>
-    <string name="auth_app_unavailable">我的身份验证器应用程序不可用</string>
-    <string name="continue_auth_app">继续使用身份验证器应用程序进行两步验证</string>
+    <string name="verify_other">使用其他方式验证</string>
+
+    <!-- 鉴权错误相关 -->
+    <string name="login_failed">登录失败</string>
+    <string name="too_many_attempts">尝试登录次数过多，请稍后再试，若您 15 分钟内未尝试过登录操作，请您及时修改密码或联系运维人员</string>
+    <string name="token_refresh_failed">您的登录状态已经失效。我们无法为您自动刷新您的登录状态，可能授权已过期或您修改了的账户的密码。</string>
+    <string name="wrong_credentials">账号或密码错误，请重新输入</string>
+    <string name="device_info_missing">设备信息缺失，可能是应用版本过旧或出现异常。请更新应用后重试；若问题依旧，请联系开发人员。</string>
+    <string name="enter_credentials">请输入账号和密码</string>
 
     <string name="received_likes">收到的赞</string>
     <string name="follow_me">关注我的</string>
@@ -201,7 +216,6 @@
     <string name="select_type">选择类型</string>
     <string name="share">分享</string>
     <string name="intent_error">意图错误</string>
-    <string name="unknown_error">未知错误</string>
     <string name="intent_error_dialog">Activity 被非合法访问，软件没有获取到正确的意图（Intent）。</string>
     <string name="security_info_error">安全信息错误</string>
     <string name="security_info_log_complete">安全信息加载完成</string>

@@ -20,6 +20,7 @@ import com.gustate.uotan.uotan_multiplatform.AppModeViewModel
 import com.gustate.uotan.uotan_multiplatform.setting.model.SettingKey
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.BaseDialog
+import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.DialogButtonConfig
 import dev.chrisbanes.haze.HazeState
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -61,14 +62,24 @@ fun SelectModeDialog(
                     onTextLayout = { layoutResult = it }
                 )
             },
-            leftButtonText = stringResource(resource = Res.string.basic_browsing_mode),
-            rightButtonText = stringResource(resource = Res.string.agree),
-            onLeftButtonClick = {
-                viewModel.updateAppMode(appMode = SettingKey.AppMode.BASIC_MODE)
-            },
-            onRightButtonClick = {
-                viewModel.updateAppMode(appMode = SettingKey.AppMode.FULL_MODE)
-            }
+            buttons = listOf(
+                DialogButtonConfig(
+                    text = stringResource(resource = Res.string.basic_browsing_mode),
+                    onClick = {
+                        viewModel.updateAppMode(
+                            appMode = SettingKey.AppMode.BASIC_MODE
+                        )
+                    }
+                ),
+                DialogButtonConfig(
+                    text = stringResource(resource = Res.string.agree),
+                    onClick = {
+                        viewModel.updateAppMode(
+                            appMode = SettingKey.AppMode.FULL_MODE
+                        )
+                    }
+                )
+            )
         )
     }
 }

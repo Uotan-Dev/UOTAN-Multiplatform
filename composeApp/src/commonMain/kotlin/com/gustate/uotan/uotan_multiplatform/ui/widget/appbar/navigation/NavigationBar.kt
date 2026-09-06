@@ -24,6 +24,7 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
 
+/** 按主题绘制底栏，系统安全边距由容器统一承担 */
 @Composable
 fun NavigationBar(
     modifier: Modifier = Modifier,
@@ -32,7 +33,7 @@ fun NavigationBar(
     backdrop: Backdrop = rememberLayerBackdrop(),
     hazeState: HazeState = rememberHazeState(),
     tabsCount: Int = 0,
-    paddingValues: PaddingValues = PaddingValues(),
+    paddingValues: PaddingValues = WindowInsets.systemBars.asPaddingValues(),
     content: @Composable () -> Unit
 ) {
     when (uotanThemes.themeType) {
@@ -66,15 +67,7 @@ fun NavigationBar(
                     .shadow(elevation = 6.dp),
                 containerColor = uotanColors.card,
                 windowInsets = NavigationBarDefaults.windowInsets,
-                content = {
-                    Row(
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceAround
-                    ) {
-                        content()
-                    }
-                }
+                content = content
             )
         }
     }

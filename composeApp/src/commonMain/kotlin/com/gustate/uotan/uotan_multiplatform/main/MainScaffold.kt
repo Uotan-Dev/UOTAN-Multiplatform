@@ -16,6 +16,7 @@
 
 package com.gustate.uotan.uotan_multiplatform.main
 
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.VectorConverter
@@ -23,6 +24,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -68,6 +71,9 @@ import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberWideNavigationRailState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -83,12 +89,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFirst
 import androidx.window.core.layout.WindowSizeClass
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.NavigationBar
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.rail.NavigationRail as ThemedNavigationRail
 import com.kyant.backdrop.Backdrop
 import dev.chrisbanes.haze.HazeState
 import kotlin.jvm.JvmInline
@@ -110,6 +120,10 @@ enum class NavigationSuiteScaffoldValue {
  */
 @Stable
 interface NavigationSuiteScaffoldState {
+    /** 布局直接使用的可见比例，避免显示状态与布局各执行一套动画 */
+    val visibilityProgress: Float
+        get() = if (currentValue == NavigationSuiteScaffoldValue.Visible) 1f else 0f
+
     /** 导航组件的状态当前是否处于动画过程中 */
     val isAnimating: Boolean
 
@@ -273,58 +287,39 @@ fun NavigationSuiteScaffold(
     tabsCount: Int,
     content: @Composable () -> Unit = {},
 ) {
-    Surface(modifier = modifier, color = containerColor, contentColor = contentColor) {
-        NavigationSuiteScaffoldLayout(
-            navigationSuite = {
-                NavigationSuite(
+    val itemProvider by rememberStateOfItems(content = navigationSuiteItems)
+    MainNavigationScaffold(
+        navigationItems = {
+            itemProvider.itemList.forEach { item ->
+                NavigationSuiteItem(
+                    isNavigationSuite = true,
                     navigationSuiteType = layoutType,
-                    colors = navigationSuiteColors,
-                    selectedTabIndex = selectedTabIndex,
-                    onTabSelected = onTabSelected,
-                    backdrop = backdrop,
-                    hazeState = hazeState,
-                    tabsCount = tabsCount
-                ) {
-                    content()
-                }
-            },
-            navigationSuiteType = layoutType,
-            state = state,
-            content = {
-                Box(
-                    Modifier.consumeWindowInsets(
-                        if (
-                            state.currentValue == NavigationSuiteScaffoldValue.Hidden &&
-                            !state.isAnimating
-                        ) {
-                            NoWindowInsets
-                        } else {
-                            when (layoutType) {
-                                NavigationSuiteType.NavigationBar ->
-                                    NavigationBarDefaults.windowInsets.only(
-                                        sides = WindowInsetsSides.Bottom
-                                    )
-
-                                NavigationSuiteType.NavigationRail ->
-                                    NavigationRailDefaults.windowInsets.only(
-                                        sides = WindowInsetsSides.Start
-                                    )
-
-                                NavigationSuiteType.NavigationDrawer ->
-                                    DrawerDefaults.windowInsets.only(
-                                        sides = WindowInsetsSides.Start
-                                    )
-
-                                else -> NoWindowInsets
-                            }
-                        }
-                    )
-                ) {
-                    content()
-                }
+                    selected = item.selected,
+                    onClick = item.onClick,
+                    icon = item.icon,
+                    label = item.label,
+                    modifier = item.modifier,
+                    enabled = item.enabled,
+                    badge = item.badge,
+                    navigationItemColors = null,
+                    navigationSuiteItemColors = item.colors,
+                    interactionSource = item.interactionSource
+                )
             }
-        )
-    }
+        },
+        modifier = modifier,
+        navigationSuiteType = layoutType,
+        navigationSuiteColors = navigationSuiteColors,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        state = state,
+        selectedTabIndex = selectedTabIndex,
+        onTabSelected = onTabSelected,
+        backdrop = backdrop,
+        hazeState = hazeState,
+        tabsCount = tabsCount,
+        content = content
+    )
 }
 
 /**
@@ -353,123 +348,117 @@ fun NavigationSuiteScaffoldLayout(
         NavigationSuiteScaffoldDefaults.primaryActionContentAlignment,
     content: @Composable () -> Unit,
 ) {
-    val animationProgress by
-    animateFloatAsState(
-        targetValue = if (state.currentValue == NavigationSuiteScaffoldValue.Hidden) 0f else 1f,
-        animationSpec = AnimationSpec,
+    val isNavigationBar = navigationSuiteType.isNavigationBar
+    val hasNavigation = navigationSuiteType != NavigationSuiteType.None
+    var navigationWidth by remember { mutableIntStateOf(value = 0) }
+    var navigationHeight by remember { mutableIntStateOf(value = 0) }
+    // 只改变主体的约束与位置，不重建 Pager、ViewModel 或页面的组合树。
+    val navigationOffset by animateIntAsState(
+        targetValue = if (hasNavigation && !isNavigationBar) navigationWidth else 0,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 700f),
+        label = "NavigationStartOffset"
     )
+    val bottomOffset by animateIntAsState(
+        targetValue = if (hasNavigation && isNavigationBar) navigationHeight else 0,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 700f),
+        label = "NavigationBottomOffset"
+    )
+    val navigationAlpha = remember { Animatable(initialValue = 1f) }
+    LaunchedEffect(key1 = navigationSuiteType) {
+        navigationAlpha.snapTo(targetValue = 0f)
+        navigationAlpha.animateTo(targetValue = 1f, animationSpec = AnimationSpec)
+    }
 
     Layout(
+        modifier = Modifier.clipToBounds(),
         content = {
-            // 将导航组件与内容界面这两个可组函数各自包裹在一个 Box 中，
-            // 以避免父级 (Surface) 的最小尺寸约束向子级继续传递。
             Box(
                 modifier = Modifier
-                    .layoutId(NavigationSuiteLayoutIdTag)
+                    .layoutId(layoutId = NavigationSuiteLayoutIdTag)
+                    .onSizeChanged { size ->
+                        if (isNavigationBar) navigationHeight = size.height
+                        else if (hasNavigation) navigationWidth = size.width
+                    }
+                    .graphicsLayer { alpha = navigationAlpha.value }
             ) {
-                // 导航组件
-                navigationSuite()
+                if (hasNavigation) navigationSuite()
+            }
+            Box(modifier = Modifier.layoutId(layoutId = PrimaryActionContentLayoutIdTag)) {
+                // 垂直导航的主要操作已放在 header，不重复组合或触发副作用。
+                if (hasNavigation && isNavigationBar) primaryActionContent()
             }
             Box(
                 modifier = Modifier
-                    .layoutId(PrimaryActionContentLayoutIdTag)
+                    .layoutId(layoutId = ContentLayoutIdTag)
+                    .windowInsetsPadding(
+                        insets = WindowInsets.safeDrawing.only(
+                            sides = if (isNavigationBar &&
+                                (state.currentValue.isVisible || state.isAnimating))
+                                WindowInsetsSides.Horizontal
+                            else WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                        )
+                    )
             ) {
-                // 界面主要按钮
-                primaryActionContent()
-            }
-            Box(
-                modifier = Modifier
-                    .layoutId(ContentLayoutIdTag)
-            ) {
-                // 内容界面
                 content()
             }
         }
     ) { measurables, constraints ->
-
-        // 宽松约束 (类似于 View 中的 wrap_content)
-        val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
-        // 最大高度与宽度的值 (类似于 View 中的 match_parent 绘制后得到的值)
-        val layoutHeight = constraints.maxHeight
+        require(constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
+            "NavigationSuiteScaffoldLayout requires bounded window constraints"
+        }
         val layoutWidth = constraints.maxWidth
-
-        // 通过 layoutId 标签查找导航组件对应的可组函数
+        val layoutHeight = constraints.maxHeight
+        val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
         val navigationPlaceable = measurables
             .fastFirst { it.layoutId == NavigationSuiteLayoutIdTag }
-            .measure(looseConstraints)
-        val primaryActionContentPlaceable = measurables
+            .measure(constraints = looseConstraints)
+        val primaryActionPlaceable = measurables
             .fastFirst { it.layoutId == PrimaryActionContentLayoutIdTag }
-            .measure(looseConstraints)
-
-        // 是否是底部导航栏
-        val isNavigationBar = navigationSuiteType.isNavigationBar
-
-        // 通过 layoutId 标签查找内容界面对应的可组函数
-        val contentPlaceable =
-            measurables
-                .fastFirst { it.layoutId == ContentLayoutIdTag }
-                .measure(constraints =
-                    if (isNavigationBar) {
-                        // 此处强制控制内容高度, 使底栏可以 blur 到 content
-                        constraints.copy(
-                            minHeight = layoutHeight,
-                            maxHeight = layoutHeight,
-                        )
-                    } else {
-                        // 后续可以考虑为横屏增加横向滚动功能且希望侧边栏可以 blur 到 content
-                        val navigationOffset = (navigationPlaceable.width * animationProgress).toInt()
-                        constraints.copy(
-                            minWidth = layoutWidth - navigationOffset,
-                            maxWidth = layoutWidth - navigationOffset,
-                        )
-                    }
+            .measure(constraints = looseConstraints)
+        val progress = state.visibilityProgress.coerceIn(minimumValue = 0f, maximumValue = 1f)
+        val start = (navigationOffset * progress).toInt().coerceIn(0, layoutWidth)
+        val bottom = (bottomOffset * progress).toInt().coerceIn(0, layoutHeight)
+        val contentPlaceable = measurables
+            .fastFirst { it.layoutId == ContentLayoutIdTag }
+            .measure(
+                constraints = constraints.copy(
+                    minWidth = layoutWidth - start,
+                    maxWidth = layoutWidth - start,
+                    minHeight = layoutHeight - bottom,
+                    maxHeight = layoutHeight - bottom
                 )
-
-        layout(layoutWidth, layoutHeight) {
-            if (isNavigationBar) {
-
-                // 底部导航组件实际高度
-                val currentNavHeight = (navigationPlaceable.height * animationProgress).toInt()
-
-                // 将内容界面置于屏幕左上角, 即占满整个屏幕
-                contentPlaceable.placeRelative(x = 0, y = 0)
-                // 将导航组件放置在屏幕左下角向上底部导航栏的实际高度
-                navigationPlaceable.placeRelative(x = 0, y = layoutHeight - currentNavHeight)
-
-                // 依据对齐参数将界面主要按钮置于导航组件之上
-                val positionX = when (primaryActionContentHorizontalAlignment) {
-                    Alignment.Start -> PrimaryActionContentPadding.roundToPx()
-                    Alignment.CenterHorizontally ->
-                        (layoutWidth - primaryActionContentPlaceable.width) / 2
-                    else -> layoutWidth -
-                            primaryActionContentPlaceable.width -
-                            PrimaryActionContentPadding.roundToPx()
-                }
-                primaryActionContentPlaceable.placeRelative(
-                    x = positionX,
-                    y = layoutHeight -
-                            primaryActionContentPlaceable.height -
-                            PrimaryActionContentPadding.roundToPx() -
-                            currentNavHeight,
-                )
-            } else {
-                // 底部导航组件实际宽度
-                val currentNavWidth = (navigationPlaceable.width * animationProgress).toInt()
-                // 将导航组件放置在屏幕左上角
+            )
+        layout(width = layoutWidth, height = layoutHeight) {
+            contentPlaceable.placeRelative(x = start, y = 0)
+            if (hasNavigation && progress > 0f) {
                 navigationPlaceable.placeRelative(
-                    x = currentNavWidth - navigationPlaceable.width,
-                    y = 0,
+                    x = if (isNavigationBar) 0 else
+                        ((progress - 1f) * navigationPlaceable.width).toInt(),
+                    y = if (isNavigationBar) layoutHeight -
+                        (navigationPlaceable.height * progress).toInt() else 0
                 )
-                // 将内容界面置于屏幕左上角, 即 x 轴坐标是导航组件实际宽度
-                contentPlaceable.placeRelative(x = currentNavWidth, y = 0)
+                if (isNavigationBar) {
+                    val positionX = when (primaryActionContentHorizontalAlignment) {
+                        Alignment.Start -> PrimaryActionContentPadding.roundToPx()
+                        Alignment.CenterHorizontally ->
+                            (layoutWidth - primaryActionPlaceable.width) / 2
+                        else -> layoutWidth - primaryActionPlaceable.width -
+                            PrimaryActionContentPadding.roundToPx()
+                    }
+                    primaryActionPlaceable.placeRelative(
+                        x = positionX.coerceAtLeast(minimumValue = 0),
+                        y = (layoutHeight - bottom - primaryActionPlaceable.height -
+                            PrimaryActionContentPadding.roundToPx()).coerceAtLeast(minimumValue = 0)
+                    )
+                }
             }
         }
     }
 }
 
 /**
- * The default Material navigation component according to the current [NavigationSuiteType] to be
- * used with the [NavigationSuiteScaffold].
+ * 根据当前布局选择主题导航容器，保持导航内容组合稳定。
+ * 使用同一侧栏状态处理折叠与展开。
  *
  * For specifics about each navigation component, see [ShortNavigationBar], [WideNavigationRail],
  * [NavigationRail], and [PermanentDrawerSheet].
@@ -504,7 +493,8 @@ fun NavigationSuite(
     tabsCount: Int,
     content: @Composable () -> Unit,
 ) {
-    val movableContent = remember(key1 = content) { movableContentOf(content) }
+    val latestContent by rememberUpdatedState(newValue = content)
+    val movableContent = remember { movableContentOf { latestContent() } }
     when (navigationSuiteType) {
         NavigationSuiteType.ShortNavigationBarCompact -> {
             NavigationBar(
@@ -542,27 +532,15 @@ fun NavigationSuite(
             )*/
         }
 
-        NavigationSuiteType.WideNavigationRailCollapsed -> {
-            WideNavigationRail(
-                modifier = modifier,
-                header = primaryActionContent,
-                arrangement = verticalArrangement,
-                colors = colors.wideNavigationRailColors,
-                content = movableContent,
-            )
-        }
-
+        NavigationSuiteType.WideNavigationRailCollapsed,
         NavigationSuiteType.WideNavigationRailExpanded -> {
-            WideNavigationRail(
+            ThemedNavigationRail(
                 modifier = modifier,
-                header = primaryActionContent,
-                state =
-                    rememberWideNavigationRailState(
-                        initialValue = WideNavigationRailValue.Expanded
-                    ),
-                arrangement = verticalArrangement,
-                colors = colors.wideNavigationRailColors,
-                content = movableContent,
+                expanded = navigationSuiteType == NavigationSuiteType.WideNavigationRailExpanded,
+                primaryActionContent = primaryActionContent,
+                verticalArrangement = verticalArrangement,
+                backdrop = backdrop,
+                content = movableContent
             )
         }
         // 注意  此函数不支持为 NavigationSuiteType.NavigationBar 类型提供 NavigationBar
@@ -808,6 +786,7 @@ fun NavigationSuiteItem(
     )
 }
 
+/** 按布局类型创建导航项，并传递选中、禁用和交互状态 */
 @Composable
 private fun NavigationSuiteItem(
     isNavigationSuite: Boolean,
@@ -1115,6 +1094,8 @@ object NavigationSuiteScaffoldDefaults {
                 windowPosture.isTabletop || !windowSizeClass.isHeightAtLeastBreakpoint(
                     heightDpBreakpoint = WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND
                 ) -> NavigationSuiteType.ShortNavigationBarMedium
+                windowSizeClass.isWidthAtLeastBreakpoint(widthDpBreakpoint = 1200) ->
+                    NavigationSuiteType.WideNavigationRailExpanded
                 else -> NavigationSuiteType.WideNavigationRailCollapsed
             }
         }
@@ -1132,18 +1113,7 @@ object NavigationSuiteScaffoldDefaults {
      * @see navigationSuiteType
      */
     fun calculateFromAdaptiveInfo(adaptiveInfo: WindowAdaptiveInfo): NavigationSuiteType {
-        return with(receiver = adaptiveInfo) {
-            if (
-                windowPosture.isTabletop ||
-                !windowSizeClass.isHeightAtLeastBreakpoint(
-                    heightDpBreakpoint = WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND
-                ) ||
-                !windowSizeClass.isWidthAtLeastBreakpoint(
-                    widthDpBreakpoint = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
-                )
-            ) NavigationSuiteType.NavigationBar
-            else NavigationSuiteType.NavigationRail
-        }
+        return navigationSuiteType(adaptiveInfo = adaptiveInfo)
     }
 
     /** Default container color for a navigation suite scaffold. */
@@ -1339,7 +1309,7 @@ class NavigationSuiteItemColors(
 )
 
 internal val WindowAdaptiveInfoDefault
-    @Composable get() = currentWindowAdaptiveInfo()
+    @Composable get() = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true)
 
 internal val NavigationSuiteScaffoldValue.isVisible
     get() = this == NavigationSuiteScaffoldValue.Visible
@@ -1348,13 +1318,10 @@ internal class NavigationSuiteScaffoldStateImpl(var initialValue: NavigationSuit
     NavigationSuiteScaffoldState {
     private val internalValue: Float = if (initialValue.isVisible) Visible else Hidden
     private val internalState = Animatable(internalValue, Float.VectorConverter)
-    private val _currentVal = derivedStateOf {
-        if (internalState.value == Visible) {
-            NavigationSuiteScaffoldValue.Visible
-        } else {
-            NavigationSuiteScaffoldValue.Hidden
-        }
-    }
+    private var settledValue by androidx.compose.runtime.mutableStateOf(value = initialValue)
+
+    override val visibilityProgress: Float
+        get() = internalState.value
 
     override val isAnimating: Boolean
         get() = internalState.isRunning
@@ -1368,26 +1335,29 @@ internal class NavigationSuiteScaffoldStateImpl(var initialValue: NavigationSuit
             }
 
     override val currentValue: NavigationSuiteScaffoldValue
-        get() = _currentVal.value
+        get() = settledValue
 
+    /** 完成收起动画后才更新已到达状态；被反向操作取消时保持上一终态 */
     override suspend fun hide() {
         internalState.animateTo(targetValue = Hidden, animationSpec = AnimationSpec)
+        settledValue = NavigationSuiteScaffoldValue.Hidden
     }
 
+    /** 完成展开动画后更新已到达状态 */
     override suspend fun show() {
         internalState.animateTo(targetValue = Visible, animationSpec = AnimationSpec)
+        settledValue = NavigationSuiteScaffoldValue.Visible
     }
 
+    /** 根据动画目标反向切换，快速连续调用不会误用上一终态 */
     override suspend fun toggle() {
-        internalState.animateTo(
-            targetValue = if (targetValue.isVisible) Hidden else Visible,
-            animationSpec = AnimationSpec,
-        )
+        if (targetValue.isVisible) hide() else show()
     }
 
+    /** 直接同步动画值与终态，不再额外触发布局动画 */
     override suspend fun snapTo(targetValue: NavigationSuiteScaffoldValue) {
-        val target = if (targetValue.isVisible) Visible else Hidden
-        internalState.snapTo(target)
+        internalState.snapTo(targetValue = if (targetValue.isVisible) Visible else Hidden)
+        settledValue = targetValue
     }
 
     companion object {
@@ -1396,13 +1366,14 @@ internal class NavigationSuiteScaffoldStateImpl(var initialValue: NavigationSuit
 
         /** The default [Saver] implementation for [NavigationSuiteScaffoldState]. */
         fun Saver() =
-            Saver<NavigationSuiteScaffoldState, NavigationSuiteScaffoldValue>(
-                save = { it.targetValue },
-                restore = { NavigationSuiteScaffoldStateImpl(it) },
+            Saver<NavigationSuiteScaffoldState, String>(
+                save = { it.targetValue.name },
+                restore = { NavigationSuiteScaffoldStateImpl(NavigationSuiteScaffoldValue.valueOf(it)) },
             )
     }
 }
 
+/** 内容已被导航栏实际占位避让，向页面传递对应的已消费系统边距 */
 @Composable
 private fun Modifier.navigationSuiteScaffoldConsumeWindowInsets(
     navigationSuiteType: NavigationSuiteType,
@@ -1456,6 +1427,7 @@ private class NavigationSuiteItem(
 
 private class NavigationSuiteScopeImpl : NavigationSuiteScope, NavigationSuiteItemProvider {
 
+    /** 将 DSL 项保存为稳定顺序的导航配置，供入口真正渲染 */
     override fun item(
         selected: Boolean,
         onClick: () -> Unit,
@@ -1490,6 +1462,7 @@ private class NavigationSuiteScopeImpl : NavigationSuiteScope, NavigationSuiteIt
         get() = itemList.size
 }
 
+/** 读取最新 DSL 配置并在其依赖变化时重建导航项列表 */
 @Composable
 private fun rememberStateOfItems(
     content: NavigationSuiteScope.() -> Unit
@@ -1498,6 +1471,7 @@ private fun rememberStateOfItems(
     return remember { derivedStateOf { NavigationSuiteScopeImpl().apply(latestContent.value) } }
 }
 
+/** 渲染导航项图标，可选地在图标右上角叠加角标 */
 @Composable
 private fun NavigationItemIcon(
     icon: @Composable () -> Unit,
@@ -1532,7 +1506,7 @@ fun MainScaffold(
     content: @Composable (PaddingValues) -> Unit
 ) {
 
-    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
+    val windowSizeClass = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true).windowSizeClass
 
     val safeInsets = remember(key1 = contentWindowInsets) {
         MutableWindowInsets(initialInsets = contentWindowInsets)

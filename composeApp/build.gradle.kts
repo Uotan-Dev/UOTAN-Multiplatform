@@ -47,6 +47,9 @@ kotlin {
             implementation(libs.androidx.datastore.preferences)
         }
         commonMain.dependencies {
+            // AndroidX/Paging Apache-2.0：内容列表统一使用跨平台 Paging 3。
+            implementation(libs.androidx.paging.common)
+            implementation(libs.androidx.paging.compose)
             // JetBrains/compose-multiplatform Apache-2.0 https://github.com/JetBrains/compose-multiplatform/
             implementation(libs.runtime)
             implementation(libs.foundation)
@@ -90,6 +93,7 @@ kotlin {
             implementation(libs.backdrop)
         }
         commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
             implementation(libs.kotlin.test)
         }
         jvmMain.dependencies {

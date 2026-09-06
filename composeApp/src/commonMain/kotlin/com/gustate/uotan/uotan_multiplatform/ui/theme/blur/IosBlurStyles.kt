@@ -118,7 +118,7 @@ class IosBlurStyles : BaseBlurStyles() {
     @ReadOnlyComposable
     override fun sheetBlurStyle() = baseBlurStyle(
         blurRadius = 48.dp,
-        containerColor = uotanColors.background,
+        containerColor = uotanColors.card,
         lightAlpha = 0.42f,
         darkAlpha = 0.54f
     )

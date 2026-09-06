@@ -4,6 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -27,6 +33,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
+/** 保持主页面与分页状态稳定，窗口调整仅切换导航容器和对应导航项 */
 @Composable
 fun MainScreen(
     navController: NavHostController
@@ -36,6 +43,14 @@ fun MainScreen(
     val pagerState =
         rememberPagerState(initialPage = 0) { entries.size }
     val scope = rememberCoroutineScope()
+    val navigationSuiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(
+        adaptiveInfo = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true)
+    )
+    var selectedTabIndex by rememberSaveable { mutableIntStateOf(value = pagerState.currentPage) }
+    // 连续点选会取消旧的分页动画，避免多个协程争抢 Pager 并回跳。
+    LaunchedEffect(key1 = selectedTabIndex) {
+        pagerState.animateScrollToPage(page = selectedTabIndex)
+    }
     val hazeState = rememberHazeState()
     val containerColor = uotanColors.background
     val backdrop = rememberLayerBackdrop {
@@ -44,19 +59,19 @@ fun MainScreen(
     }
     MainNavigationScaffold(
         containerColor = containerColor,
+        navigationSuiteType = navigationSuiteType,
         navigationItems = {
             entries.forEachIndexed { index, navigate ->
-                val isSelected = pagerState.currentPage == index
+                val isSelected = selectedTabIndex == index
                 NavigationItem(
                     modifier = Modifier,
                     selected = isSelected,
+                    navigationSuiteType = navigationSuiteType,
                     icon = painterResource(resource = navigate.icon),
                     contentDestination = stringResource(resource = navigate.label),
                     label = stringResource(resource = navigate.label),
                     onClick = {
-                        scope.launch {
-                            pagerState.animateScrollToPage(page = index)
-                        }
+                        selectedTabIndex = index
                     }
                 )
             }
@@ -65,11 +80,9 @@ fun MainScreen(
             .background(color = uotanColors.background)
             .fillMaxSize(),
         state = rememberNavigationSuiteScaffoldState(),
-        selectedTabIndex = { pagerState.currentPage },
-        onTabSelected = {
-            scope.launch {
-                pagerState.animateScrollToPage(page = it)
-            }
+        selectedTabIndex = { selectedTabIndex },
+        onTabSelected = { index ->
+            if (index in entries.indices) selectedTabIndex = index
         },
         backdrop = backdrop,
         hazeState = hazeState,

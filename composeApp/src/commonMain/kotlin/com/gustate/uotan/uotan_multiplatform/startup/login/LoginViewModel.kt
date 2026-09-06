@@ -2,13 +2,12 @@ package com.gustate.uotan.uotan_multiplatform.startup.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gustate.uotan.uotan_multiplatform.startup.login.model.ErrorDialogState
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginEffect
+import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginOverlay
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginResult
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginUiState
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.TwoFactorResult
 import com.gustate.uotan.uotan_multiplatform.user.data.UserDataStorage
-//import com.gustate.uotan.uotan_multiplatform.user.net.UserParse
 import com.gustate.uotan.uotan_multiplatform.startup.login.net.AuthRepo
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,33 +42,44 @@ class LoginViewModel: ViewModel() {
                 is LoginResult.Success -> {
                     loadUserInfo(
                         onSuccess = {
+                            resetState()
                             viewModelScope.launch {
                                 _effect.emit(value = LoginEffect.NavigateToHome)
                             }
                         },
                         onException = { e ->
+                            resetState()
                             _uiState.update {
                                 it.copy(
-                                    errorDialog = ErrorDialogState(
-                                        title = "发生错误",
-                                        message = e.message ?: "未知错误"
+                                    overlay = LoginOverlay.LoginFailureDialog(
+                                        errorCode = e.message.toString(),
+                                        canCopyError = true
                                     )
                                 )
                             }
                         }
                     )
-                    _effect.emit(value = LoginEffect.NavigateToHome)
                 }
                 is LoginResult.TwoFactor -> {
-                    _uiState.update { it.copy(twoFactor = result.info) }
+                    val tfaInfo = result.info
+                    _uiState.update {
+                        it.copy(
+                            loading = false,
+                            tfaInfo = tfaInfo,
+                            tfaProvider = tfaInfo
+                                .tfaProviders
+                                .firstOrNull()
+                        )
+                    }
                     _effect.emit(value = LoginEffect.NavigateToTwoStep)
                 }
                 is LoginResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            errorDialog = ErrorDialogState(
-                                title = "业务错误",
-                                message = result.message
+                            loading = false,
+                            overlay = LoginOverlay.LoginFailureDialog(
+                                errorCode = result.code,
+                                canCopyError = false
                             )
                         )
                     }
@@ -77,9 +87,9 @@ class LoginViewModel: ViewModel() {
                 is LoginResult.Error -> {
                     _uiState.update {
                         it.copy(
-                            errorDialog = ErrorDialogState(
-                                title = "发生错误",
-                                message = result.exception.message ?: "未知错误"
+                            overlay = LoginOverlay.LoginFailureDialog(
+                                errorCode = result.exception.message.toString(),
+                                canCopyError = true
                             )
                         )
                     }
@@ -89,24 +99,31 @@ class LoginViewModel: ViewModel() {
     }
 
     // 提交两步验证码
-    fun submitTwoFactorCode(code: String) {
+    fun submitTwoFactorCode(
+        provider: String,
+        code: String
+    ) {
         _uiState.update { it.copy(loading = true) }
         viewModelScope.launch {
-            val result = uiState.value.twoFactor?.let {
+            val result = uiState.value.tfaInfo?.let {
                 AuthRepo.checkTwoFactor(
+                    provider = provider,
                     info = it,
                     code = code
                 )
             } ?: return@launch
             when (result) {
-                is TwoFactorResult.Success ->
+                is TwoFactorResult.Success -> {
+                    resetState()
                     _effect.emit(value = LoginEffect.NavigateToHome)
+                }
                 is TwoFactorResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            errorDialog = ErrorDialogState(
-                                title = result.code ?: "ERR",
-                                message = result.message
+                            loading = false,
+                            overlay = LoginOverlay.LoginFailureDialog(
+                                errorCode = result.code,
+                                canCopyError = false
                             )
                         )
                     }
@@ -114,9 +131,9 @@ class LoginViewModel: ViewModel() {
                 is TwoFactorResult.Error -> {
                     _uiState.update {
                         it.copy(
-                            errorDialog = ErrorDialogState(
-                                title = "发生错误",
-                                message = result.exception.message ?: "未知错误"
+                            overlay = LoginOverlay.LoginFailureDialog(
+                                errorCode = result.exception.message.toString(),
+                                canCopyError = true
                             )
                         )
                     }
@@ -147,17 +164,25 @@ class LoginViewModel: ViewModel() {
         )*/
     }
 
-    fun changeTotpProvider() {
+    fun showTfaProviderDialog(show: Boolean) {
         _uiState.update {
             it.copy(
-                twoFactor = it.twoFactor?.copy(
-                    tfaProvider = when (it.twoFactor.tfaProvider) {
-                        "totp" -> "backup"
-                        "backup" -> "totp"
-                        else -> "totp"
-                    }
-                )
+                overlay = if (show) LoginOverlay.SelectProviderSheet else null
             )
+        }
+    }
+
+    fun clearFailure() {
+        if (_uiState.value.overlay is LoginOverlay.LoginFailureDialog) {
+            _uiState.update {
+                it.copy(overlay = null)
+            }
+        }
+    }
+
+    fun changeTotpProvider(provider: String) {
+        _uiState.update {
+            it.copy(tfaProvider = provider)
         }
     }
 

@@ -13,13 +13,39 @@ val onBackgroundSubtitleDark = Color(color = 0XFF787E96)
 
 val filledButton = Color(color = 0XFFFF3B30)
 val onFilledButton = Color(color = 0XFFFFFFFF)
+val disabledFilledButton = filledButton.copy(alpha = 0.36f)
+val disabledOnFilledButton = onFilledButton.copy(alpha = 0.36f)
 val filledButtonDark = Color(color = 0XFFFF453A)
 val onFilledButtonDark = Color(color = 0XFFFFFFFF)
+val disabledFilledButtonDark = filledButtonDark.copy(alpha = 0.36f)
+val disabledOnFilledButtonDark = onFilledButtonDark.copy(alpha = 0.36f)
 
 val filledTonalButton = Color(color = 0X26FF3B30)
 val onFilledTonalButton = Color(color = 0XFFFF3B30)
+val disabledFilledTonalButton = filledTonalButton.copy(alpha = 0.36f)
+val disabledOnFilledTonalButton = onFilledTonalButton.copy(alpha = 0.36f)
 val filledTonalButtonDark = Color(color = 0X26FF453A)
 val onFilledTonalButtonDark = Color(color = 0XFFFF453A)
+val disabledFilledTonalButtonDark = filledTonalButtonDark.copy(alpha = 0.36f)
+val disabledOnFilledTonalButtonDark = onFilledTonalButtonDark.copy(alpha = 0.36f)
+
+val elevatedButton = Color(color = 0XFFEEEEEE)
+val onElevatedButton = Color(color = 0XFF292929)
+val disabledElevatedButton = Color(color = 0XFFE8E8E8)
+val disabledOnElevatedButton = Color(color = 0XFFA0A0A0)
+val elevatedButtonDark = Color(color = 0XFF303030)
+val onElevatedButtonDark = Color(color = 0XFFE6E6E6)
+val disabledElevatedButtonDark = Color(color = 0XFF2A2A2A)
+val disabledOnElevatedButtonDark = Color(color = 0XFF777777)
+
+val labelButton = Color(color = 0X00000000)
+val onLabelButton = Color(color = 0XFFFF3B30)
+val disabledLabelButton = labelButton.copy(alpha = 0.36f)
+val disabledOnLabelButton = onLabelButton.copy(alpha = 0.36f)
+val labelButtonDark = Color(color = 0X00000000)
+val onLabelButtonDark = Color(color = 0XFFFF453A)
+val disabledLabelButtonDark = labelButtonDark.copy(alpha = 0.36f)
+val disabledOnLabelButtonDark = onLabelButtonDark.copy(alpha = 0.36f)
 
 val card = Color(color = 0XFFFFFFFF)
 val onCardPrimary = Color(color = 0XFF000000)
@@ -34,9 +60,11 @@ val errorCardDark = Color(color = 0XFF8C1D18)
 val onErrorCardDark = Color(color = 0XFFF9DEDC)
 
 val dialog = card
+val dialogIcon = onCardPrimary
 val onDialogPrimary = onCardPrimary
 val onDialogSecondary = onCardSecondary
 val dialogDark = Color(color = 0XFF121212)
+val dialogIconDark = onCardPrimaryDark
 val onDialogPrimaryDark = onCardPrimaryDark
 val onDialogSecondaryDark = onCardSecondaryDark
 

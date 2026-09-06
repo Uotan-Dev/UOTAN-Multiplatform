@@ -29,6 +29,10 @@ espressoCore = "3.7.0"
 lifecycleRuntimeKtx = "2.11.0"
 
 [libraries]
+# Paging 3.5.1 官方制品已提供 Android、desktop、iOS 的 common API。
+androidx-paging-common = { module = "androidx.paging:paging-common", version = "3.5.1" }
+androidx-paging-compose = { module = "androidx.paging:paging-compose", version = "3.5.1" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coilCompose" }
 coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coilCompose" }

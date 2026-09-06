@@ -57,7 +57,7 @@ import com.gustate.uotan.uotan_multiplatform.main.home.model.SectionUiState
 import com.gustate.uotan.uotan_multiplatform.main.home.model.ThreadItem
 import com.gustate.uotan.uotan_multiplatform.section.SectionInfo
 import com.gustate.uotan.uotan_multiplatform.section.net.Categories
-import com.gustate.uotan.uotan_multiplatform.ui.theme.basicButtonColors
+import com.gustate.uotan.uotan_multiplatform.ui.theme.elevatedButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.card.Thread
@@ -81,6 +81,7 @@ import uotan_multiplatform.composeapp.generated.resources.search_bar_new
 import uotan_multiplatform.composeapp.generated.resources.search_bar_tab_edit_icon
 
 @OptIn(ExperimentalMaterial3Api::class)
+/** 显示首页分页与搜索栏；底部导航占位由 MainNavigationScaffold 统一处理 */
 @Composable
 fun HomePage(
     viewModel: HomeViewModel,
@@ -112,7 +113,7 @@ fun HomePage(
                         threadList = uiState.latestList,
                         systemPadding = systemPadding,
                         appBarPadding = appBarHeight,
-                        navBarPadding = 120.dp
+                        navBarPadding = 0.dp
                     )
                 }
                 "recommend" -> {
@@ -120,7 +121,7 @@ fun HomePage(
                         threadList = uiState.recommendList,
                         systemPadding = systemPadding,
                         appBarPadding = appBarHeight,
-                        navBarPadding = 120.dp
+                        navBarPadding = 0.dp
                     )
                 }
                 else -> {
@@ -443,7 +444,7 @@ fun Categories(
                         Button(
                             modifier = Modifier
                                 .padding(horizontal = 4.dp),
-                            colors = basicButtonColors(),
+                            colors = elevatedButtonColors(),
                             shape = ContinuousRoundedRectangle(size = 14.dp),
                             onClick = {
 
@@ -477,7 +478,7 @@ fun Categories(
                             Button(
                                 modifier = Modifier
                                     .padding(horizontal = 4.dp),
-                                colors = basicButtonColors(),
+                                colors = elevatedButtonColors(),
                                 shape = ContinuousRoundedRectangle(size = 14.dp),
                                 onClick = {
 

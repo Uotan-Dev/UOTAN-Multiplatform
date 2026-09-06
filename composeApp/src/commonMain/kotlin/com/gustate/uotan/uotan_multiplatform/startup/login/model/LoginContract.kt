@@ -4,19 +4,15 @@ import com.gustate.uotan.uotan_multiplatform.utils.model.UserId
 
 data class LoginUiState(
     val loading: Boolean = false,
-    val twoFactor: TwoFactorInfo? = null,
-    val errorDialog: ErrorDialogState? = null
+    val tfaInfo: TwoFactorInfo? = null,
+    val tfaProvider: String? = null,
+    val overlay: LoginOverlay? = null
 )
 
 data class TwoFactorInfo(
     val userId: UserId,
     val tfaToken: String,
-    val tfaProvider: String
-)
-
-data class ErrorDialogState(
-    val title: String = "Error",
-    val message: String
+    val tfaProviders: List<String>
 )
 
 sealed interface LoginIntent {
@@ -34,4 +30,15 @@ sealed interface LoginIntent {
 sealed interface LoginEffect {
     data object NavigateToHome : LoginEffect
     data object NavigateToTwoStep : LoginEffect
+}
+
+sealed class LoginOverlay {
+
+    data object SelectProviderSheet: LoginOverlay()
+
+    data class LoginFailureDialog(
+        val errorCode: String,
+        val canCopyError: Boolean
+    ) : LoginOverlay()
+
 }

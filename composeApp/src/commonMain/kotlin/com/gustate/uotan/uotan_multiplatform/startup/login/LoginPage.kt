@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key.Companion.R
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginEffect
+import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginOverlay
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginUiState
 import com.gustate.uotan.uotan_multiplatform.ui.theme.buttonBasicTextStyle
 import com.gustate.uotan.uotan_multiplatform.ui.theme.describeTextStyle
@@ -43,6 +45,7 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.RoundedCheckBox
 import com.gustate.uotan.uotan_multiplatform.ui.widget.UotanLogo
 import com.gustate.uotan.uotan_multiplatform.ui.widget.button.RoundedIconButton
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.BaseDialog
+import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.DialogButtonConfig
 import com.gustate.uotan.uotan_multiplatform.ui.widget.text.pwKeyboardOptions
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
@@ -53,8 +56,6 @@ import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
 import uotan_multiplatform.composeapp.generated.resources.agreement_text
 import uotan_multiplatform.composeapp.generated.resources.allow_arguments
-import uotan_multiplatform.composeapp.generated.resources.cancel
-import uotan_multiplatform.composeapp.generated.resources.copy_link
 import uotan_multiplatform.composeapp.generated.resources.disclaimers
 import uotan_multiplatform.composeapp.generated.resources.input_icon_visibility
 import uotan_multiplatform.composeapp.generated.resources.input_icon_visibility_off
@@ -110,6 +111,14 @@ fun LoginPage(
     HandleLoginEffect(
         viewModel = viewModel,
         navController = navController
+    )
+
+    LoginOverlayHost(
+        uiState = loginState,
+        hazeState = hazeState,
+        onDismiss = {
+            viewModel.clearFailure()
+        },
     )
 }
 
@@ -397,14 +406,38 @@ fun HandleLoginUiState(
 ) {
     if (uiState.loading)
         SnackbarManager.show(message = "加载中")
-    if (uiState.errorDialog != null) {
-        BaseDialog(
-            title = uiState.errorDialog.title,
-            description = uiState.errorDialog.message,
-            leftButtonText = stringResource(resource = Res.string.cancel),
-            rightButtonText = stringResource(resource = Res.string.copy_link),
-            hazeState = hazeState,
-        )
+
+}
+
+@Composable
+fun LoginOverlayHost(
+    uiState: LoginUiState,
+    hazeState: HazeState,
+    onDismiss: () -> Unit
+) {
+    when (val overlay = uiState.overlay) {
+        // 没有弹窗
+        null -> Unit
+
+        // 业务阻断型错误 → 本层 Dialog
+        is LoginOverlay.LoginFailureDialog -> {
+            val message = overlay.errorCode.toErrorMessage()
+            BaseDialog(
+                title = stringResource(message.title),
+                description = stringResource(message.description),
+                buttons = listOf(
+                    DialogButtonConfig(
+                        text = stringResource(message.title),
+                        icon = painterResource(resource = Res.drawable.input_icon_visibility)
+                    )
+                ),
+                hazeState = hazeState,
+                onDismissRequest = onDismiss,
+            )
+        }
+
+        // Sheet 只有两步验证页会渲染，放 TwoStepPage 自己的 when 里
+        LoginOverlay.SelectProviderSheet -> Unit
     }
 }
 
@@ -425,8 +458,10 @@ fun HandleLoginEffect(
                     SnackbarManager.show(message = "success")
                     navController.navigate(route = NavDestination.Home.route)
                 }
-                is LoginEffect.NavigateToTwoStep ->
+                is LoginEffect.NavigateToTwoStep -> {
+                    SnackbarManager.show(message = "两步验证")
                     navController.navigate(route = NavDestination.LoginTwoStep.route)
+                }
             }
         }
     }

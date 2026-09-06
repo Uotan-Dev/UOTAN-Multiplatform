@@ -1,5 +1,11 @@
 package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.rail
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,38 +29,55 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.rail.NavigationRailItemColors.Companion.defaultNavigationRailItemColors
 import com.kyant.capsule.ContinuousRoundedRectangle
 
+/** 绘制可选择的 sidebar 导航项，独立处理文字与图标颜色并提供键盘和辅助功能语义 */
 @Composable
 fun NavigationRailItem(
     painter: Painter,
     label: String,
     selected: Boolean = false,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
     cornerRadius: Dp = CornerRadius,
     itemColors: NavigationRailItemColors = defaultNavigationRailItemColors()
 ) {
+    val backgroundColor by animateColorAsState(
+        targetValue = if (selected) itemColors.selectedBackgroundColor
+            else itemColors.unselectedBackgroundColor,
+        label = "SidebarItemBackground"
+    )
+    val iconColor by animateColorAsState(
+        targetValue = if (selected) itemColors.selectedIconColor else itemColors.unselectedIconColor,
+        label = "SidebarItemIcon"
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (selected) itemColors.selectedTextColor else itemColors.unselectedTextColor,
+        label = "SidebarItemText"
+    )
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(shape = ContinuousRoundedRectangle(size = cornerRadius))
-            .background(
-                color =
-                    if (selected) itemColors.selectedBackgroundColor
-                    else itemColors.unselectedBackgroundColor
+            .background(color = backgroundColor)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.Tab,
+                onClick = onClick
             )
+            .heightIn(min = 48.dp)
             .padding(
                 horizontal = 16.dp,
                 vertical = 12.dp
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val tintColor =
-            if (selected) itemColors.selectedIconColor
-            else itemColors.unselectedIconColor
         Icon(
             modifier = Modifier
                 .size(size = 28.dp),
             painter = painter,
             contentDescription = null,
-            tint = tintColor
+            tint = if (enabled) iconColor else iconColor.copy(alpha = 0.38f)
         )
         Spacer(
             modifier = Modifier
@@ -64,7 +87,9 @@ fun NavigationRailItem(
             text = label,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = tintColor
+            color = if (enabled) textColor else textColor.copy(alpha = 0.38f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

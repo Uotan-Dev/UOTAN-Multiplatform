@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <!-- 通用错误相关 -->
+    <string name="error_occurred">エラーが発生しました</string>
+    <string name="server_error">サーバー内部でエラーが発生しました</string>
+    <string name="session_expired">ログイン状態の有効期限が切れました。もう一度ログインしてください。</string>
+    <string name="sync_mismatch">ソフトウェアまたはバックエンドのロジックが同期していません。具体的には、サーバーが必要なパラメータを受信できませんでした。開発者にお問い合わせください。</string>
+    <string name="not_found">サーバーに関連情報が見つかりませんでした。運用担当者にお問い合わせください。</string>
+    <string name="unknown_error">不明なエラーが発生しました</string>
+    <string name="error_code">エラーコード：</string>
+
     <string name="title">タイトル</string>
     <string name="describe">説明</string>
     <string name="ok">わかった</string>
@@ -60,7 +70,6 @@
     <string name="unknown">不明</string>
     <string name="ip_location">IP 属地</string>
     <string name="login_successful">ログイン成功にゃ~</string>
-    <string name="login_failed">ログインに失敗しました</string>
     <string name="copy">コピー</string>
 
     <!-- 两步验证相关 -->
@@ -71,8 +80,15 @@
     <string name="backup_code">バックアップコード</string>
     <string name="code_format_doesnt_match">1 回限りのコードフォーマットが一致しません</string>
     <string name="code_incorrect">使い捨てコードが正しくありません</string>
-    <string name="auth_app_unavailable">私の認証アプリケーションが利用できません</string>
-    <string name="continue_auth_app">二段階認証のために引き続き認証アプリケーションを使用する</string>
+    <string name="verify_other">別の方法で認証</string>
+
+    <!-- 鉴权错误相关 -->
+    <string name="login_failed">ログインに失敗しました</string>
+    <string name="too_many_attempts">ログインの試行回数が多すぎます。しばらくしてからもう一度お試しください。直近15分以内にログインを試みていない場合は、速やかにパスワードを変更するか、運用担当者にお問い合わせください。</string>
+    <string name="token_refresh_failed">ログイン状態の有効期限が切れました。ログイン状態を自動的に更新できませんでした。認証の有効期限が切れたか、アカウントのパスワードが変更された可能性があります。</string>
+    <string name="wrong_credentials">ユーザー名またはパスワードが正しくありません。もう一度入力してください。</string>
+    <string name="device_info_missing">デバイス情報が不足しています。アプリのバージョンが古いか、アプリに不具合が発生している可能性があります。アプリを更新して再度お試しください。解決しない場合は開発者にお問い合わせください。</string>
+    <string name="enter_credentials">ユーザー名とパスワードを入力してください。</string>
 
     <string name="received_likes">受け取ったいいね</string>
     <string name="follow_me">私の</string>
@@ -201,7 +217,6 @@
     <string name="select_type">タイプの選択</string>
     <string name="share">共有</string>
     <string name="intent_error">意図なエラー</string>
-    <string name="unknown_error">不明なエラー</string>
     <string name="intent_error_dialog">Activity は非合法的にアクセスされ、ソフトウェアは正しい意図（Intent）を得られなかった。</string>
     <string name="security_info_error">セキュリティ情報エラー</string>
     <string name="security_info_log_complete">セキュリティ情報のロードが完了しました</string>

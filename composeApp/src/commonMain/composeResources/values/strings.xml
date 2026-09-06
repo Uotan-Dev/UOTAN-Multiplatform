@@ -3,6 +3,15 @@
     <!-- Strings used for fragments for navigation -->
     <string name="next">Next</string>
 
+    <!-- 通用错误相关 -->
+    <string name="error_occurred">An error occurred</string>
+    <string name="server_error">An internal server error occurred</string>
+    <string name="session_expired">Your login session has expired. Please log in again.</string>
+    <string name="sync_mismatch">The software or backend logic is out of sync. Specifically, the server did not receive the required parameters. Please contact the developer.</string>
+    <string name="not_found">We could not find the relevant information on the server. Please contact the operations staff.</string>
+    <string name="unknown_error">An unknown error occurred</string>
+    <string name="error_code">Error code: </string>
+
     <string name="title">Title</string>
     <string name="describe">Describe</string>
     <string name="ok">OK</string>
@@ -61,7 +70,6 @@
     <string name="unknown">Unknown</string>
     <string name="ip_location">IP location</string>
     <string name="login_successful">Login successful</string>
-    <string name="login_failed">Login failed</string>
     <string name="copy">Copy</string>
 
     <!-- 两步验证相关 -->
@@ -72,8 +80,15 @@
     <string name="backup_code">Backup code</string>
     <string name="code_format_doesnt_match">One time code format does not match</string>
     <string name="code_incorrect">The one-time code is incorrect</string>
-    <string name="auth_app_unavailable">My authenticator app is unavailable</string>
-    <string name="continue_auth_app">Continue to use the authenticator app for two-step verification</string>
+    <string name="verify_other">Verify another way</string>
+
+    <!-- 鉴权错误相关 -->
+    <string name="login_failed">Login failed</string>
+    <string name="too_many_attempts">Too many login attempts. Please try again later. If you have not attempted to log in within the past 15 minutes, please change your password or contact the operations staff.</string>
+    <string name="token_refresh_failed">Your login session has expired. We could not refresh your login session automatically. The authorization may have expired, or the password for your account may have been changed.</string>
+    <string name="wrong_credentials">Incorrect username or password. Please try again.</string>
+    <string name="device_info_missing">Device information is missing. Your app may be outdated or malfunctioning. Please update the app and try again. If the problem persists, contact the developer.</string>
+    <string name="enter_credentials">Please enter your username and password.</string>
 
     <string name="received_likes">Received likes</string>
     <string name="follow_me">Follow me</string>
@@ -218,7 +233,6 @@
     <string name="select_type">Select type</string>
     <string name="share">Share</string>
     <string name="intent_error">Intent Error</string>
-    <string name="unknown_error">Unknown Error</string>
     <string name="intent_error_dialog">The activity was accessed illegally, and the software did not obtain the correct Intent.</string>
     <string name="security_info_error">Security Info Error</string>
     <string name="security_info_log_complete">Security Info loading completed</string>
