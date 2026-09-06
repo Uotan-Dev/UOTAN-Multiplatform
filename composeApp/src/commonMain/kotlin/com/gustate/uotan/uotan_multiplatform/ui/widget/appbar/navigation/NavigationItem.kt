@@ -18,7 +18,11 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.ios.Ios
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.material.MaterialNavigationItem
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.uotan.UotanNavigationBarItem
 
-/** 按当前布局与主题分派导航项，保证底栏与侧栏共享同一选中状态 */
+/**
+ * 按当前布局与主题分派导航项
+ * 保证底栏与侧栏共享同一选中状态
+ *
+ */
 @Composable
 fun NavigationItem(
     modifier: Modifier = Modifier,

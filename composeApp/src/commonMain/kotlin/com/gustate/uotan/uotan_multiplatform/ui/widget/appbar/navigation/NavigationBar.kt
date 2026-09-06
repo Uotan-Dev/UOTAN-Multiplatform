@@ -1,8 +1,6 @@
 package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +22,10 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
 
-/** 按主题绘制底栏，系统安全边距由容器统一承担 */
+/**
+ * 按主题绘制底栏
+ * 系统安全边距由容器统一承担
+ */
 @Composable
 fun NavigationBar(
     modifier: Modifier = Modifier,

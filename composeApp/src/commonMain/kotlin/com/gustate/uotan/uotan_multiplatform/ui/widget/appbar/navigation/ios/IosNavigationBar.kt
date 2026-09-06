@@ -3,7 +3,6 @@ package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.ios
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -28,9 +27,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
@@ -161,7 +162,65 @@ fun IosNavigationBar(
             )
         }
 
-        Row(
+        Layout(
+            modifier = Modifier
+                .graphicsLayer { translationX = panelOffset }
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = {
+                        ContinuousRoundedRectangle(size = 99.dp)
+                    },
+                    effects = {
+                        vibrancy()
+                        blur(radius = 8f.dp.toPx())
+                        lens(
+                            refractionHeight = 24f.dp.toPx(),
+                            refractionAmount = 24f.dp.toPx()
+                        )
+                    },
+                    layerBlock = {
+                        val progress = dampedDragAnimation.pressProgress
+                        val scale = lerp(
+                            start = 1f,
+                            stop = 1f + 16f.dp.toPx() / size.width,
+                            fraction = progress
+                        )
+                        scaleX = scale
+                        scaleY = scale
+                    },
+                    onDrawSurface = { drawRect(containerColor) }
+                )
+                .then(other = interactiveHighlight.modifier)
+                .height(62f.dp)
+                .fillMaxWidth()
+                .padding(all = 4f.dp),
+            content = content
+        ) { measurables, constraints ->
+            // 取屏幕宽高
+            val layoutWidth = constraints.maxWidth
+            val layoutHeight = constraints.maxHeight
+            // 自由约束
+            val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+            val count = measurables.size
+            val itemWidth = layoutWidth / count
+            val itemsPlaceable = measurables.map {
+                it.measure(
+                    Constraints.fixed(
+                        width = itemWidth,
+                        height =  layoutHeight
+                    )
+                )
+            }
+            layout(width = layoutWidth, height = layoutHeight) {
+                itemsPlaceable.forEachIndexed { index, placeable ->
+                    placeable.place(
+                        x = index * itemWidth,
+                        y = 0
+                    )
+                }
+            }
+        }
+        /*Row(
             modifier = Modifier
                 .graphicsLayer { translationX = panelOffset }
                 .drawBackdrop(
@@ -185,17 +244,74 @@ fun IosNavigationBar(
                 .fillMaxWidth()
                 .padding(4f.dp),
             verticalAlignment = Alignment.CenterVertically,
-            //content = content
         ) {
             content()
-        }
+        }*/
 
         CompositionLocalProvider(
             LocalLiquidBottomTabScale provides {
                 lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
             }
         ) {
-            Row(
+            Layout(
+                modifier = Modifier
+                    .clearAndSetSemantics {}
+                    .alpha(0f)
+                    .layerBackdrop(tabsBackdrop)
+                    .graphicsLayer {
+                        translationX = panelOffset
+                    }
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { ContinuousRoundedRectangle(size = 99.dp) },
+                        effects = {
+                            val progress = dampedDragAnimation.pressProgress
+                            vibrancy()
+                            blur(8f.dp.toPx())
+                            lens(
+                                24f.dp.toPx() * progress,
+                                24f.dp.toPx() * progress
+                            )
+                        },
+                        highlight = {
+                            val progress = dampedDragAnimation.pressProgress
+                            Highlight.Default.copy(alpha = progress)
+                        },
+                        onDrawSurface = { drawRect(containerColor) }
+                    )
+                    .then(interactiveHighlight.modifier)
+                    .height(56f.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 4f.dp)
+                    .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
+                content = content
+            ) { measurables, constraints ->
+                // 取屏幕宽高
+                val layoutWidth = constraints.maxWidth
+                val layoutHeight = constraints.maxHeight
+                // 自由约束
+                val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+                val count = measurables.size
+                val itemWidth = layoutWidth / count
+                val itemsPlaceable = measurables.map {
+                    it.measure(
+                        Constraints.fixed(
+                            width = itemWidth,
+                            height =  layoutHeight
+                        )
+                    )
+                }
+                layout(width = layoutWidth, height = layoutHeight) {
+                    itemsPlaceable.forEachIndexed { index, placeable ->
+                        placeable.place(
+                            x = index * itemWidth,
+                            y = 0
+                        )
+                    }
+                }
+            }
+
+            /*Row(
                 Modifier
                     .clearAndSetSemantics {}
                     .alpha(0f)
@@ -226,11 +342,10 @@ fun IosNavigationBar(
                     .fillMaxWidth()
                     .padding(horizontal = 4f.dp)
                     .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
-                verticalAlignment = Alignment.CenterVertically,
-                //content = content
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 content()
-            }
+            }*/
         }
 
         Box(
