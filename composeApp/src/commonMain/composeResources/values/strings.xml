@@ -323,6 +323,4 @@
     <string name="no_resources_in_category">No resources in this category</string>
     <string name="no_categories">No categories</string>
     <string name="download_and_rating">%1$d downloads · %2$.1f rating</string>
-    <string name="two_step_verification">Two-step verification</string>
-    <string name="verification_method">Verification method</string>
 </resources>

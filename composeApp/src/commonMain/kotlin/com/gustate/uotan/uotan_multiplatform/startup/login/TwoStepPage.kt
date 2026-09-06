@@ -3,15 +3,12 @@ package com.gustate.uotan.uotan_multiplatform.startup.login
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -61,9 +59,8 @@ import dev.chrisbanes.haze.hazeSource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
 import uotan_multiplatform.composeapp.generated.resources.backup_code
+import uotan_multiplatform.composeapp.generated.resources.error
 import uotan_multiplatform.composeapp.generated.resources.next
-import uotan_multiplatform.composeapp.generated.resources.two_step_verification
-import uotan_multiplatform.composeapp.generated.resources.verification_method
 import uotan_multiplatform.composeapp.generated.resources.one_time_code
 import uotan_multiplatform.composeapp.generated.resources.two_step_hint_backup
 import uotan_multiplatform.composeapp.generated.resources.two_step_hint_email
@@ -78,6 +75,7 @@ fun TwoStepPage(
     hazeState: HazeState
 ) {
     val loginState by viewModel.uiState.collectAsState()
+    val providers = loginState.tfaInfo?.tfaProviders
     val provider = loginState.tfaProvider
         /*BaseDialog(
             title = "Two-Factor",
@@ -85,38 +83,55 @@ fun TwoStepPage(
             hazeState = hazeState
         )*/
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val contentWidth = if (maxWidth >= 600.dp) 560.dp else maxWidth
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .widthIn(max = contentWidth)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(state = rememberScrollState())
-                .padding(top = 72.dp, bottom = 36.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            UotanLogo(modifier = Modifier, height = 22.dp)
-            Text(
-                modifier = Modifier.padding(horizontal = 30.dp, vertical = 36.dp),
-                text = provider?.let { stringResource(resource = providerHintResource(it)) }
-                    ?: stringResource(resource = Res.string.two_step_verification),
-                style = describeTextStyle(),
-            )
-            TwoStepForm(
-                viewModel = viewModel,
-                onNextClick = { code ->
-                    provider?.let { viewModel.submitTwoFactorCode(provider = it, code = code) }
-                },
-            )
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(modifier = Modifier.height(60.dp)) {
+
         }
+        UotanLogo(
+            modifier = Modifier
+                .padding(top = 48.dp),
+            height = 22.dp
+        )
+        Text(
+            modifier = Modifier
+                .padding(
+                    horizontal = 30.dp,
+                    vertical = 36.dp
+                ),
+            text = stringResource(
+                resource =
+                    when(provider) {
+                        "email" -> Res.string.two_step_hint_email
+                        "totp" -> Res.string.two_step_hint_totp
+                        "backup" -> Res.string.two_step_hint_backup
+                        else -> Res.string.error
+                    }
+            ),
+            style = describeTextStyle()
+        )
+        TwoStepForm(
+            viewModel = viewModel,
+            onNextClick = { code ->
+                provider?.let {
+                    viewModel.submitTwoFactorCode(
+                        provider = it,
+                        code = code
+                    )
+                }
+            }
+        )
     }
     TfaProviderDialog(
         viewModel = viewModel,
         hazeState = hazeState
     )
-    HandleLoginUiState(uiState = loginState)
+    HandleLoginUiState(
+        uiState = loginState,
+        hazeState = hazeState
+    )
     HandleLoginEffect(
         viewModel = viewModel,
         navController = navController
@@ -134,6 +149,7 @@ fun TwoStepForm(
     var code by rememberSaveable { mutableStateOf(value = "") }
     Column(
         modifier = modifier
+            .verticalScroll(state = rememberScrollState())
             .fillMaxWidth()
             .padding(horizontal = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -156,8 +172,9 @@ fun TwoStepForm(
                 .height(48.dp),
             shape = ContinuousRoundedRectangle(16.dp),
             colors = filledButtonColors(),
-            enabled = code.isNotBlank() && !loginState.loading && provider != null,
-            onClick = { onNextClick(code.trim()) }
+            onClick = {
+                onNextClick(code)
+            }
         ) {
             Text(
                 text = stringResource(resource = Res.string.next),
@@ -243,8 +260,9 @@ fun TfaProviderDialog(
                             modifier = modifier,
                             title = provider,
                             onClick = {
-                                viewModel.changeTotpProvider(provider = provider)
-                                viewModel.showTfaProviderDialog(show = false)
+                                viewModel.changeTotpProvider(
+                                    provider = provider
+                                )
                             },
                         )
                     }
@@ -274,7 +292,7 @@ fun TfaProviderDialog(
                             .height(height = 60.dp)
                             .align(Alignment.CenterHorizontally)
                             .wrapContentHeight(Alignment.CenterVertically),
-                        text = stringResource(resource = Res.string.verification_method),
+                        text = "验证方式",
                         fontSize = 20.sp,
                         color = uotanColors.onBackgroundPrimary
                     )
@@ -282,12 +300,4 @@ fun TfaProviderDialog(
             }
         }
     }
-}
-
-/** 两步验证提供者只影响现有提示文案，不改变提交给鉴权接口的 provider 值。 */
-internal fun providerHintResource(provider: String) = when (provider) {
-    "email" -> Res.string.two_step_hint_email
-    "totp" -> Res.string.two_step_hint_totp
-    "backup" -> Res.string.two_step_hint_backup
-    else -> Res.string.two_step_verification
 }

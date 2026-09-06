@@ -306,6 +306,4 @@
     <string name="no_resources_in_category">このカテゴリにリソースはありません</string>
     <string name="no_categories">カテゴリはありません</string>
     <string name="download_and_rating">ダウンロード %1$d・評価 %2$.1f</string>
-    <string name="two_step_verification">2段階認証</string>
-    <string name="verification_method">認証方法</string>
 </resources>

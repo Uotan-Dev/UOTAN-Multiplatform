@@ -13,9 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.AppModeViewModel
 import com.gustate.uotan.uotan_multiplatform.setting.model.SettingKey
-import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
-import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.gustate.uotan.uotan_multiplatform.ui.theme.buttonBasicTextStyle
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledTonalButtonColors
@@ -44,7 +42,9 @@ fun InitButton(
                 .height(48.dp),
             shape = ContinuousRoundedRectangle(16.dp),
             colors = filledButtonColors(),
-            onClick = { openUrl(url = "${Utils.baseUrl}/register/") }
+            onClick = {
+                //openUrlInBrowser(context, "$baseUrl/register/")
+            }
         ) {
             Text(
                 text = stringResource(resource = Res.string.first_register),

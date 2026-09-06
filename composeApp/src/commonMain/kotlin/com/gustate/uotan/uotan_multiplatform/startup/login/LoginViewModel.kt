@@ -87,7 +87,6 @@ class LoginViewModel: ViewModel() {
                 is LoginResult.Error -> {
                     _uiState.update {
                         it.copy(
-                            loading = false,
                             overlay = LoginOverlay.LoginFailureDialog(
                                 errorCode = result.exception.message.toString(),
                                 canCopyError = true
@@ -112,10 +111,7 @@ class LoginViewModel: ViewModel() {
                     info = it,
                     code = code
                 )
-            } ?: run {
-                _uiState.update { it.copy(loading = false) }
-                return@launch
-            }
+            } ?: return@launch
             when (result) {
                 is TwoFactorResult.Success -> {
                     resetState()
@@ -135,7 +131,6 @@ class LoginViewModel: ViewModel() {
                 is TwoFactorResult.Error -> {
                     _uiState.update {
                         it.copy(
-                            loading = false,
                             overlay = LoginOverlay.LoginFailureDialog(
                                 errorCode = result.exception.message.toString(),
                                 canCopyError = true

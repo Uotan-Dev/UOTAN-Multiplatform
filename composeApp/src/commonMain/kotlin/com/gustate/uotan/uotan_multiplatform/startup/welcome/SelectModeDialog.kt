@@ -18,9 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.gustate.uotan.uotan_multiplatform.AppModeState
 import com.gustate.uotan.uotan_multiplatform.AppModeViewModel
 import com.gustate.uotan.uotan_multiplatform.setting.model.SettingKey
-import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyType
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
-import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.BaseDialog
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.DialogButtonConfig
 import dev.chrisbanes.haze.HazeState
@@ -52,8 +50,8 @@ fun SelectModeDialog(
                             detectTapGestures { offset ->
                                 layoutResult?.let { layout ->
                                     val p = layout.getOffsetForPosition(position = offset)
-                                    agreement.getStringAnnotations(p, p).firstOrNull()?.let { annotation ->
-                                        welcomePolicyUrl(tag = annotation.tag)?.let(::openUrl)
+                                    agreement.getStringAnnotations(p, p).firstOrNull()?.let { a ->
+                                        //openPolicy(context, annotation = a)
                                     }
                                 }
                             }
@@ -84,11 +82,4 @@ fun SelectModeDialog(
             )
         )
     }
-}
-/** 首次启动协议注解仅映射到已有政策类型，未知标签保持无操作。 */
-internal fun welcomePolicyUrl(tag: String): String? = when (tag) {
-    "user" -> PrivacyType.USER_AGREEMENT.url
-    "privacy" -> PrivacyType.PRIVACY_POLICY.url
-    "disclaimer" -> PrivacyType.DISCLAIMERS.url
-    else -> null
 }

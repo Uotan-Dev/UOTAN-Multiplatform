@@ -305,6 +305,4 @@
     <string name="no_resources_in_category">该分类暂无资源</string>
     <string name="no_categories">暂无分类</string>
     <string name="download_and_rating">下载 %1$d · 评分 %2$.1f</string>
-    <string name="two_step_verification">两步验证</string>
-    <string name="verification_method">验证方式</string>
 </resources>
