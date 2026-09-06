@@ -1,6 +1,7 @@
 package com.gustate.uotan.uotan_multiplatform.main.home.model
 
 import com.gustate.uotan.uotan_multiplatform.content.model.ContentPageInfo
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** 首页统一展示模型；最新主题和推荐主题在 Repository 中映射到同一 UI 契约。 */
@@ -53,7 +54,7 @@ internal data class RecommendedStatsDto(
 /** app-recommend/feed 的卡片字段。 */
 @Serializable
 internal data class RecommendedThreadDto(
-    val threadId: Long,
+    @SerialName("thread_id") val threadId: Long,
     val title: String,
     val excerpt: String = "",
     val date: Long,
