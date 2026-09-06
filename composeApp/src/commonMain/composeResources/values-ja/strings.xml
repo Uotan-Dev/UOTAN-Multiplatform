@@ -245,6 +245,12 @@
     <string name="core_mjw">MJW</string>
     <string name="none_post">投稿はありません</string>
     <string name="loading">ロード中</string>
+    <string name="refresh">更新</string>
+    <string name="retry">再試行</string>
+    <string name="trophy_points">トロフィーポイント</string>
+    <string name="reaction_score">リアクションスコア</string>
+    <string name="clock_in_summary">%1$d日連続・今週%2$d日</string>
+    <string name="thread_stats">閲覧 %1$d・返信 %2$d</string>
     <string name="recommend_open_source_project">オープンソースプロジェクトの推奨</string>
     <string name="wuhan_ossp_wuhan_2024">2024 年武漢市優秀オープンソースソフトウェアプロジェクトとオープンソースコミュニティ</string>
     <string name="domain_name_and_proxy">ドメイン名とエージェント</string>

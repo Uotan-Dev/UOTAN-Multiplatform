@@ -83,11 +83,17 @@ import uotan_multiplatform.composeapp.generated.resources.network_request_failed
 import uotan_multiplatform.composeapp.generated.resources.no_login
 import uotan_multiplatform.composeapp.generated.resources.none_post
 import uotan_multiplatform.composeapp.generated.resources.number_of_resources
+import uotan_multiplatform.composeapp.generated.resources.reaction_score
+import uotan_multiplatform.composeapp.generated.resources.refresh
 import uotan_multiplatform.composeapp.generated.resources.resource
+import uotan_multiplatform.composeapp.generated.resources.retry
 import uotan_multiplatform.composeapp.generated.resources.settings
 import uotan_multiplatform.composeapp.generated.resources.sign_in_successful
 import uotan_multiplatform.composeapp.generated.resources.signed_in_today
+import uotan_multiplatform.composeapp.generated.resources.thread_stats
 import uotan_multiplatform.composeapp.generated.resources.total_posts
+import uotan_multiplatform.composeapp.generated.resources.trophy_points
+import uotan_multiplatform.composeapp.generated.resources.clock_in_summary
 
 /** 连接 MineViewModel 与纯页面内容，并消费一次性反馈。 */
 @Composable
@@ -334,7 +340,13 @@ private fun MineProfileHeader(
                         enabled = !isRefreshing,
                         onClick = onRefresh,
                     ) {
-                        Text(text = if (isRefreshing) "…" else "刷新")
+                        Text(
+                            text = if (isRefreshing) {
+                                "…"
+                            } else {
+                                stringResource(resource = Res.string.refresh)
+                            },
+                        )
                     }
                     IconButton(onClick = onSettings) {
                         Icon(
@@ -446,7 +458,11 @@ private fun MineProfileHeader(
             }
             stats?.week?.let { week ->
                 Text(
-                    text = "连续 ${week.streak} 天 · 本周 ${week.count} 天",
+                    text = stringResource(
+                        resource = Res.string.clock_in_summary,
+                        week.streak,
+                        week.count,
+                    ),
                     modifier = Modifier.padding(top = 10.dp),
                     color = uotanColors.onCardSecondary,
                     fontSize = 12.sp,
@@ -514,10 +530,12 @@ private fun MineShortcutRow(
             ) {
                 MineAssetRow(
                     icon = Res.drawable.mine_icon_points,
+                    label = stringResource(resource = Res.string.trophy_points),
                     value = profile?.trophyPoints?.toString() ?: "—",
                 )
                 MineAssetRow(
                     icon = Res.drawable.mine_icon_coin,
+                    label = stringResource(resource = Res.string.reaction_score),
                     value = profile?.reactionScore?.toString() ?: "—",
                 )
             }
@@ -563,6 +581,7 @@ private fun MineShortcutCard(
 @Composable
 private fun MineAssetRow(
     icon: org.jetbrains.compose.resources.DrawableResource,
+    label: String,
     value: String,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -572,12 +591,18 @@ private fun MineAssetRow(
             modifier = Modifier.size(size = 20.dp),
             tint = uotanColors.filledButton,
         )
-        Text(
-            text = value,
-            modifier = Modifier.padding(start = 10.dp),
-            color = uotanColors.onCardPrimary,
-            fontWeight = FontWeight.Medium,
-        )
+        Column(modifier = Modifier.padding(start = 10.dp)) {
+            Text(
+                text = value,
+                color = uotanColors.onCardPrimary,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                text = label,
+                color = uotanColors.onCardSecondary,
+                fontSize = 10.sp,
+            )
+        }
     }
 }
 
@@ -624,7 +649,11 @@ private fun MineThreadCard(
                     fontSize = 12.sp,
                 )
                 Text(
-                    text = "浏览 ${thread.viewCount} · 回复 ${thread.replyCount}",
+                    text = stringResource(
+                        resource = Res.string.thread_stats,
+                        thread.viewCount,
+                        thread.replyCount,
+                    ),
                     modifier = Modifier.padding(top = 5.dp),
                     color = uotanColors.onCardSecondary,
                     fontSize = 12.sp,
@@ -655,7 +684,7 @@ private fun MineErrorState(
             colors = filledTonalButtonColors(),
             onClick = onRetry,
         ) {
-            Text(text = "重试")
+            Text(text = stringResource(resource = Res.string.retry))
         }
     }
 }
