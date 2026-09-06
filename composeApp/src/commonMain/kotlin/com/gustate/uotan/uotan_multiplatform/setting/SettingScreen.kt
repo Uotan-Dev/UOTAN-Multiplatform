@@ -45,6 +45,9 @@ fun SettingScreen(
                             isNavigation = true,
                             onClick = {
                                 when (entry) {
+                                    SettingType.ABOUT -> {
+                                        navController.navigate(route = NavDestination.Setting(type = SettingType.ABOUT.route))
+                                    }
                                     SettingType.THEME -> {
                                         navController.navigate(route = NavDestination.Setting(type = SettingType.THEME.route))
                                     }

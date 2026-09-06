@@ -13,9 +13,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.gustate.uotan.uotan_multiplatform.AppModeViewModel
 import com.gustate.uotan.uotan_multiplatform.main.MainScreen
+import com.gustate.uotan.uotan_multiplatform.post.PostScreen
+import com.gustate.uotan.uotan_multiplatform.post.PostViewModel
 import com.gustate.uotan.uotan_multiplatform.section.SectionPage
 import com.gustate.uotan.uotan_multiplatform.setting.SettingScreen
 import com.gustate.uotan.uotan_multiplatform.setting.SettingType
+import com.gustate.uotan.uotan_multiplatform.setting.about.AboutScreen
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
 import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyPage
 import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyType
@@ -92,6 +95,7 @@ fun NavigateHost(
             val args = backStackEntry.toRoute<NavDestination.Setting>()
             val settingType = SettingType.fromRoute(args.type) ?: return@composable
             when (settingType) {
+                SettingType.ABOUT -> AboutScreen(navController = navController, hazeState = hazeState)
                 SettingType.THEME -> ThemeScreen(settingsManager = settingsManager)
                 else -> { }
             }
@@ -110,6 +114,14 @@ fun NavigateHost(
         composable(route = NavDestination.Home.route) {
             MainScreen(
                 navController = navController
+            )
+        }
+        composable(route = NavDestination.Post.route) {
+            val viewModel = viewModel { PostViewModel() }
+            PostScreen(
+                navController = navController,
+                hazeState = hazeState,
+                viewModel = viewModel,
             )
         }
     }

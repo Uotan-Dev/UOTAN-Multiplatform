@@ -50,6 +50,7 @@ import uotan_multiplatform.composeapp.generated.resources.latest
 import uotan_multiplatform.composeapp.generated.resources.loading
 import uotan_multiplatform.composeapp.generated.resources.network_request_failed
 import uotan_multiplatform.composeapp.generated.resources.none_post
+import uotan_multiplatform.composeapp.generated.resources.post
 import uotan_multiplatform.composeapp.generated.resources.recommend
 import uotan_multiplatform.composeapp.generated.resources.refresh
 import uotan_multiplatform.composeapp.generated.resources.retry
@@ -59,11 +60,12 @@ import uotan_multiplatform.composeapp.generated.resources.search_bar_icon
 
 /**
  * 迁移旧版最新/推荐双页：首页视觉仍由固定搜索头与双标签承载，数据改为真实 API 的 Paging 3 流。
- * 搜索入口暂时打开站内搜索；发布页尚无完整 KMP 垂直切片，不再错误跳转到设置。
+ * 搜索入口暂时打开站内搜索；发布入口进入原生 Compose 发布垂直切片。
  */
 @Composable
 fun HomePage(
     viewModel: HomeViewModel,
+    onPost: () -> Unit,
 ) {
     val latest = viewModel.latest.collectAsLazyPagingItems()
     val recommended = viewModel.recommended.collectAsLazyPagingItems()
@@ -109,6 +111,9 @@ fun HomePage(
                         text = stringResource(resource = Res.string.search_all),
                         color = uotanColors.onCardSecondary,
                     )
+                }
+                TextButton(onClick = onPost) {
+                    Text(text = stringResource(resource = Res.string.post))
                 }
                 TextButton(
                     onClick = {

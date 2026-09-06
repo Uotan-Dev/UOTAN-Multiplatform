@@ -27,6 +27,9 @@ sealed class NavDestination(
     object Home: NavDestination(route = "home")
 
     @Serializable
+    object Post: NavDestination(route = "post")
+
+    @Serializable
     object Settings: NavDestination(route = "settings")
 
     @Serializable

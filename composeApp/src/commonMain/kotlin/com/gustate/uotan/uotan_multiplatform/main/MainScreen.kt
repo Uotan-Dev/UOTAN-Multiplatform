@@ -23,6 +23,7 @@ import com.gustate.uotan.uotan_multiplatform.main.ui.page.MinePage
 import com.gustate.uotan.uotan_multiplatform.main.ui.page.ResourcePage
 import com.gustate.uotan.uotan_multiplatform.main.ui.page.SectionPage
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
+import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.NavigationItem
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -95,7 +96,10 @@ fun MainScreen(
             userScrollEnabled = false
         ) { page ->
             when (entries[page]) {
-                HOME -> HomePage(viewModel = homeViewModel)
+                HOME -> HomePage(
+                    viewModel = homeViewModel,
+                    onPost = { navController.navigate(route = NavDestination.Post.route) },
+                )
 
                 SECTION -> SectionPage(
                     modifier = Modifier,
