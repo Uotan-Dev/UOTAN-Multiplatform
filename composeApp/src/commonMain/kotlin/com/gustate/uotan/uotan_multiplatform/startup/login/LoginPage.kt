@@ -2,6 +2,11 @@ package com.gustate.uotan.uotan_multiplatform.startup.login
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key.Companion.R
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -43,7 +48,6 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.text.Input
 import com.gustate.uotan.uotan_multiplatform.ui.widget.RoundedCheckBox
 import com.gustate.uotan.uotan_multiplatform.ui.widget.UotanLogo
-import com.gustate.uotan.uotan_multiplatform.ui.widget.button.RoundedIconButton
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.BaseDialog
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.DialogButtonConfig
 import com.gustate.uotan.uotan_multiplatform.ui.widget.text.pwKeyboardOptions
@@ -60,16 +64,13 @@ import uotan_multiplatform.composeapp.generated.resources.disclaimers
 import uotan_multiplatform.composeapp.generated.resources.input_icon_visibility
 import uotan_multiplatform.composeapp.generated.resources.input_icon_visibility_off
 import uotan_multiplatform.composeapp.generated.resources.login
-import uotan_multiplatform.composeapp.generated.resources.login_icon_qq
-import uotan_multiplatform.composeapp.generated.resources.login_icon_weibo
-import uotan_multiplatform.composeapp.generated.resources.login_icon_xiaomi
 import uotan_multiplatform.composeapp.generated.resources.password
 import uotan_multiplatform.composeapp.generated.resources.please_press_password
 import uotan_multiplatform.composeapp.generated.resources.please_press_username
 import uotan_multiplatform.composeapp.generated.resources.please_press_username_password
 import uotan_multiplatform.composeapp.generated.resources.privacy_policy
+import uotan_multiplatform.composeapp.generated.resources.retry
 import uotan_multiplatform.composeapp.generated.resources.service_agreement
-import uotan_multiplatform.composeapp.generated.resources.third_party_login
 import uotan_multiplatform.composeapp.generated.resources.user_agreement
 import uotan_multiplatform.composeapp.generated.resources.username_or_email
 
@@ -82,32 +83,29 @@ fun LoginPage(
 ) {
     val loginState by viewModel.uiState.collectAsState()
 
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Row(modifier = Modifier.height(60.dp)) {
-
-        }
-        UotanLogo(
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val contentWidth = if (maxWidth >= 600.dp) 560.dp else maxWidth
+        Column(
             modifier = Modifier
-                .padding(
-                    top = 48.dp,
-                    bottom = 60.dp
-                ),
-            height = 22.dp
-        )
-        LoginForm(
-            navController = navController,
-            onLoginClick = { account, password ->
-                viewModel.login(account, password)
-            }
-        )
+                .align(Alignment.TopCenter)
+                .widthIn(max = contentWidth)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(state = rememberScrollState())
+                .padding(top = 72.dp, bottom = 36.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            UotanLogo(
+                modifier = Modifier.padding(bottom = 52.dp),
+                height = 22.dp,
+            )
+            LoginForm(
+                navController = navController,
+                onLoginClick = { account, password -> viewModel.login(account, password) },
+            )
+        }
     }
-    HandleLoginUiState(
-        uiState = loginState,
-        hazeState = hazeState
-    )
+    HandleLoginUiState(uiState = loginState)
     HandleLoginEffect(
         viewModel = viewModel,
         navController = navController
@@ -140,7 +138,6 @@ fun LoginForm(
 
     Column(
         modifier = modifier
-            .verticalScroll(state = rememberScrollState())
             .fillMaxWidth()
             .padding(horizontal = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -278,47 +275,6 @@ fun LoginForm(
                 style = buttonBasicTextStyle()
             )
         }
-        Row(modifier = Modifier.padding(top = 84.dp)) {
-            RoundedIconButton(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                painter = painterResource(resource = Res.drawable.login_icon_qq),
-                onClick = {
-                    if (!isAgree) {
-                        //showToast(context, R.string.allow_arguments)
-                        return@RoundedIconButton
-                    }
-                    //navController.navigate(NavSealed.QQLogin.route)
-                }
-            )
-            RoundedIconButton(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                painter = painterResource(resource = Res.drawable.login_icon_xiaomi),
-                onClick = {
-                    if (!isAgree) {
-                        //showToast(context, R.string.allow_arguments)
-                        return@RoundedIconButton
-                    }
-                    //navController.navigate(NavSealed.XiaomiLogin.route)
-                }
-            )
-            RoundedIconButton(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                painter = painterResource(resource = Res.drawable.login_icon_weibo),
-                onClick = {
-                    if (!isAgree) {
-                        //showToast(context, R.string.allow_arguments)
-                        return@RoundedIconButton
-                    }
-                    //navController.navigate(NavSealed.WeiboLogin.route)
-                }
-            )
-        }
-        Text(
-            text = stringResource(resource = Res.string.third_party_login),
-            modifier = Modifier
-                .padding(top = 12.dp),
-            style = describeTextStyle()
-        )
     }
 }
 
@@ -400,13 +356,15 @@ private fun openPolicyPage(
  * @param hazeState 模糊云雾状态
  */
 @Composable
-fun HandleLoginUiState(
-    uiState: LoginUiState,
-    hazeState: HazeState
-) {
-    if (uiState.loading)
-        SnackbarManager.show(message = "加载中")
-
+fun HandleLoginUiState(uiState: LoginUiState) {
+    if (uiState.loading) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator()
+        }
+    }
 }
 
 @Composable
@@ -427,9 +385,9 @@ fun LoginOverlayHost(
                 description = stringResource(message.description),
                 buttons = listOf(
                     DialogButtonConfig(
-                        text = stringResource(message.title),
-                        icon = painterResource(resource = Res.drawable.input_icon_visibility)
-                    )
+                        text = stringResource(resource = Res.string.retry),
+                        onClick = onDismiss,
+                    ),
                 ),
                 hazeState = hazeState,
                 onDismissRequest = onDismiss,
@@ -455,11 +413,11 @@ fun HandleLoginEffect(
         viewModel.effect.collect { effect ->
             when (effect) {
                 is LoginEffect.NavigateToHome -> {
-                    SnackbarManager.show(message = "success")
-                    navController.navigate(route = NavDestination.Home.route)
+                    navController.navigate(route = NavDestination.Home.route) {
+                        popUpTo(route = NavDestination.Welcome.route) { inclusive = true }
+                    }
                 }
                 is LoginEffect.NavigateToTwoStep -> {
-                    SnackbarManager.show(message = "两步验证")
                     navController.navigate(route = NavDestination.LoginTwoStep.route)
                 }
             }
