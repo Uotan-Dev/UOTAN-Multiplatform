@@ -289,4 +289,7 @@
     <string name="agree">同意</string>
     <string name="basic_browsing_mode">ベースパターン</string>
     <string name="third_party_login">サードパーティのアカウントログイン</string>
+    <string name="current_version">現在のバージョン</string>
+    <string name="latest_version">最新バージョン</string>
+    <string name="release_date">リリース日</string>
 </resources>

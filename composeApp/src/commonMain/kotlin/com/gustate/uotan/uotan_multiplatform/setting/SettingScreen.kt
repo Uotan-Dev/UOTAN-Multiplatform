@@ -51,6 +51,9 @@ fun SettingScreen(
                                     SettingType.THEME -> {
                                         navController.navigate(route = NavDestination.Setting(type = SettingType.THEME.route))
                                     }
+                                    SettingType.UPDATER -> {
+                                        navController.navigate(route = NavDestination.Setting(type = SettingType.UPDATER.route))
+                                    }
                                     else -> {}
                                 }
                             }

@@ -23,6 +23,8 @@ import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
 import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyPage
 import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyType
 import com.gustate.uotan.uotan_multiplatform.setting.theme.ThemeScreen
+import com.gustate.uotan.uotan_multiplatform.setting.updater.UpdaterScreen
+import com.gustate.uotan.uotan_multiplatform.setting.updater.createUpdaterViewModel
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.startup.login.LoginPage
 import com.gustate.uotan.uotan_multiplatform.startup.login.LoginViewModel
@@ -97,6 +99,11 @@ fun NavigateHost(
             when (settingType) {
                 SettingType.ABOUT -> AboutScreen(navController = navController, hazeState = hazeState)
                 SettingType.THEME -> ThemeScreen(settingsManager = settingsManager)
+                SettingType.UPDATER -> UpdaterScreen(
+                    navController = navController,
+                    hazeState = hazeState,
+                    viewModel = viewModel { createUpdaterViewModel() },
+                )
                 else -> { }
             }
         }
