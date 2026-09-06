@@ -1,17 +1,9 @@
 package com.gustate.uotan.uotan_multiplatform.main.section
 
-import com.gustate.uotan.uotan_multiplatform.section.net.Categories
-import com.gustate.uotan.uotan_multiplatform.section.net.SectionItem
-
+/** 版块页的单向状态；切换根分类时保留根列表，仅替换右侧子节点流。 */
 data class SectionUiState(
-    val categories: List<Categories> = emptyList(),
-    val followList: List<SectionItem> = emptyList(),
-    val currentTab: Int = 0,
-    val isLoaded: Boolean = false,
-    val followLoaded: Boolean = false
-) {
-    val currentList: List<SectionItem>
-        get() =
-            if (currentTab == 0) followList
-            else categories.getOrNull(index = currentTab)?.sectionList ?: emptyList()
-}
+    val roots: List<SectionNode> = emptyList(),
+    val selectedRoot: SectionNode? = null,
+    val isLoadingRoots: Boolean = true,
+    val rootError: String? = null,
+)
