@@ -46,6 +46,7 @@ class HomeRepositoryTest {
         assertEquals(expected = "摘要", actual = item.description)
         assertEquals(expected = "https://www.uotan.cn/cover.webp", actual = item.coverUrl)
         assertEquals(expected = "https://www.uotan.cn/avatar.webp", actual = item.avatarUrl)
+        assertEquals(expected = 8L, actual = item.threadId)
         assertEquals(expected = 23L, actual = item.replyCount)
     }
 
