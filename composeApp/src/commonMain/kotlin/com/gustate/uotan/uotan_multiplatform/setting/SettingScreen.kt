@@ -54,6 +54,9 @@ fun SettingScreen(
                                     SettingType.UPDATER -> {
                                         navController.navigate(route = NavDestination.Setting(type = SettingType.UPDATER.route))
                                     }
+                                    SettingType.PRIVACY -> {
+                                        navController.navigate(route = NavDestination.Setting(type = SettingType.PRIVACY.route))
+                                    }
                                     else -> {}
                                 }
                             }

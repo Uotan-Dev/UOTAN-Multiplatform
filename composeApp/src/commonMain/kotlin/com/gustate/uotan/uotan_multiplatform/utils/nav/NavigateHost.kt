@@ -20,6 +20,7 @@ import com.gustate.uotan.uotan_multiplatform.setting.SettingScreen
 import com.gustate.uotan.uotan_multiplatform.setting.SettingType
 import com.gustate.uotan.uotan_multiplatform.setting.about.AboutScreen
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
+import com.gustate.uotan.uotan_multiplatform.setting.policy.AgreementPolicyScreen
 import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyPage
 import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyType
 import com.gustate.uotan.uotan_multiplatform.setting.theme.ThemeScreen
@@ -104,6 +105,10 @@ fun NavigateHost(
                     hazeState = hazeState,
                     viewModel = viewModel { createUpdaterViewModel() },
                 )
+                SettingType.PRIVACY -> AgreementPolicyScreen(
+                    navController = navController,
+                    hazeState = hazeState,
+                )
                 else -> { }
             }
         }
@@ -113,9 +118,9 @@ fun NavigateHost(
             val args = backStackEntry.toRoute<NavDestination.Privacy>()
             val privacyType = PrivacyType.fromRoute(args.type) ?: return@composable
             PrivacyPage(
-                modifier = Modifier,
                 navController = navController,
-                privacyType = privacyType
+                hazeState = hazeState,
+                privacyType = privacyType,
             )
         }
         composable(route = NavDestination.Home.route) {

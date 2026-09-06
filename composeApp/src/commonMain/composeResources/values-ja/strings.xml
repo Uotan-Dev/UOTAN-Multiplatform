@@ -292,4 +292,6 @@
     <string name="current_version">現在のバージョン</string>
     <string name="latest_version">最新バージョン</string>
     <string name="release_date">リリース日</string>
+    <string name="open_official_document">公式文書を開く</string>
+    <string name="policy_browser_description">最新の公式文書をブラウザで安全に開きます。このリクエストにアカウント Token は付加されません。</string>
 </resources>
