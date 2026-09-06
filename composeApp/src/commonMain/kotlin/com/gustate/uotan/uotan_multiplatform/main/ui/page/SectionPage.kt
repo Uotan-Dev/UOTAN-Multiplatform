@@ -1,7 +1,6 @@
 package com.gustate.uotan.uotan_multiplatform.main.ui.page
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,8 +37,6 @@ import androidx.paging.compose.itemKey
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionNode
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionViewModel
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
-import com.gustate.uotan.uotan_multiplatform.utils.Utils
-import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
 import uotan_multiplatform.composeapp.generated.resources.loading
@@ -50,7 +47,7 @@ import uotan_multiplatform.composeapp.generated.resources.section
 
 /**
  * 将旧版左侧大类/右侧版块布局映射为单向状态：根节点稳定保留，子节点按所选根节点分页。
- * API 尚未提供“我的关注”，因此不伪造首项；论坛节点点击使用后端 nodeId 形成标准站内入口。
+ * API 尚未提供“我的关注”与节点页面 URL，因此不伪造首项或点击目标。
  */
 @Composable
 fun SectionPage(
@@ -135,10 +132,7 @@ fun SectionPage(
                         key = children.itemKey { node -> node.nodeId },
                     ) { index ->
                         children[index]?.let { node ->
-                            SectionNodeCard(
-                                node = node,
-                                onClick = { openSectionNode(node = node) },
-                            )
+                            SectionNodeCard(node = node)
                         }
                     }
                     item(key = "append-state") {
@@ -157,15 +151,11 @@ fun SectionPage(
     }
 }
 
-/** 版块卡片直接组合 Material 组件，不为普通文字增加包装组件。 */
+/** 版块卡片直接组合 Material 组件；接口未返回页面 URL，因此不伪造点击目标。 */
 @Composable
-private fun SectionNodeCard(
-    node: SectionNode,
-    onClick: () -> Unit,
-) {
+private fun SectionNodeCard(node: SectionNode) {
     Card(
         modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
-        onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = uotanColors.card),
     ) {
         ListItem(
@@ -198,12 +188,6 @@ private fun SectionNodeCard(
             ),
         )
     }
-}
-
-/** 论坛节点可直接浏览；分类容器也使用 XenForo 标准 nodes 路径，不猜 slug。 */
-private fun openSectionNode(node: SectionNode) {
-    val path = if (node.type.equals(other = "Forum", ignoreCase = true)) "forums" else "nodes"
-    openUrl(url = "${Utils.baseUrl}/$path/${node.nodeId}/")
 }
 
 /** 根目录或子目录加载反馈。 */
