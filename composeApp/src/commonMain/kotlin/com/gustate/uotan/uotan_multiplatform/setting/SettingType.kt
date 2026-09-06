@@ -16,65 +16,81 @@ import uotan_multiplatform.composeapp.generated.resources.updater
 import uotan_multiplatform.composeapp.generated.resources.user_agreement_policy
 import uotan_multiplatform.composeapp.generated.resources.user_settings
 
-/** 设置项及其稳定路由；[available] 表示目标页已经完成真实闭环。 */
 enum class SettingType(
     val route: String,
     val group: Int,
+    val groupTitle: String?,
     val icon: DrawableResource,
     val title: StringResource,
-    val available: Boolean,
+    val url: String
 ) {
+
+    // 第一组设置项
     ABOUT(
         route = "about",
         group = 0,
+        groupTitle = null,
         icon = Res.drawable.setting_icon_about,
         title = Res.string.about,
-        available = true,
+        url = "$route/about/"
     ),
     UPDATER(
         route = "updater",
         group = 0,
+        groupTitle = null,
         icon = Res.drawable.setting_icon_updater,
         title = Res.string.updater,
-        available = true,
+        url = "$route/updater/"
     ),
+
+    // 第二组设置项
     THEME(
         route = "theme",
         group = 1,
+        groupTitle = null,
         icon = Res.drawable.setting_icon_theme,
         title = Res.string.theme,
-        available = true,
+        url = "$route/theme/"
     ),
+
+    // 第三组设置项
     USER(
         route = "user",
         group = 2,
+        groupTitle = null,
         icon = Res.drawable.setting_icon_service,
         title = Res.string.user_settings,
-        available = false,
+        url = "$route/user/"
     ),
     DOMAIN(
         route = "domain",
         group = 2,
+        groupTitle = null,
         icon = Res.drawable.setting_icon_domain,
         title = Res.string.domain_name_and_proxy,
-        available = false,
+        url = "$route/domain/"
     ),
+
+    // 第四组设置项
     PRIVACY(
         route = "privacy",
         group = 3,
+        groupTitle = null,
         icon = Res.drawable.setting_icon_privacy,
         title = Res.string.user_agreement_policy,
-        available = true,
-    ),
-    ;
+        url = "$route/privacy/"
+    );
 
     companion object {
-        /** 未知或尚未闭环的设置路由均不进入页面分发。 */
-        fun fromAvailableRoute(route: String): SettingType? = entries.find { it.route == route && it.available }
 
-        /** 根页只按旧版顺序呈现可用入口，避免用空点击或假功能凑数。 */
-        val availableGroupedSettings: Map<Int, List<SettingType>> = entries
-            .filter(SettingType::available)
-            .groupBy(SettingType::group)
+        // 从 route 转换到 Type
+        fun fromRoute(route: String) = entries.find { it.route == route }
+
+        // 按分组获取
+        val groupedSettings = entries.groupBy { it.group }.toMap()
+
     }
+
 }
+
+private const val route = "/setting"

@@ -96,13 +96,10 @@ fun NavigateHost(
         }
         composable<NavDestination.Setting> { backStackEntry ->
             val args = backStackEntry.toRoute<NavDestination.Setting>()
-            val settingType = SettingType.fromAvailableRoute(args.type) ?: return@composable
+            val settingType = SettingType.fromRoute(args.type) ?: return@composable
             when (settingType) {
                 SettingType.ABOUT -> AboutScreen(navController = navController, hazeState = hazeState)
-                SettingType.THEME -> ThemeScreen(
-                    settingsManager = settingsManager,
-                    navController = navController,
-                )
+                SettingType.THEME -> ThemeScreen(settingsManager = settingsManager)
                 SettingType.UPDATER -> UpdaterScreen(
                     navController = navController,
                     hazeState = hazeState,
@@ -112,7 +109,7 @@ fun NavigateHost(
                     navController = navController,
                     hazeState = hazeState,
                 )
-                SettingType.USER, SettingType.DOMAIN -> Unit
+                else -> { }
             }
         }
 
