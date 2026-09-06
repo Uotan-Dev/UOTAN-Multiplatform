@@ -89,9 +89,9 @@ class MineRepositoryTest {
         val clockInFixture = """
             {"status":"success","userId":3059,"data":{
               "week":{"period":"week","count":3,"streak":3,
-                "today":{"date":"2026-09-07","checkedIn":true,"checkedInAt":1}},
+                "today":{"date":"2026-09-07","checked_in":true,"checked_in_at":1}},
               "month":{"period":"month","count":6,"streak":3,
-                "today":{"date":"2026-09-07","checkedIn":true,"checkedInAt":1}}
+                "today":{"date":"2026-09-07","checked_in":true,"checked_in_at":1}}
             }}
         """.trimIndent()
 

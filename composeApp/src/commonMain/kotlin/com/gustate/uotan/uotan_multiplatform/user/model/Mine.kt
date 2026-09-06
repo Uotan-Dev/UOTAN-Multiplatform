@@ -1,5 +1,6 @@
 package com.gustate.uotan.uotan_multiplatform.user.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** 当前登录用户的可缓存资料；字段与 app-threads/me 的 profile 数据保持一致。 */
@@ -49,7 +50,9 @@ data class MineThread(
 @Serializable
 data class ClockInToday(
     val date: String,
+    @SerialName("checked_in")
     val checkedIn: Boolean,
+    @SerialName("checked_in_at")
     val checkedInAt: Long,
 )
 
@@ -72,7 +75,10 @@ data class ClockInStats(
 /** 签到操作成功后的记录。 */
 @Serializable
 data class ClockInRecord(
+    @SerialName("clockin_date")
     val clockinDate: String,
+    @SerialName("clockin_at")
     val clockinAt: Long,
+    @SerialName("is_makeup")
     val isMakeup: Int,
 )
