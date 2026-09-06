@@ -183,7 +183,7 @@ fun rememberAnimatedColorScheme(target: ColorScheme): ColorScheme {
         disabledElevatedButton = anim(label = "disabledElevatedButton") { it.disabledElevatedButton },
         disabledOnElevatedButton = anim(label = "disabledOnElevatedButton") { it.disabledOnElevatedButton },
         textButton = anim(label = "textButton") { it.textButton },
-        onTextButton = anim(label = "onTextButton") { it.textButton },
+        onTextButton = anim(label = "onTextButton") { it.onTextButton },
         disabledTextButton = anim(label = "disabledTextButton") { it.disabledTextButton },
         disabledOnTextButton = anim(label = "disabledOnTextButton") { it.disabledOnTextButton },
         card = anim(label = "card") { it.card },
