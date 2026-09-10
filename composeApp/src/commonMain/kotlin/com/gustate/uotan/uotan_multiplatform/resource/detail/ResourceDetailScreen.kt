@@ -90,15 +90,21 @@ fun ResourceDetailScreen(
             topBarState = topBarState,
             title = state.resource?.title ?: "资源详情",
             expandHeight = scrollableHeight,
-            onLeftIconClick = navController::popBackStack,
+            onLeftIconClick = { navController.popBackStack() },
         )
     }
     if (state.isReviewEditorVisible) {
         BaseDialog(
             title = "发布评论",
             buttons = listOf(
-                DialogButtonConfig("取消", viewModel::closeReviewEditor),
-                DialogButtonConfig(if (state.isSubmittingReview) "发布中" else "发布", viewModel::submitReview),
+                DialogButtonConfig(
+                    text = "取消",
+                    onClick = viewModel::closeReviewEditor,
+                ),
+                DialogButtonConfig(
+                    text = if (state.isSubmittingReview) "发布中" else "发布",
+                    onClick = viewModel::submitReview,
+                ),
             ),
             hazeState = hazeState,
             onDismissRequest = viewModel::closeReviewEditor,

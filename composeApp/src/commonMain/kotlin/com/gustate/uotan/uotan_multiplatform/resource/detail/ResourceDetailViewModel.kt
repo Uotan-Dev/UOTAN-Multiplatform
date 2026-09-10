@@ -146,7 +146,8 @@ class ResourceDetailViewModel(
             val target = resource.download?.externalUrl
                 ?: resource.purchase?.externalUrl
                 ?: resource.currentVersion?.versionId?.takeIf { resource.permissions.canDownload }?.let {
-                    "${resource.url.trimEnd('/')}/download?version=$it"
+                    // XFRM ResourceItem::actionDownload 会重新定位当前版本并执行最终权限检查与下载记录。
+                    "${resource.url.trimEnd('/')}/download"
                 }
             if (target == null) _effects.send(ResourceDetailEffect.Message("当前资源没有可用下载或购买地址"))
             else _effects.send(ResourceDetailEffect.OpenUrl(target))

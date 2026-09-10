@@ -91,7 +91,13 @@ fun ResourcePublishScreen(
                 }
             }
         }
-        TopAppBar(hazeState = hazeState, topBarState = topBarState, title = "发布资源", expandHeight = scrollableHeight, onLeftIconClick = navController::popBackStack)
+        TopAppBar(
+            hazeState = hazeState,
+            topBarState = topBarState,
+            title = "发布资源",
+            expandHeight = scrollableHeight,
+            onLeftIconClick = { navController.popBackStack() },
+        )
     }
 }
 
