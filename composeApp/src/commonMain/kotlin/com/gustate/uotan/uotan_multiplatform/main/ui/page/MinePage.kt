@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -69,6 +70,7 @@ import uotan_multiplatform.composeapp.generated.resources.Res
 import uotan_multiplatform.composeapp.generated.resources.authentication
 import uotan_multiplatform.composeapp.generated.resources.collect
 import uotan_multiplatform.composeapp.generated.resources.daily_attendance
+import uotan_multiplatform.composeapp.generated.resources.edit
 import uotan_multiplatform.composeapp.generated.resources.first_login
 import uotan_multiplatform.composeapp.generated.resources.loading
 import uotan_multiplatform.composeapp.generated.resources.me
@@ -118,8 +120,13 @@ fun MinePage(
         onIntent = viewModel::onIntent,
         onLogin = { navController.navigate(route = NavDestination.Login.route) },
         onSettings = { navController.navigate(route = NavDestination.Settings.route) },
+        onEditProfile = {
+            navController.navigate(route = NavDestination.Setting(type = "user"))
+        },
         onBookmarks = { openUrl(url = "${Utils.baseUrl}/account/bookmarks/") },
         onResources = { openUrl(url = "${Utils.baseUrl}/resources/") },
+        onAlerts = { openUrl(url = "${Utils.baseUrl}/account/alerts/") },
+        onConversations = { openUrl(url = "${Utils.baseUrl}/conversations/") },
         onAdmin = { navController.navigate(route = NavDestination.Admin.route) },
         onThread = { thread -> openUrl(url = thread.url) },
     )
@@ -133,8 +140,11 @@ private fun MineContent(
     onIntent: (MineIntent) -> Unit,
     onLogin: () -> Unit,
     onSettings: () -> Unit,
+    onEditProfile: () -> Unit,
     onBookmarks: () -> Unit,
     onResources: () -> Unit,
+    onAlerts: () -> Unit,
+    onConversations: () -> Unit,
     onAdmin: () -> Unit,
     onThread: (MineThread) -> Unit,
 ) {
@@ -153,8 +163,11 @@ private fun MineContent(
             state = state,
             onIntent = onIntent,
             onSettings = onSettings,
+            onEditProfile = onEditProfile,
             onBookmarks = onBookmarks,
             onResources = onResources,
+            onAlerts = onAlerts,
+            onConversations = onConversations,
             onAdmin = onAdmin,
             onThread = onThread,
         )
@@ -198,8 +211,11 @@ private fun MineAuthenticatedContent(
     state: MineUiState,
     onIntent: (MineIntent) -> Unit,
     onSettings: () -> Unit,
+    onEditProfile: () -> Unit,
     onBookmarks: () -> Unit,
     onResources: () -> Unit,
+    onAlerts: () -> Unit,
+    onConversations: () -> Unit,
     onAdmin: () -> Unit,
     onThread: (MineThread) -> Unit,
 ) {
@@ -229,6 +245,7 @@ private fun MineAuthenticatedContent(
                 onRefresh = { onIntent(MineIntent.Refresh) },
                 onClockIn = { onIntent(MineIntent.ClockIn) },
                 onSettings = onSettings,
+                onEditProfile = onEditProfile,
             )
         }
         item(key = "shortcuts") {
@@ -237,6 +254,14 @@ private fun MineAuthenticatedContent(
                 onBookmarks = onBookmarks,
                 onResources = onResources,
                 onAdmin = onAdmin,
+            )
+        }
+        item(key = "services") {
+            // 原快捷区只承载收藏、资源和资产；追加独立服务入口，避免把“我的”退化为资料列表。
+            MineServiceRow(
+                profile = state.profile,
+                onAlerts = onAlerts,
+                onConversations = onConversations,
             )
         }
         if (state.profile == null && state.profileError != null) {
@@ -322,6 +347,7 @@ private fun MineProfileHeader(
     onRefresh: () -> Unit,
     onClockIn: () -> Unit,
     onSettings: () -> Unit,
+    onEditProfile: () -> Unit,
 ) {
     val checkedIn = stats?.week?.today?.checkedIn == true
     Box(
@@ -404,6 +430,9 @@ private fun MineProfileHeader(
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
                         )
+                    }
+                    TextButton(onClick = onEditProfile) {
+                        Text(text = stringResource(resource = Res.string.edit))
                     }
                     AnimatedVisibility(visible = !profile?.userTitle.isNullOrBlank()) {
                         Row(
@@ -533,7 +562,7 @@ private fun MineShortcutRow(
             label = stringResource(resource = Res.string.resource),
             onClick = onResources,
         )
-        // 后端仅允许版主/管理员访问；普通用户不显示入口，页面自身仍会再次校验权限。
+        // 原快捷区保留收藏、资源和资产；仅对有真实版务身份的用户追加管理入口。
         if (profile?.isModerator == true || profile?.isAdmin == true) {
             MineShortcutCard(
                 modifier = Modifier.weight(weight = 1f),
@@ -562,6 +591,76 @@ private fun MineShortcutRow(
                     value = profile?.reactionScore?.toString() ?: "—",
                 )
             }
+        }
+    }
+}
+
+/** 展示提醒与私信服务，计数沿用本人 profile 的真实未读字段。 */
+@Composable
+private fun MineServiceRow(
+    profile: Mine?,
+    onAlerts: () -> Unit,
+    onConversations: () -> Unit,
+) {
+    BoxWithConstraints(
+        modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 2.dp),
+    ) {
+        val wide = maxWidth >= 600.dp
+        if (wide) {
+            Row(horizontalArrangement = Arrangement.spacedBy(space = 10.dp)) {
+                MineServiceCard(
+                    modifier = Modifier.weight(weight = 1f),
+                    title = "提醒",
+                    count = profile?.alertsUnread ?: 0,
+                    onClick = onAlerts,
+                )
+                MineServiceCard(
+                    modifier = Modifier.weight(weight = 1f),
+                    title = "私信",
+                    count = profile?.conversationsUnread ?: 0,
+                    onClick = onConversations,
+                )
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(space = 10.dp)) {
+                MineServiceCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = "提醒",
+                    count = profile?.alertsUnread ?: 0,
+                    onClick = onAlerts,
+                )
+                MineServiceCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = "私信",
+                    count = profile?.conversationsUnread ?: 0,
+                    onClick = onConversations,
+                )
+            }
+        }
+    }
+}
+
+/** 个人服务入口卡片。 */
+@Composable
+private fun MineServiceCard(
+    modifier: Modifier,
+    title: String,
+    count: Long,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = uotanColors.card),
+        shape = ContinuousRoundedRectangle(size = 14.dp),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(all = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(text = title, color = uotanColors.onCardPrimary)
+            Text(text = count.toString(), color = uotanColors.filledButton)
         }
     }
 }
