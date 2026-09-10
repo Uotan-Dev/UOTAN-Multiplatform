@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,12 +22,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -34,11 +35,13 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
-import com.gustate.uotan.uotan_multiplatform.utils.Utils
-import com.gustate.uotan.uotan_multiplatform.utils.openUrl
+import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
 import dev.chrisbanes.haze.HazeState
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.longOrNull
 
-/** 原生搜索入口与历史；结果暂由官方网页承接，避免把网页解析伪装成 API。 */
+/** 旧搜索页提交后打开官方网页；现由 app-search/results 与 search_id 原生分页替换。 */
 @Composable
 fun SearchScreen(
     navController: NavController,
@@ -46,15 +49,12 @@ fun SearchScreen(
     viewModel: SearchViewModel = viewModel { SearchViewModel() },
 ) {
     val state by viewModel.uiState.collectAsState()
-    LaunchedEffect(viewModel) {
-        viewModel.effects.collect { effect ->
-            if (effect is SearchEffect.OpenWebSearch) {
-                openUrl("${Utils.baseUrl}/search/search?keywords=${encodeQuery(effect.keyword)}")
-            }
-        }
-    }
     Box(Modifier.fillMaxSize().background(uotanColors.background)) {
-        SearchContent(state, viewModel::onIntent)
+        SearchContent(
+            state = state,
+            onIntent = viewModel::onIntent,
+            onOpenThread = { navController.navigate(NavDestination.ThreadDetail(it)) },
+        )
         TopAppBar(
             hazeState = hazeState,
             topBarState = rememberTopBarState(),
@@ -66,7 +66,11 @@ fun SearchScreen(
 }
 
 @Composable
-private fun SearchContent(state: SearchUiState, onIntent: (SearchIntent) -> Unit) {
+private fun SearchContent(
+    state: SearchUiState,
+    onIntent: (SearchIntent) -> Unit,
+    onOpenThread: (Long) -> Unit,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 12.dp, top = scrollableHeight, end = 12.dp, bottom = 32.dp),
@@ -83,21 +87,33 @@ private fun SearchContent(state: SearchUiState, onIntent: (SearchIntent) -> Unit
                     singleLine = true,
                     enabled = !state.isSubmitting,
                 )
-                Button(onClick = { onIntent(SearchIntent.Search) }, enabled = !state.isSubmitting, modifier = Modifier.padding(start = 8.dp)) { Text("搜索") }
+                Button(onClick = { onIntent(SearchIntent.Search) }, enabled = !state.isSubmitting, modifier = Modifier.padding(start = 8.dp)) {
+                    if (state.isSubmitting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("搜索")
+                }
             }
         }
         state.error?.let { error -> item("error") { Text(error, color = androidx.compose.material3.MaterialTheme.colorScheme.error) } }
-        item("heading") {
-            Row(modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("搜索历史", fontWeight = FontWeight.SemiBold, color = uotanColors.onBackgroundPrimary)
-                if (state.history.isNotEmpty()) TextButton(onClick = { onIntent(SearchIntent.ClearHistory) }) { Text("清空") }
+        if (state.results.isNotEmpty()) {
+            item("results-heading") { Heading("搜索结果", null) }
+            items(state.results, key = { "${it.type}-${it.id}" }) { item ->
+                SearchResultCard(item, onOpenThread)
             }
+            if (state.hasMore) item("more") {
+                Button(onClick = { onIntent(SearchIntent.LoadMore) }, enabled = !state.isLoadingMore) {
+                    Text(if (state.isLoadingMore) "加载中…" else "加载更多")
+                }
+            }
+        } else if (!state.isSubmitting && state.hasSearched) {
+            item("empty-result") { Text("没有找到相关内容", color = uotanColors.onBackgroundSecondary) }
         }
-        item("state") {
+        item("history-heading") {
+            Heading("搜索历史", if (state.history.isNotEmpty()) ({ onIntent(SearchIntent.ClearHistory) }) else null)
+        }
+        item("login-state") {
             AnimatedContent(targetState = state.loginState) { login ->
                 when (login) {
                     SearchLoginState.Checking -> CircularProgressIndicator()
-                    SearchLoginState.Guest -> Text("登录后可同步搜索历史", color = uotanColors.onBackgroundSecondary)
+                    SearchLoginState.Guest -> Text("请先登录后使用原生搜索", color = uotanColors.onBackgroundSecondary)
                     is SearchLoginState.Authenticated -> when {
                         state.isLoading -> CircularProgressIndicator()
                         state.history.isEmpty() -> Text("暂无搜索历史", color = uotanColors.onBackgroundSecondary)
@@ -116,11 +132,34 @@ private fun SearchContent(state: SearchUiState, onIntent: (SearchIntent) -> Unit
     }
 }
 
-/** 仅编码 URL 查询值中的保留字符，避免关键词改变官方搜索 URL 结构。 */
-internal fun encodeQuery(value: String): String = buildString {
-    value.encodeToByteArray().forEach { byte ->
-        val number = byte.toInt() and 0xff
-        val safe = number in 'a'.code..'z'.code || number in 'A'.code..'Z'.code || number in '0'.code..'9'.code || number in listOf('-'.code, '_'.code, '.'.code, '~'.code)
-        if (safe) append(number.toChar()) else append('%').append(number.toString(16).uppercase().padStart(2, '0'))
+@Composable
+private fun Heading(title: String, onClear: (() -> Unit)?) {
+    Row(modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(title, fontWeight = FontWeight.SemiBold, color = uotanColors.onBackgroundPrimary)
+        onClear?.let { TextButton(onClick = it) { Text("清空") } }
+    }
+}
+
+/** 搜索实体按 type 读取已核实的 XF verbose 公共字段，不臆造统一 DTO。 */
+@Composable
+private fun SearchResultCard(item: NativeSearchResult, onOpenThread: (Long) -> Unit) {
+    val result = item.result
+    val title = (result["title"] as? JsonPrimitive)?.content
+        ?: (result["message"] as? JsonPrimitive)?.content
+        ?: "${item.type} #${item.id}"
+    val username = (result["username"] as? JsonPrimitive)?.content.orEmpty()
+    val threadId = (result["threadId"] as? JsonPrimitive)?.longOrNull
+        ?: if (item.type == "thread") item.id else null
+    val clickable = threadId != null && ((result["canView"] as? JsonPrimitive)?.booleanOrNull != false)
+    Card(
+        modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = uotanColors.card),
+        enabled = clickable,
+        onClick = { threadId?.let(onOpenThread) },
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, color = uotanColors.onCardPrimary, fontWeight = FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(listOf(item.type, username).filter(String::isNotBlank).joinToString(" · "), color = uotanColors.onCardSecondary)
+        }
     }
 }

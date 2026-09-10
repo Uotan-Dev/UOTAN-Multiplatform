@@ -32,8 +32,21 @@ class SearchRepositoryTest {
     }
 
     @Test
-    fun queryEncodingCannotEscapeParameter() {
-        assertEquals("KMP%20%26%20Compose", encodeQuery("KMP & Compose"))
-        assertEquals("%E6%9F%9A%E5%9D%9B", encodeQuery("柚坛"))
+    fun nativeSearchUsesSnakeCasePagingAndDecodesSearchId() = runTest {
+        var actual = emptyMap<String, String>()
+        val repository = SearchRepository { _, operation, parameters ->
+            assertEquals("results", operation)
+            actual = parameters
+            nativeSearchFixture
+        }
+        val result = repository.search(3059, "KMP")
+        assertEquals("KMP", actual["keywords"])
+        assertEquals("20", actual["per_page"])
+        assertEquals(77L, result.search?.searchId)
+        assertEquals(9L, result.results.single().id)
+    }
+
+    private companion object {
+        val nativeSearchFixture = """{"status":"success","userId":3059,"data":{"search":{"searchId":77,"resultCount":1,"searchQuery":"KMP"},"results":[{"type":"thread","id":9,"result":{"threadId":9,"title":"KMP 主题"}}],"page":{"currentPage":1,"lastPage":1,"perPage":20,"shown":1,"total":1,"hasMore":false}}}"""
     }
 }

@@ -8,28 +8,42 @@ import com.gustate.uotan.uotan_multiplatform.utils.Utils.baseApiUrl
 import com.gustate.uotan.uotan_multiplatform.utils.net.KtorClient
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Parameters
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
 
-/** 搜索历史仓库；实际结果接口尚不存在，因此不解析网页或猜 API。 */
+/** 搜索仓库保留历史 API，并用 XF 原生 search_id 接续结果分页。 */
 class SearchRepository(
-    private val request: suspend (Int, String, Map<String, String>) -> String = ::requestSearchHistory,
+    private val request: suspend (Int, String, Map<String, String>) -> String = ::requestSearch,
 ) {
     suspend fun history(userId: Int): List<SearchHistoryItem> = decode(request(userId, "history", emptyMap()))
 
     suspend fun add(userId: Int, keyword: String) {
-        decodeEmpty(request(userId, "add", mapOf("keyword" to keyword)))
+        decodeEnvelope(request(userId, "add", mapOf("keyword" to keyword)))
     }
 
     suspend fun clear(userId: Int) {
-        decodeEmpty(request(userId, "clear", emptyMap()))
+        decodeEnvelope(request(userId, "clear", emptyMap()))
     }
 
-    private fun decodeEmpty(body: String) {
-        decodeEnvelope(body)
-    }
+    suspend fun search(userId: Int, keywords: String, page: Int = 1, perPage: Int = 20): NativeSearchPageData = decode(
+        request(
+            userId,
+            "results",
+            mapOf(
+                "keywords" to keywords,
+                "order" to "relevance",
+                "page" to page.toString(),
+                "per_page" to perPage.toString(),
+            ),
+        ),
+    )
+
+    suspend fun results(userId: Int, searchId: Long, page: Int, perPage: Int = 20): NativeSearchPageData = decode(
+        request(userId, "page/$searchId", mapOf("page" to page.toString(), "per_page" to perPage.toString())),
+    )
 
     private inline fun <reified T> decode(body: String): T = json.decodeFromJsonElement(decodeEnvelope(body))
 
@@ -45,16 +59,23 @@ class SearchRepository(
 
 class SearchApiException(val errorCode: String, override val message: String) : Exception(message)
 
-/** 历史三个 action 与 SearchController 的 GET/POST 路由逐一对应。 */
-private suspend fun requestSearchHistory(userId: Int, operation: String, parameters: Map<String, String>): String {
+/** 旧逻辑只保存 history 后打开网页；results/page 改接原生索引结果且请求字段保持 snake_case。 */
+private suspend fun requestSearch(userId: Int, operation: String, parameters: Map<String, String>): String {
     val client = KtorClient.getUserClient(userId)
-    val response = when (operation) {
-        "history" -> client.get("$baseApiUrl/app-search/history")
-        "add" -> client.submitForm(
+    val response = when {
+        operation == "history" -> client.get("$baseApiUrl/app-search/history")
+        operation == "add" -> client.submitForm(
             url = "$baseApiUrl/app-search/history",
             formParameters = Parameters.build { append("keyword", parameters.getValue("keyword")) },
         )
-        "clear" -> client.submitForm(url = "$baseApiUrl/app-search/clear-history", formParameters = Parameters.Empty)
+        operation == "clear" -> client.submitForm(url = "$baseApiUrl/app-search/clear-history", formParameters = Parameters.Empty)
+        operation == "results" -> client.submitForm(
+            url = "$baseApiUrl/app-search/results",
+            formParameters = Parameters.build { parameters.forEach { (name, value) -> append(name, value) } },
+        )
+        operation.startsWith("page/") -> client.get("$baseApiUrl/app-search-results/${operation.substringAfter('/')}") {
+            parameters.forEach { (name, value) -> parameter(name, value) }
+        }
         else -> error("Unsupported search operation")
     }
     return response.bodyAsText()
