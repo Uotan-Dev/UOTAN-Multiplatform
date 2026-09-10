@@ -120,6 +120,7 @@ fun MinePage(
         onSettings = { navController.navigate(route = NavDestination.Settings.route) },
         onBookmarks = { openUrl(url = "${Utils.baseUrl}/account/bookmarks/") },
         onResources = { openUrl(url = "${Utils.baseUrl}/resources/") },
+        onAdmin = { navController.navigate(route = NavDestination.Admin.route) },
         onThread = { thread -> openUrl(url = thread.url) },
     )
 }
@@ -134,6 +135,7 @@ private fun MineContent(
     onSettings: () -> Unit,
     onBookmarks: () -> Unit,
     onResources: () -> Unit,
+    onAdmin: () -> Unit,
     onThread: (MineThread) -> Unit,
 ) {
     when (state.loginState) {
@@ -153,6 +155,7 @@ private fun MineContent(
             onSettings = onSettings,
             onBookmarks = onBookmarks,
             onResources = onResources,
+            onAdmin = onAdmin,
             onThread = onThread,
         )
     }
@@ -197,6 +200,7 @@ private fun MineAuthenticatedContent(
     onSettings: () -> Unit,
     onBookmarks: () -> Unit,
     onResources: () -> Unit,
+    onAdmin: () -> Unit,
     onThread: (MineThread) -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -232,6 +236,7 @@ private fun MineAuthenticatedContent(
                 profile = state.profile,
                 onBookmarks = onBookmarks,
                 onResources = onResources,
+                onAdmin = onAdmin,
             )
         }
         if (state.profile == null && state.profileError != null) {
@@ -507,6 +512,7 @@ private fun MineShortcutRow(
     profile: Mine?,
     onBookmarks: () -> Unit,
     onResources: () -> Unit,
+    onAdmin: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -527,6 +533,15 @@ private fun MineShortcutRow(
             label = stringResource(resource = Res.string.resource),
             onClick = onResources,
         )
+        // 后端仅允许版主/管理员访问；普通用户不显示入口，页面自身仍会再次校验权限。
+        if (profile?.isModerator == true || profile?.isAdmin == true) {
+            MineShortcutCard(
+                modifier = Modifier.weight(weight = 1f),
+                icon = Res.drawable.mine_icon_authentication,
+                label = "管理",
+                onClick = onAdmin,
+            )
+        }
         Card(
             modifier = Modifier.weight(weight = 1.35f),
             shape = ContinuousRoundedRectangle(size = 14.dp),

@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.gustate.uotan.uotan_multiplatform.AppModeViewModel
+import com.gustate.uotan.uotan_multiplatform.admin.AdminScreen
 import com.gustate.uotan.uotan_multiplatform.main.MainScreen
 import com.gustate.uotan.uotan_multiplatform.post.PostScreen
 import com.gustate.uotan.uotan_multiplatform.post.PostViewModel
@@ -135,6 +136,10 @@ fun NavigateHost(
                 hazeState = hazeState,
                 viewModel = viewModel,
             )
+        }
+        // 管理面板是新增独立纵向功能；追加路由而不改变既有页面返回栈语义。
+        composable(route = NavDestination.Admin.route) {
+            AdminScreen(navController = navController, hazeState = hazeState)
         }
     }
 }
