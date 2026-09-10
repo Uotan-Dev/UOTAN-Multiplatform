@@ -33,6 +33,9 @@ sealed class NavDestination(
     object Search: NavDestination(route = "search")
 
     @Serializable
+    data class SectionDetail(val nodeId: Long, val title: String): NavDestination(route = "section/{$nodeId}/{$title}")
+
+    @Serializable
     object Admin: NavDestination(route = "admin")
 
     @Serializable

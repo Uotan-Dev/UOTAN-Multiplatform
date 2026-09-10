@@ -113,6 +113,7 @@ fun MainScreen(
                 SECTION -> SectionPage(
                     modifier = Modifier.padding(paddingValues = contentPadding),
                     viewModel = sectionViewModel,
+                    navController = navController,
                 )
 
                 MESSAGE -> MessagePage(

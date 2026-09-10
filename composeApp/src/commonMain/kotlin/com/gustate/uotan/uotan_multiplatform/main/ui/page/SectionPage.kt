@@ -34,10 +34,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.navigation.NavController
 import androidx.paging.compose.itemKey
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionNode
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionViewModel
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
+import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
 import uotan_multiplatform.composeapp.generated.resources.loading
@@ -54,6 +56,7 @@ import uotan_multiplatform.composeapp.generated.resources.section
 fun SectionPage(
     modifier: Modifier,
     viewModel: SectionViewModel,
+    navController: NavController,
 ) {
     val state by viewModel.uiState.collectAsState()
     val children = viewModel.children.collectAsLazyPagingItems()
@@ -133,7 +136,14 @@ fun SectionPage(
                         key = children.itemKey { node -> node.nodeId },
                     ) { index ->
                         children[index]?.let { node ->
-                            SectionNodeCard(node = node)
+                            SectionNodeCard(
+                                node = node,
+                                onClick = {
+                                    if (node.type.equals("Forum", ignoreCase = true)) {
+                                        navController.navigate(NavDestination.SectionDetail(node.nodeId, node.title))
+                                    }
+                                },
+                            )
                         }
                     }
                     item(key = "append-state") {
@@ -152,11 +162,12 @@ fun SectionPage(
     }
 }
 
-/** 版块卡片直接组合 Material 组件；接口未返回页面 URL，因此不伪造点击目标。 */
+/** 版块卡片以真实 nodeId 进入原生主题分页，不依赖后端未返回的页面 URL。 */
 @Composable
-private fun SectionNodeCard(node: SectionNode) {
+private fun SectionNodeCard(node: SectionNode, onClick: () -> Unit) {
     Card(
         modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
+        onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = uotanColors.card),
     ) {
         ListItem(
