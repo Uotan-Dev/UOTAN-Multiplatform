@@ -7,6 +7,7 @@ import com.gustate.uotan.uotan_multiplatform.user.model.MineEffect
 import com.gustate.uotan.uotan_multiplatform.user.model.MineIntent
 import com.gustate.uotan.uotan_multiplatform.user.model.MineLoginState
 import com.gustate.uotan.uotan_multiplatform.user.model.MineUiState
+import com.gustate.uotan.uotan_multiplatform.user.net.MineApiException
 import com.gustate.uotan.uotan_multiplatform.user.net.MineRepository
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.net.BearerTokensStorage
@@ -96,7 +97,11 @@ class MineViewModel(
                         _uiState.update { it.copy(profile = mine) }
                     },
                     onFailure = { error ->
-                        _uiState.update { it.copy(profileError = error.displayMessage()) }
+                        if (error.isUnavailableAccount()) {
+                            clearUnavailableAccount(userId = userId)
+                        } else {
+                            _uiState.update { it.copy(profileError = error.displayMessage()) }
+                        }
                     },
                 )
                 threads.await().fold(
@@ -197,11 +202,28 @@ class MineViewModel(
         }
     }
 
+    /** 清除服务端已判定失效的账户，避免缓存资料继续伪装成登录态。 */
+    private suspend fun clearUnavailableAccount(userId: UserId) {
+        BearerTokensStorage.removeUserTokens(userId = userId)
+        storage.clearMineData(userId = userId)
+        Utils.userId = -1
+        nextThreadPage = 1
+        _uiState.value = MineUiState(loginState = MineLoginState.Guest)
+    }
+
     /** 返回已认证用户 ID；其他状态统一视为不可请求。 */
     private fun authenticatedUserId(): UserId? {
         return (uiState.value.loginState as? MineLoginState.Authenticated)?.userId
     }
 }
+
+/** 仅将服务端明确的身份错误视为账户失效，普通网络错误继续保留缓存。 */
+private fun Throwable.isUnavailableAccount(): Boolean =
+    this is MineApiException && errorCode in setOf(
+        "token_required",
+        "token_invalid",
+        "account_unavailable",
+    )
 
 /** 将异常收敛为可展示文案，避免泄漏原始响应正文。 */
 private fun Throwable.displayMessage(): String {

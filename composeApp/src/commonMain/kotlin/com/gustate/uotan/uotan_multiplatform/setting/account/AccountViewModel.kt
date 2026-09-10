@@ -7,6 +7,7 @@ import com.gustate.uotan.uotan_multiplatform.user.model.AccountBirthday
 import com.gustate.uotan.uotan_multiplatform.user.model.AccountSettingsUpdate
 import com.gustate.uotan.uotan_multiplatform.user.model.Mine
 import com.gustate.uotan.uotan_multiplatform.user.model.ProfileUpdate
+import com.gustate.uotan.uotan_multiplatform.user.net.MineApiException
 import com.gustate.uotan.uotan_multiplatform.user.net.MineRepository
 import com.gustate.uotan.uotan_multiplatform.utils.net.BearerTokensStorage
 import com.gustate.uotan.uotan_multiplatform.utils.net.UserId
@@ -69,8 +70,15 @@ class AccountViewModel(
                     _uiState.update { it.copy(profile = profile, isLoading = false) }
                 },
                 onFailure = { error ->
-                    _uiState.update {
-                        it.copy(isLoading = false, error = error.displayMessage())
+                    if (error.isUnavailableAccount()) {
+                        BearerTokensStorage.removeUserTokens(userId = userId)
+                        storage.clearMineData(userId = userId)
+                        _uiState.value = AccountUiState(isLoading = false)
+                        _effect.emit(value = AccountEffect.LoginRequired)
+                    } else {
+                        _uiState.update {
+                            it.copy(isLoading = false, error = error.displayMessage())
+                        }
                     }
                 },
             )
@@ -112,6 +120,14 @@ class AccountViewModel(
         }
     }
 }
+
+/** 服务端明确拒绝身份时清理本地登录态，普通失败继续保留缓存。 */
+private fun Throwable.isUnavailableAccount(): Boolean =
+    this is MineApiException && errorCode in setOf(
+        "token_required",
+        "token_invalid",
+        "account_unavailable",
+    )
 
 /** 将异常收敛为可展示文案，避免向界面泄漏原始响应。 */
 private fun Throwable.displayMessage(): String =
