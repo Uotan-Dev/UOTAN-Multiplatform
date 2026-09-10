@@ -17,7 +17,7 @@ class SectionDetailRepository(
 ) {
     private val decoder = Json { ignoreUnknownKeys = true }
 
-    suspend fun threads(nodeId: Long, page: Int): SectionThreadPageData = decoder.decodeFromJsonElement(
+    internal suspend fun threads(nodeId: Long, page: Int): SectionThreadPageData = decoder.decodeFromJsonElement(
         request(mapOf("node_id" to nodeId.toString(), "page" to page.toString(), "per_page" to "20", "sort" to "latest")),
     )
 }

@@ -33,16 +33,16 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
-import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import dev.chrisbanes.haze.HazeState
 
-/** 原生版块详情展示真实主题分页；点击暂用后端 canonical URL。 */
+/** 原生版块详情展示真实主题分页；旧 canonical 网页点击改接主题详情路由。 */
 @Composable
 fun SectionDetailScreen(
     navController: NavController,
     hazeState: HazeState,
     nodeId: Long,
     title: String,
+    onOpenThread: (Long) -> Unit,
 ) {
     val viewModel = viewModel(key = "section-$nodeId") { SectionDetailViewModel(nodeId, title) }
     val state by viewModel.uiState.collectAsState()
@@ -59,7 +59,7 @@ fun SectionDetailScreen(
                 Card(
                     modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = uotanColors.card),
-                    onClick = { openUrl(thread.url) },
+                    onClick = { onOpenThread(thread.threadId) },
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(thread.title, color = uotanColors.onCardPrimary, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -71,6 +71,11 @@ fun SectionDetailScreen(
             if (state.hasMore) item("more") {
                 Button(onClick = { viewModel.onIntent(SectionDetailIntent.LoadMore) }, enabled = !state.isLoadingMore) {
                     if (state.isLoadingMore) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Text(" 加载中") } else Text("加载更多")
+                }
+            }
+            item("watch") {
+                TextButton(onClick = { viewModel.onIntent(SectionDetailIntent.ToggleWatch) }, enabled = !state.isWatching) {
+                    Text(if (state.isWatching) "处理中…" else if (state.watched) "取消关注版块" else "关注版块")
                 }
             }
         }
