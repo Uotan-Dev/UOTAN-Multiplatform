@@ -99,6 +99,7 @@ import uotan_multiplatform.composeapp.generated.resources.clock_in_summary
 @Composable
 fun MinePage(
     navController: NavController,
+    modifier: Modifier = Modifier,
     viewModel: MineViewModel = viewModel { MineViewModel() },
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -112,6 +113,7 @@ fun MinePage(
         }
     }
     MineContent(
+        modifier = modifier,
         state = state,
         onIntent = viewModel::onIntent,
         onLogin = { navController.navigate(route = NavDestination.Login.route) },
@@ -125,6 +127,7 @@ fun MinePage(
 /** 根据登录状态选择加载、游客或已登录内容，所有状态共享窗口安全边距。 */
 @Composable
 private fun MineContent(
+    modifier: Modifier,
     state: MineUiState,
     onIntent: (MineIntent) -> Unit,
     onLogin: () -> Unit,
@@ -135,13 +138,16 @@ private fun MineContent(
 ) {
     when (state.loginState) {
         MineLoginState.Checking -> MineCenteredState(
+            modifier = modifier,
             content = { CircularProgressIndicator() },
         )
         MineLoginState.Guest -> MineGuestContent(
+            modifier = modifier,
             onLogin = onLogin,
             onSettings = onSettings,
         )
         is MineLoginState.Authenticated -> MineAuthenticatedContent(
+            modifier = modifier,
             state = state,
             onIntent = onIntent,
             onSettings = onSettings,
@@ -155,10 +161,11 @@ private fun MineContent(
 /** 展示游客空状态；登录与设置入口不会依赖鉴权网络。 */
 @Composable
 private fun MineGuestContent(
+    modifier: Modifier,
     onLogin: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    MineCenteredState {
+    MineCenteredState(modifier = modifier) {
         Text(
             text = stringResource(resource = Res.string.me),
             color = uotanColors.onBackgroundPrimary,
@@ -184,6 +191,7 @@ private fun MineGuestContent(
 /** 组合资料头、快捷入口、错误状态和帖子列表，并在接近末尾时请求下一页。 */
 @Composable
 private fun MineAuthenticatedContent(
+    modifier: Modifier,
     state: MineUiState,
     onIntent: (MineIntent) -> Unit,
     onSettings: () -> Unit,
@@ -203,7 +211,7 @@ private fun MineAuthenticatedContent(
     }
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -691,9 +699,12 @@ private fun MineErrorState(
 
 /** 为加载与游客状态提供统一居中、安全边距和间距。 */
 @Composable
-private fun MineCenteredState(content: @Composable ColumnScope.() -> Unit) {
+private fun MineCenteredState(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()

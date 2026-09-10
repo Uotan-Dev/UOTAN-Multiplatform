@@ -2,6 +2,7 @@ package com.gustate.uotan.uotan_multiplatform.main
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -86,7 +87,7 @@ fun MainScreen(
         backdrop = backdrop,
         hazeState = hazeState,
         tabsCount = entries.size
-    ) {
+    ) { contentPadding ->
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
@@ -98,17 +99,28 @@ fun MainScreen(
             when (entries[page]) {
                 HOME -> HomePage(
                     viewModel = homeViewModel,
-                    onPost = { navController.navigate(route = NavDestination.Post.route) },
+                    contentPadding = contentPadding,
+                    hazeState = hazeState,
+                    onPost = {
+                        navController.navigate(route = NavDestination.Post.route)
+                    },
                 )
 
                 SECTION -> SectionPage(
-                    modifier = Modifier,
-                    viewModel = sectionViewModel
+                    modifier = Modifier.padding(paddingValues = contentPadding),
+                    viewModel = sectionViewModel,
                 )
 
-                MESSAGE -> MessagePage()
-                RES -> ResourcePage()
-                ME -> MinePage(navController = navController)
+                MESSAGE -> MessagePage(
+                    modifier = Modifier.padding(paddingValues = contentPadding),
+                )
+                RES -> ResourcePage(
+                    modifier = Modifier.padding(paddingValues = contentPadding),
+                )
+                ME -> MinePage(
+                    navController = navController,
+                    modifier = Modifier.padding(paddingValues = contentPadding),
+                )
             }
         }
     }

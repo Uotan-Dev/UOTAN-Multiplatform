@@ -24,13 +24,15 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
@@ -55,6 +57,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemColors
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.PermanentDrawerSheet
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.ShortNavigationBarItem
@@ -66,11 +69,9 @@ import androidx.compose.material3.WideNavigationRailColors
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.WideNavigationRailItemDefaults
-import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.contentColorFor
-import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -82,6 +83,7 @@ import androidx.compose.runtime.collection.mutableVectorOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
@@ -94,6 +96,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFirst
 import androidx.window.core.layout.WindowSizeClass
@@ -197,10 +201,13 @@ fun MainNavigationScaffold(
     navigationItems: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     navigationSuiteType: NavigationSuiteType =
-        NavigationSuiteScaffoldDefaults.navigationSuiteType(WindowAdaptiveInfoDefault),
+        NavigationSuiteScaffoldDefaults.navigationSuiteType(
+            adaptiveInfo = WindowAdaptiveInfoDefault
+        ),
     navigationSuiteColors: NavigationSuiteColors = NavigationSuiteDefaults.colors(),
     containerColor: Color = NavigationSuiteScaffoldDefaults.containerColor,
     contentColor: Color = NavigationSuiteScaffoldDefaults.contentColor,
+    contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     state: NavigationSuiteScaffoldState = rememberNavigationSuiteScaffoldState(),
     navigationItemVerticalArrangement: Arrangement.Vertical =
         NavigationSuiteDefaults.verticalArrangement,
@@ -212,7 +219,7 @@ fun MainNavigationScaffold(
     backdrop: Backdrop,
     hazeState: HazeState,
     tabsCount: Int,
-    content: @Composable () -> Unit,
+    content: @Composable (PaddingValues) -> Unit,
 ) {
     Surface(modifier = modifier, color = containerColor, contentColor = contentColor) {
         NavigationSuiteScaffoldLayout(
@@ -234,7 +241,8 @@ fun MainNavigationScaffold(
             state = state,
             primaryActionContent = primaryActionContent,
             primaryActionContentHorizontalAlignment = primaryActionContentHorizontalAlignment,
-            content = {
+            contentWindowInsets = contentWindowInsets,
+            content = { paddingValues ->
                 Box(
                     modifier = Modifier
                         .navigationSuiteScaffoldConsumeWindowInsets(
@@ -242,7 +250,7 @@ fun MainNavigationScaffold(
                             state = state
                         )
                 ) {
-                    content()
+                    content(paddingValues)
                 }
             }
         )
@@ -271,7 +279,7 @@ fun MainNavigationScaffold(
  * @param content 屏幕的主体内容
  */
 @Composable
-fun NavigationSuiteScaffold(
+private fun NavigationSuiteScaffold(
     navigationSuiteItems: NavigationSuiteScope.() -> Unit,
     modifier: Modifier = Modifier,
     layoutType: NavigationSuiteType =
@@ -285,7 +293,7 @@ fun NavigationSuiteScaffold(
     backdrop: Backdrop,
     hazeState: HazeState,
     tabsCount: Int,
-    content: @Composable () -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit = {},
 ) {
     val itemProvider by rememberStateOfItems(content = navigationSuiteItems)
     MainNavigationScaffold(
@@ -339,14 +347,15 @@ fun NavigationSuiteScaffold(
  * @param content 你的屏幕内容
  */
 @Composable
-fun NavigationSuiteScaffoldLayout(
+private fun NavigationSuiteScaffoldLayout(
     navigationSuite: @Composable () -> Unit,
     navigationSuiteType: NavigationSuiteType,
     state: NavigationSuiteScaffoldState = rememberNavigationSuiteScaffoldState(),
     primaryActionContent: @Composable (() -> Unit) = {},
     primaryActionContentHorizontalAlignment: Alignment.Horizontal =
         NavigationSuiteScaffoldDefaults.primaryActionContentAlignment,
-    content: @Composable () -> Unit,
+    contentWindowInsets: WindowInsets,
+    content: @Composable (PaddingValues) -> Unit,
 ) {
     val isNavigationBar = navigationSuiteType.isNavigationBar
     val hasNavigation = navigationSuiteType != NavigationSuiteType.None
@@ -369,6 +378,21 @@ fun NavigationSuiteScaffoldLayout(
         navigationAlpha.animateTo(targetValue = 1f, animationSpec = AnimationSpec)
     }
 
+    // 为内容内边距创建后备存储值
+    // 这些值将在测量阶段且在子组合主体内容之前完成更新
+    // 通过更新单一的 PaddingValues 实例 可避免在数值变动时触发不必要的重组
+    val contentPadding = remember {
+        object : PaddingValues {
+            var paddingHolder by mutableStateOf(value = PaddingValues(all = 0.dp))
+            override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp =
+                paddingHolder.calculateLeftPadding(layoutDirection)
+            override fun calculateTopPadding(): Dp = paddingHolder.calculateTopPadding()
+            override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp =
+                paddingHolder.calculateRightPadding(layoutDirection)
+            override fun calculateBottomPadding(): Dp = paddingHolder.calculateBottomPadding()
+        }
+    }
+
     Layout(
         modifier = Modifier.clipToBounds(),
         content = {
@@ -387,19 +411,8 @@ fun NavigationSuiteScaffoldLayout(
                 // 垂直导航的主要操作已放在 header，不重复组合或触发副作用。
                 if (hasNavigation && isNavigationBar) primaryActionContent()
             }
-            Box(
-                modifier = Modifier
-                    .layoutId(layoutId = ContentLayoutIdTag)
-                    .windowInsetsPadding(
-                        insets = WindowInsets.safeDrawing.only(
-                            sides = if (isNavigationBar &&
-                                (state.currentValue.isVisible || state.isAnimating))
-                                WindowInsetsSides.Horizontal
-                            else WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-                        )
-                    )
-            ) {
-                content()
+            Box(modifier = Modifier.layoutId(layoutId = ContentLayoutIdTag)) {
+                content(contentPadding)
             }
         }
     ) { measurables, constraints ->
@@ -418,18 +431,33 @@ fun NavigationSuiteScaffoldLayout(
         val progress = state.visibilityProgress.coerceIn(minimumValue = 0f, maximumValue = 1f)
         val start = (navigationOffset * progress).toInt().coerceIn(0, layoutWidth)
         val bottom = (bottomOffset * progress).toInt().coerceIn(0, layoutHeight)
+        // 在主体内容进行 Composable, 更新内容内边距的后备状态
+        val insets = contentWindowInsets.asPaddingValues(density = this)
+        contentPadding.paddingHolder =
+            PaddingValues(
+                top = insets.calculateTopPadding(),
+                bottom = maxOf(
+                    a = bottom.toDp(),
+                    b = insets.calculateBottomPadding()
+                ),
+                start = maxOf(
+                    a = start.toDp(),
+                    b = insets.calculateStartPadding(layoutDirection = layoutDirection)
+                ),
+                end = insets.calculateEndPadding(layoutDirection = layoutDirection),
+            )
         val contentPlaceable = measurables
             .fastFirst { it.layoutId == ContentLayoutIdTag }
             .measure(
                 constraints = constraints.copy(
-                    minWidth = layoutWidth - start,
-                    maxWidth = layoutWidth - start,
-                    minHeight = layoutHeight - bottom,
-                    maxHeight = layoutHeight - bottom
+                    minWidth = layoutWidth,
+                    maxWidth = layoutWidth,
+                    minHeight = layoutHeight,
+                    maxHeight = layoutHeight
                 )
             )
         layout(width = layoutWidth, height = layoutHeight) {
-            contentPlaceable.placeRelative(x = start, y = 0)
+            contentPlaceable.placeRelative(x = 0, y = 0)
             if (hasNavigation && progress > 0f) {
                 navigationPlaceable.placeRelative(
                     x = if (isNavigationBar) 0 else
@@ -480,7 +508,7 @@ fun NavigationSuiteScaffoldLayout(
  *   [NavigationSuiteItem]s
  */
 @Composable
-fun NavigationSuite(
+private fun NavigationSuite(
     navigationSuiteType: NavigationSuiteType,
     modifier: Modifier = Modifier,
     colors: NavigationSuiteColors = NavigationSuiteDefaults.colors(),
@@ -1318,7 +1346,7 @@ internal class NavigationSuiteScaffoldStateImpl(var initialValue: NavigationSuit
     NavigationSuiteScaffoldState {
     private val internalValue: Float = if (initialValue.isVisible) Visible else Hidden
     private val internalState = Animatable(internalValue, Float.VectorConverter)
-    private var settledValue by androidx.compose.runtime.mutableStateOf(value = initialValue)
+    private var settledValue by mutableStateOf(value = initialValue)
 
     override val visibilityProgress: Float
         get() = internalState.value
@@ -1495,127 +1523,3 @@ private val PrimaryActionContentPadding = 16.dp
 private val NoWindowInsets = WindowInsets(0, 0, 0, 0)
 private val AnimationSpec: SpringSpec<Float> =
     spring(dampingRatio = SpringDefaultSpatialDamping, stiffness = SpringDefaultSpatialStiffness)
-
-
-/*@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun MainScaffold(
-    topAppBar: @Composable () -> Unit = {},
-    contentWindowInsets: WindowInsets = WindowInsets
-        .systemBars.union(insets = WindowInsets.displayCutout),
-    content: @Composable (PaddingValues) -> Unit
-) {
-
-    val windowSizeClass = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true).windowSizeClass
-
-    val safeInsets = remember(key1 = contentWindowInsets) {
-        MutableWindowInsets(initialInsets = contentWindowInsets)
-    }
-
-    val contentPadding = remember {
-        object : PaddingValues {
-            var paddingHolder by mutableStateOf(value = PaddingValues(all = 0.dp))
-            override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp =
-                paddingHolder.calculateLeftPadding(layoutDirection = layoutDirection)
-            override fun calculateTopPadding(): Dp = paddingHolder.calculateTopPadding()
-            override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp =
-                paddingHolder.calculateRightPadding(layoutDirection = layoutDirection)
-            override fun calculateBottomPadding(): Dp = paddingHolder.calculateBottomPadding()
-        }
-    }
-
-
-    val topAppBarContainer = remember(key1 = topAppBar) {
-        @Composable
-        {
-            Box {
-                topAppBar()
-            }
-        }
-    }
-
-    val contentContainer = remember(
-        key1 = content,
-        key2 = contentPadding
-    ) {
-        @Composable
-        {
-            Box {
-                content(contentPadding)
-            }
-        }
-    }
-
-    SubcomposeLayout { constraints ->
-
-        windowSizeClass.
-
-        val layoutWidth = constraints.maxWidth
-        val layoutHeight = constraints.maxHeight
-
-        val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
-
-        val topInset = safeInsets.getTop(
-            density = this@SubcomposeLayout
-        )
-        val leftInset = safeInsets.getLeft(
-            density = this@SubcomposeLayout,
-            layoutDirection = layoutDirection
-        )
-        val rightInset = safeInsets.getRight(
-            density = this@SubcomposeLayout,
-            layoutDirection = layoutDirection
-        )
-        val bottomInset = safeInsets.getBottom(
-            density = this@SubcomposeLayout
-        )
-        // 测量 TopAppBar
-        val topAppBarPlaceable = subcompose(
-            slotId = MainScaffoldContent.TopAppBar,
-            content = topAppBarContainer
-        ).first().measure(constraints = looseConstraints)
-        val contentPlaceable =
-            subcompose(
-                slotId = MainScaffoldContent.MainContent,
-                content = contentContainer
-            )
-                .first()
-                .measure(looseConstraints)
-
-        // Update the backing state for the content padding before subcomposing the body
-        val insets = contentWindowInsets.asPaddingValues(density = this)
-        contentPadding.paddingHolder =
-            PaddingValues(
-                top =
-                    if (topAppBarPlaceable.width == 0 && topAppBarPlaceable.height == 0)
-                        insets.calculateTopPadding()
-                    else topAppBarPlaceable.height.toDp(),
-                bottom =
-                    if (isBottomBarEmpty) {
-                        insets.calculateBottomPadding()
-                    } else {
-                        bottomBarPlaceable.height.toDp()
-                    },
-                start = insets.calculateStartPadding(layoutDirection),
-                end = insets.calculateEndPadding(layoutDirection),
-            )
-
-        layout(
-            width = layoutWidth,
-            height = layoutHeight
-        ) {
-            // Placing to control drawing order to match default elevation of each placeable
-            contentPlaceable.place(x = 0, y = 0)
-            // 放置 TopAppBar
-            topAppBarPlaceable.place(x = 0, y = 0)
-        }
-
-        constraints
-
-    }
-}
-
-private enum class MainScaffoldContent {
-    TopAppBar,
-    MainContent,
-}*/

@@ -73,14 +73,14 @@ import uotan_multiplatform.composeapp.generated.resources.retry
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ResourcePage() {
+fun ResourcePage(modifier: Modifier = Modifier) {
     val viewModel = viewModel { ResourceViewModel() }
     val recommended = viewModel.recommended.collectAsLazyPagingItems()
     val resources = viewModel.resources.collectAsLazyPagingItems()
     val category by viewModel.category.collectAsState()
     var showCategories by rememberSaveable { mutableStateOf(value = false) }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().statusBarsPadding()) {
         val wide = maxWidth >= 600.dp
         if (wide) {
             WideResourceContent(
