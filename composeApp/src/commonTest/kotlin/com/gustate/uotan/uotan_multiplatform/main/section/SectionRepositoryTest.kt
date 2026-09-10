@@ -32,7 +32,7 @@ class SectionRepositoryTest {
             actual = parameters
             childFixture
         }
-        val source = repository.children(parentId = 10).pagingSourceFactory()
+        val source = repository.childrenPagingSource(parentId = 10)
         val page = assertIs<PagingSource.LoadResult.Page<Int, SectionNode>>(
             source.load(
                 PagingSource.LoadParams.Refresh(

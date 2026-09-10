@@ -33,7 +33,6 @@ import com.gustate.uotan.uotan_multiplatform.main.home.ui.HomeTaskBar
 import com.gustate.uotan.uotan_multiplatform.main.home.ui.top.NormalTopBar
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.card.Thread
-import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.HazeState
@@ -53,6 +52,7 @@ fun HomePage(
     hazeState: HazeState,
     onPost: () -> Unit,
     onSearch: () -> Unit,
+    onOpenThread: (Long) -> Unit,
 ) {
     val backdrop = rememberLayerBackdrop()
     val latest = viewModel.latest.collectAsLazyPagingItems()
@@ -79,6 +79,7 @@ fun HomePage(
                     start = startPadding,
                 ),
                 modifier = Modifier.fillMaxSize(),
+                onOpenThread = onOpenThread,
             )
         }
         NormalTopBar(
@@ -113,6 +114,7 @@ private fun HomeThreadList(
     items: LazyPagingItems<HomeThread>,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    onOpenThread: (Long) -> Unit,
 ) {
     LazyColumn(
         modifier = modifier,
@@ -147,7 +149,8 @@ private fun HomeThreadList(
                     timestamp = item.timestamp,
                     viewCount = item.viewCount.toString(),
                     replyCount = item.replyCount.toString(),
-                    onThreadClick = { openUrl(url = item.url) },
+                    // 旧首页主题卡片打开 canonical 网页；改用稳定 threadId 进入原生详情。
+                    onThreadClick = { onOpenThread(item.threadId) },
                 )
             }
         }

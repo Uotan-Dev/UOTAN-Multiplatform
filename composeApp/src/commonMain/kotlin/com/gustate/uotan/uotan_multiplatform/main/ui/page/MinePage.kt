@@ -125,10 +125,13 @@ fun MinePage(
         },
         onBookmarks = { openUrl(url = "${Utils.baseUrl}/account/bookmarks/") },
         onResources = { openUrl(url = "${Utils.baseUrl}/resources/") },
-        onAlerts = { openUrl(url = "${Utils.baseUrl}/account/alerts/") },
-        onConversations = { openUrl(url = "${Utils.baseUrl}/conversations/") },
+        // 旧“我的”页服务入口直接打开网页；现在进入 app-messages 原生列表页面。
+        onAlerts = { navController.navigate(route = NavDestination.Messages.route) },
+        onConversations = { navController.navigate(route = NavDestination.Messages.route) },
         onAdmin = { navController.navigate(route = NavDestination.Admin.route) },
-        onThread = { thread -> openUrl(url = thread.url) },
+        onThread = { thread ->
+            navController.navigate(route = NavDestination.ThreadDetail(threadId = thread.threadId))
+        },
     )
 }
 

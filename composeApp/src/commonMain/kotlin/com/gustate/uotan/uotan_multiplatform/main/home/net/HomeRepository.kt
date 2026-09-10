@@ -25,73 +25,74 @@ class HomeRepository(
     /** 最新主题按发布时间分页，页面下拉刷新与尾部加载均由 Paging 3 接管。 */
     fun latest(): Pager<Int, HomeThread> = Pager(
         config = pagingConfig(),
-        pagingSourceFactory = {
-            ContentPagingSource { page, perPage ->
-                val data = json.decodeFromJsonElement(
-                    deserializer = LatestThreadPageData.serializer(),
-                    element = request(
-                        "app-threads/threads",
-                        mapOf(
-                            "page" to page.toString(),
-                            "per_page" to perPage.toString(),
-                            "sort" to "latest",
-                        ),
-                    ),
-                )
-                ContentPage(
-                    items = data.threads.map { item ->
-                        HomeThread(
-                            threadId = item.threadId,
-                            title = item.title,
-                            author = item.username,
-                            timestamp = item.postDate,
-                            viewCount = item.viewCount,
-                            replyCount = item.replyCount,
-                            url = item.url,
-                        )
-                    },
-                    page = data.page,
-                )
-            }
-        },
+        pagingSourceFactory = ::latestPagingSource,
     )
+
+    /** 暴露稳定的内部测试入口，避免依赖 Paging 的 Pager 私有 factory。 */
+    internal fun latestPagingSource() = ContentPagingSource { page, perPage ->
+        val data = json.decodeFromJsonElement(
+            deserializer = LatestThreadPageData.serializer(),
+            element = request(
+                "app-threads/threads",
+                mapOf(
+                    "page" to page.toString(),
+                    "per_page" to perPage.toString(),
+                    "sort" to "latest",
+                ),
+            ),
+        )
+        ContentPage(
+            items = data.threads.map { item ->
+                HomeThread(
+                    threadId = item.threadId,
+                    title = item.title,
+                    author = item.username,
+                    timestamp = item.postDate,
+                    viewCount = item.viewCount,
+                    replyCount = item.replyCount,
+                    url = item.url,
+                )
+            },
+            page = data.page,
+        )
+    }
 
     /** 推荐主题保留服务端摘要、封面及头像，不在客户端复算推荐顺序。 */
     fun recommended(): Pager<Int, HomeThread> = Pager(
         config = pagingConfig(),
-        pagingSourceFactory = {
-            ContentPagingSource { page, perPage ->
-                val data = json.decodeFromJsonElement(
-                    deserializer = RecommendedThreadPageData.serializer(),
-                    element = request(
-                        "app-recommend/feed",
-                        mapOf(
-                            "page" to page.toString(),
-                            "per_page" to perPage.toString(),
-                            "sort" to "recommend",
-                        ),
-                    ),
-                )
-                ContentPage(
-                    items = data.feed.map { item ->
-                        HomeThread(
-                            threadId = item.threadId,
-                            title = item.title,
-                            description = item.excerpt.takeIf(String::isNotBlank),
-                            coverUrl = item.cover,
-                            author = item.author.username,
-                            avatarUrl = item.author.avatar,
-                            timestamp = item.date,
-                            viewCount = item.stats.views,
-                            replyCount = item.stats.replies,
-                            url = item.url,
-                        )
-                    },
-                    page = data.page,
-                )
-            }
-        },
+        pagingSourceFactory = ::recommendedPagingSource,
     )
+
+    internal fun recommendedPagingSource() = ContentPagingSource { page, perPage ->
+        val data = json.decodeFromJsonElement(
+            deserializer = RecommendedThreadPageData.serializer(),
+            element = request(
+                "app-recommend/feed",
+                mapOf(
+                    "page" to page.toString(),
+                    "per_page" to perPage.toString(),
+                    "sort" to "recommend",
+                ),
+            ),
+        )
+        ContentPage(
+            items = data.feed.map { item ->
+                HomeThread(
+                    threadId = item.threadId,
+                    title = item.title,
+                    description = item.excerpt.takeIf(String::isNotBlank),
+                    coverUrl = item.cover,
+                    author = item.author.username,
+                    avatarUrl = item.author.avatar,
+                    timestamp = item.date,
+                    viewCount = item.stats.views,
+                    replyCount = item.stats.replies,
+                    url = item.url,
+                )
+            },
+            page = data.page,
+        )
+    }
 
     /** 固定页大小，避免刷新请求放大后与页码式后端产生偏移。 */
     private fun pagingConfig() = PagingConfig(

@@ -14,6 +14,8 @@ import androidx.navigation.toRoute
 import com.gustate.uotan.uotan_multiplatform.AppModeViewModel
 import com.gustate.uotan.uotan_multiplatform.admin.AdminScreen
 import com.gustate.uotan.uotan_multiplatform.main.MainScreen
+import com.gustate.uotan.uotan_multiplatform.message.MessageScreen
+import com.gustate.uotan.uotan_multiplatform.message.MessageViewModel
 import com.gustate.uotan.uotan_multiplatform.post.PostScreen
 import com.gustate.uotan.uotan_multiplatform.post.PostViewModel
 import com.gustate.uotan.uotan_multiplatform.resource.detail.ResourceDetailScreen
@@ -35,6 +37,8 @@ import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyType
 import com.gustate.uotan.uotan_multiplatform.setting.theme.ThemeScreen
 import com.gustate.uotan.uotan_multiplatform.setting.updater.UpdaterScreen
 import com.gustate.uotan.uotan_multiplatform.setting.updater.createUpdaterViewModel
+import com.gustate.uotan.uotan_multiplatform.thread.detail.ThreadDetailScreen
+import com.gustate.uotan.uotan_multiplatform.thread.detail.ThreadDetailViewModel
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.startup.login.LoginPage
 import com.gustate.uotan.uotan_multiplatform.startup.login.LoginViewModel
@@ -180,9 +184,22 @@ fun NavigateHost(
                 viewModel = viewModel { ResourcePublishViewModel() },
             )
         }
-        // 搜索页替换原网页入口，但在后端结果接口缺失时仍由官方网页安全承接结果。
+        // 搜索结果现由 UotanExtra 原生 search_id 分页承接，不再打开网页搜索页。
         composable(route = NavDestination.Search.route) {
             SearchScreen(navController = navController, hazeState = hazeState)
+        }
+        composable(route = NavDestination.Messages.route) {
+            MessageScreen(modifier = pageModifier, viewModel = viewModel { MessageViewModel() })
+        }
+        composable<NavDestination.ThreadDetail> { backStackEntry ->
+            val args = backStackEntry.toRoute<NavDestination.ThreadDetail>()
+            ThreadDetailScreen(
+                navController = navController,
+                hazeState = hazeState,
+                viewModel = viewModel(key = "thread-${args.threadId}") {
+                    ThreadDetailViewModel(threadId = args.threadId)
+                },
+            )
         }
         composable<NavDestination.SectionDetail> { backStackEntry ->
             val args = backStackEntry.toRoute<NavDestination.SectionDetail>()
@@ -191,6 +208,9 @@ fun NavigateHost(
                 hazeState = hazeState,
                 nodeId = args.nodeId,
                 title = args.title,
+                onOpenThread = { threadId ->
+                    navController.navigate(NavDestination.ThreadDetail(threadId = threadId))
+                },
             )
         }
         // 管理面板是新增独立纵向功能；追加路由而不改变既有页面返回栈语义。

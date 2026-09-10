@@ -19,7 +19,7 @@ class HomeRepositoryTest {
             requests += path to parameters
             latestFixture
         }
-        val source = repository.latest().pagingSourceFactory()
+        val source = repository.latestPagingSource()
         val page = assertIs<PagingSource.LoadResult.Page<Int, HomeThread>>(
             source.load(refreshParams()),
         )
@@ -38,7 +38,7 @@ class HomeRepositoryTest {
             assertEquals(expected = "app-recommend/feed", actual = path)
             recommendedFixture
         }
-        val source = repository.recommended().pagingSourceFactory()
+        val source = repository.recommendedPagingSource()
         val page = assertIs<PagingSource.LoadResult.Page<Int, HomeThread>>(
             source.load(refreshParams()),
         )
@@ -63,7 +63,7 @@ class HomeRepositoryTest {
         )
 
         val recommendedFixture = Json.parseToJsonElement(
-            """{"page":{"currentPage":1,"lastPage":1,"perPage":20,"shown":1,"total":1,"hasMore":false},"seed":99,"feed":[{"threadId":8,"title":"推荐主题","excerpt":"摘要","date":20,"score":1.0,"is_featured":true,"is_article":true,"is_sticky":false,"icon":null,"cover":"https://www.uotan.cn/cover.webp","node_id":2,"author":{"user_id":3,"username":"作者","avatar":"https://www.uotan.cn/avatar.webp","user_group_id":2,"user_group_title":"会员"},"stats":{"views":22,"replies":23,"likes":24},"url":"https://www.uotan.cn/threads/8/"}]}""",
+            """{"page":{"currentPage":1,"lastPage":1,"perPage":20,"shown":1,"total":1,"hasMore":false},"seed":99,"feed":[{"thread_id":8,"title":"推荐主题","excerpt":"摘要","date":20,"score":1.0,"is_featured":true,"is_article":true,"is_sticky":false,"icon":null,"cover":"https://www.uotan.cn/cover.webp","node_id":2,"author":{"user_id":3,"username":"作者","avatar":"https://www.uotan.cn/avatar.webp","user_group_id":2,"user_group_title":"会员"},"stats":{"views":22,"replies":23,"likes":24},"url":"https://www.uotan.cn/threads/8/"}]}""",
         )
     }
 }

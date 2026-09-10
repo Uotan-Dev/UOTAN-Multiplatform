@@ -33,12 +33,13 @@ class SectionRepository(
             enablePlaceholders = false,
             maxSize = 100,
         ),
-        pagingSourceFactory = {
-            ContentPagingSource { page, perPage ->
-                nodes(parentId = parentId, page = page, perPage = perPage)
-            }
-        },
+        pagingSourceFactory = { childrenPagingSource(parentId) },
     )
+
+    /** 供测试直接驱动分页，不依赖 Pager 的内部实现。 */
+    internal fun childrenPagingSource(parentId: Long) = ContentPagingSource { page, perPage ->
+        nodes(parentId = parentId, page = page, perPage = perPage)
+    }
 
     /** 解码单层节点；parent_id 始终显式发送，避免后端默认值歧义。 */
     private suspend fun nodes(parentId: Long, page: Int, perPage: Int): ContentPage<SectionNode> {

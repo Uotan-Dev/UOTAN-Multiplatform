@@ -110,6 +110,9 @@ fun MainScreen(
                     onSearch = {
                         navController.navigate(route = NavDestination.Search.route)
                     },
+                    onOpenThread = { threadId ->
+                        navController.navigate(route = NavDestination.ThreadDetail(threadId = threadId))
+                    },
                 )
 
                 SECTION -> SectionPage(
@@ -118,7 +121,7 @@ fun MainScreen(
                     navController = navController,
                 )
 
-                // 原空白占位替换为真实未读状态；列表接口缺失前不伪造本地列表。
+                // 原网页消息卡片已替换为提醒和会话原生分页。
                 MESSAGE -> MessageScreen(
                     modifier = Modifier.padding(paddingValues = contentPadding),
                     viewModel = messageViewModel,

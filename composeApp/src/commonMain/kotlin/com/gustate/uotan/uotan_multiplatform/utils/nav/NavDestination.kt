@@ -41,6 +41,13 @@ sealed class NavDestination(
     object Search: NavDestination(route = "search")
 
     @Serializable
+    object Messages: NavDestination(route = "messages")
+
+    /** 社区主题详情由 UotanExtra 原生分页接口承接。 */
+    @Serializable
+    data class ThreadDetail(val threadId: Long): NavDestination(route = "thread/{$threadId}")
+
+    @Serializable
     data class SectionDetail(val nodeId: Long, val title: String): NavDestination(route = "section/{$nodeId}/{$title}")
 
     @Serializable
