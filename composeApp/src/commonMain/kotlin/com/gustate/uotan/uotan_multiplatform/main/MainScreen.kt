@@ -19,8 +19,9 @@ import com.gustate.uotan.uotan_multiplatform.main.MainNavigation.*
 import com.gustate.uotan.uotan_multiplatform.main.home.HomePage
 import com.gustate.uotan.uotan_multiplatform.main.home.HomeViewModel
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionViewModel
-import com.gustate.uotan.uotan_multiplatform.main.ui.page.MessagePage
 import com.gustate.uotan.uotan_multiplatform.main.ui.page.MinePage
+import com.gustate.uotan.uotan_multiplatform.message.MessageScreen
+import com.gustate.uotan.uotan_multiplatform.message.MessageViewModel
 import com.gustate.uotan.uotan_multiplatform.main.ui.page.ResourcePage
 import com.gustate.uotan.uotan_multiplatform.main.ui.page.SectionPage
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
@@ -41,6 +42,7 @@ fun MainScreen(
 ) {
     val homeViewModel = viewModel { HomeViewModel() }
     val sectionViewModel = viewModel { SectionViewModel() }
+    val messageViewModel = viewModel { MessageViewModel() }
     val pagerState =
         rememberPagerState(initialPage = 0) { entries.size }
     val navigationSuiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(
@@ -116,8 +118,10 @@ fun MainScreen(
                     navController = navController,
                 )
 
-                MESSAGE -> MessagePage(
+                // 原空白占位替换为真实未读状态；列表接口缺失前不伪造本地列表。
+                MESSAGE -> MessageScreen(
                     modifier = Modifier.padding(paddingValues = contentPadding),
+                    viewModel = messageViewModel,
                 )
                 RES -> ResourcePage(
                     modifier = Modifier.padding(paddingValues = contentPadding),
