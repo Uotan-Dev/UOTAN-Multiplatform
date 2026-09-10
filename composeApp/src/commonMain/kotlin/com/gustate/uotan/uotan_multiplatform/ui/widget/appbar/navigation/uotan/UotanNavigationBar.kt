@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
 import dev.chrisbanes.haze.HazeInput
@@ -30,16 +32,43 @@ fun UotanNavigationBar(
                 style = uotanBlurStyles.bottomBarBlurStyle()
             )
     ) {
-        Row(
+        Layout(
             modifier = Modifier
-                .padding(bottom = paddingValues.calculateBottomPadding())
+                .padding(
+                    start = 12.dp,
+                    end = 12.dp,
+                    bottom = paddingValues.calculateBottomPadding()
+                )
                 .fillMaxWidth()
-                .height(height = 65.dp)
-                .padding(horizontal = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            content()
+                .height(height = 65.dp),
+            content = content
+        ) { measurables, constraints ->
+            // 取屏幕宽高
+            val layoutWidth = constraints.maxWidth
+            val layoutHeight = constraints.maxHeight
+            // 自由约束
+            val count = measurables.size
+            if (count == 0) {
+                layout(width = layoutWidth, height = layoutHeight) {}
+                return@Layout
+            }
+            val itemWidth = layoutWidth / count
+            val itemsPlaceable = measurables.map {
+                it.measure(
+                    Constraints.fixed(
+                        width = itemWidth,
+                        height = layoutHeight
+                    )
+                )
+            }
+            layout(width = layoutWidth, height = layoutHeight) {
+                itemsPlaceable.forEachIndexed { index, placeable ->
+                    placeable.place(
+                        x = index * itemWidth,
+                        y = 0
+                    )
+                }
+            }
         }
     }
 }

@@ -18,7 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,7 +51,7 @@ import kotlin.math.roundToInt
 /**
  * 可滚动折叠的 TopAppBar，支持背景图、模糊效果、标题位置与字号随滚动平滑变化
  *
- * AppBar 在展开与折叠状态之间，根据 [toolbarOffsetPx] 自动插值：
+ * AppBar 在展开与折叠状态之间，根据 toolbarOffsetPx 自动插值：
  * - 高度在 [expandHeight] 与 [collapseHeight] 之间变化
  * - 标题在左下展开态与居中折叠态之间移动
  * - 标题字号在 [expandTitleSize] 与 [collapseTitleSize] 之间缩放
@@ -102,23 +102,23 @@ fun TopAppBar(
 ) {
 
     val density = LocalDensity.current
-    var toolBarWidthPx by remember { mutableStateOf(value = 0) }
-    var titleWidthPx by remember { mutableStateOf(value = 0) }
-    var toolBarHeightPx by remember { mutableStateOf(value = 0) }
-    var titleHeightPx by remember { mutableStateOf(value = 0) }
+    var toolBarWidthPx by remember { mutableIntStateOf(value = 0) }
+    var titleWidthPx by remember { mutableIntStateOf(value = 0) }
+    var toolBarHeightPx by remember { mutableIntStateOf(value = 0) }
+    var titleHeightPx by remember { mutableIntStateOf(value = 0) }
 
     val maxOffsetPx = with(receiver = density) {
         expandHeight.roundToPx() - collapseHeight.roundToPx()
     }.toFloat()
 
     val rawFraction =
-        (-topBarState.toolbarOffsetPx.value / maxOffsetPx)
+        (-topBarState.toolbarOffsetPx.floatValue / maxOffsetPx)
             .coerceIn(0f, 1f)
     val fraction by animateFloatAsState(
         targetValue = rawFraction,
         animationSpec = spring(
-            dampingRatio = 0.8f,
-            stiffness = 300f
+            dampingRatio = 0.64f,
+            stiffness = 800f
         )
     )
 
@@ -226,7 +226,7 @@ fun TopAppBar(
                 }
             }
 
-            // title定义
+            // title 定义
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

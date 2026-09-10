@@ -33,7 +33,7 @@ fun UotanNavigationBarItem(
         else uotanColors.onBackgroundSecondary
     Box(
         modifier = modifier
-            .padding(vertical = 6.dp)
+            .padding(all = 6.dp)
             .clip(shape = ContinuousRoundedRectangle(size = 12.dp))
             .clickable(
                 enabled = true,

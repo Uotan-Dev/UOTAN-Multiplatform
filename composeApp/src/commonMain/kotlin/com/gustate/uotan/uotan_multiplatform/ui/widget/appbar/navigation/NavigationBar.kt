@@ -64,7 +64,6 @@ fun NavigationBar(
         ThemeType.Material -> {
             ShortNavigationBar(
                 modifier = modifier
-                    .fillMaxWidth()
                     .shadow(elevation = 6.dp),
                 containerColor = uotanColors.card,
                 windowInsets = NavigationBarDefaults.windowInsets,
