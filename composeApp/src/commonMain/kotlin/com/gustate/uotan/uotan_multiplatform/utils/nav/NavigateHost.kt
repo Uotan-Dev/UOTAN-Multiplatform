@@ -22,7 +22,9 @@ import com.gustate.uotan.uotan_multiplatform.section.detail.SectionDetailScreen
 import com.gustate.uotan.uotan_multiplatform.setting.SettingScreen
 import com.gustate.uotan.uotan_multiplatform.setting.SettingType
 import com.gustate.uotan.uotan_multiplatform.setting.about.AboutScreen
+import com.gustate.uotan.uotan_multiplatform.setting.account.AccountScreen
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
+import com.gustate.uotan.uotan_multiplatform.setting.domain.DomainScreen
 import com.gustate.uotan.uotan_multiplatform.setting.policy.AgreementPolicyScreen
 import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyPage
 import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyType
@@ -58,7 +60,12 @@ fun NavigateHost(
         startDestination = startDestination.route,
         modifier = Modifier
             .background(color = uotanColors.background)
-            .hazeSource(state = hazeState)
+            .hazeSource(state = hazeState),
+        // 原导航未设置转场；追加统一淡入淡出，避免设置层级切换突兀。
+        enterTransition = { androidx.compose.animation.fadeIn() },
+        exitTransition = { androidx.compose.animation.fadeOut() },
+        popEnterTransition = { androidx.compose.animation.fadeIn() },
+        popExitTransition = { androidx.compose.animation.fadeOut() },
     ) {
         composable(route = NavDestination.Welcome.route) {
             val viewModel = viewModel { AppModeViewModel() }
@@ -102,7 +109,11 @@ fun NavigateHost(
             val settingType = SettingType.fromRoute(args.type) ?: return@composable
             when (settingType) {
                 SettingType.ABOUT -> AboutScreen(navController = navController, hazeState = hazeState)
-                SettingType.THEME -> ThemeScreen(settingsManager = settingsManager)
+                SettingType.THEME -> ThemeScreen(
+                    settingsManager = settingsManager,
+                    navController = navController,
+                    hazeState = hazeState,
+                )
                 SettingType.UPDATER -> UpdaterScreen(
                     navController = navController,
                     hazeState = hazeState,
@@ -112,7 +123,14 @@ fun NavigateHost(
                     navController = navController,
                     hazeState = hazeState,
                 )
-                else -> { }
+                SettingType.USER -> AccountScreen(
+                    navController = navController,
+                    hazeState = hazeState,
+                )
+                SettingType.DOMAIN -> DomainScreen(
+                    navController = navController,
+                    hazeState = hazeState,
+                )
             }
         }
 
