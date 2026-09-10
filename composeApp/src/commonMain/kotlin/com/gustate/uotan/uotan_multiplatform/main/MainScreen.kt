@@ -104,6 +104,10 @@ fun MainScreen(
                     onPost = {
                         navController.navigate(route = NavDestination.Post.route)
                     },
+                    // 原入口直接打开网页；现在先进入原生历史与输入页，再由真实能力承接结果。
+                    onSearch = {
+                        navController.navigate(route = NavDestination.Search.route)
+                    },
                 )
 
                 SECTION -> SectionPage(

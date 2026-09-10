@@ -16,6 +16,7 @@ import com.gustate.uotan.uotan_multiplatform.admin.AdminScreen
 import com.gustate.uotan.uotan_multiplatform.main.MainScreen
 import com.gustate.uotan.uotan_multiplatform.post.PostScreen
 import com.gustate.uotan.uotan_multiplatform.post.PostViewModel
+import com.gustate.uotan.uotan_multiplatform.search.SearchScreen
 import com.gustate.uotan.uotan_multiplatform.section.SectionPage
 import com.gustate.uotan.uotan_multiplatform.setting.SettingScreen
 import com.gustate.uotan.uotan_multiplatform.setting.SettingType
@@ -136,6 +137,10 @@ fun NavigateHost(
                 hazeState = hazeState,
                 viewModel = viewModel,
             )
+        }
+        // 搜索页替换原网页入口，但在后端结果接口缺失时仍由官方网页安全承接结果。
+        composable(route = NavDestination.Search.route) {
+            SearchScreen(navController = navController, hazeState = hazeState)
         }
         // 管理面板是新增独立纵向功能；追加路由而不改变既有页面返回栈语义。
         composable(route = NavDestination.Admin.route) {

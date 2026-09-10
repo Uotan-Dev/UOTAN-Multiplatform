@@ -33,7 +33,6 @@ import com.gustate.uotan.uotan_multiplatform.main.home.ui.HomeTaskBar
 import com.gustate.uotan.uotan_multiplatform.main.home.ui.top.NormalTopBar
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.card.Thread
-import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -53,6 +52,7 @@ fun HomePage(
     contentPadding: PaddingValues,
     hazeState: HazeState,
     onPost: () -> Unit,
+    onSearch: () -> Unit,
 ) {
     val backdrop = rememberLayerBackdrop()
     val latest = viewModel.latest.collectAsLazyPagingItems()
@@ -63,7 +63,6 @@ fun HomePage(
     val topPadding = contentPadding.calculateTopPadding()
     val bottomPadding = contentPadding.calculateBottomPadding()
     val startPadding = contentPadding.calculateStartPadding(layoutDirection)
-    val searchUrl = "${Utils.baseUrl}/search/"
 
     Box(modifier = Modifier.fillMaxSize()) {
         HorizontalPager(
@@ -87,7 +86,7 @@ fun HomePage(
             hazeState = hazeState,
             paddingValues = PaddingValues(top = topPadding),
             selectedTabIndex = pagerState.currentPage,
-            onSearchClick = { openUrl(url = searchUrl) },
+            onSearchClick = onSearch,
             onNewPostClick = onPost,
             onTabChange = { index ->
                 scope.launch { pagerState.animateScrollToPage(page = index) }
@@ -102,7 +101,7 @@ fun HomePage(
                 )
                 .align(Alignment.BottomCenter),
             backdrop = backdrop,
-            onSearchBoxClick = { openUrl(url = searchUrl) },
+            onSearchBoxClick = onSearch,
             onPostButtonClick = onPost,
         )
     }
