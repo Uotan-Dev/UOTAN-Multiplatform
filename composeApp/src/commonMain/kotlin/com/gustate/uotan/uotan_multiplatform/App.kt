@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingStorage
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
+import com.gustate.uotan.uotan_multiplatform.setting.domain.restoreConfiguredDomain
 import com.gustate.uotan.uotan_multiplatform.ui.theme.UotanTheme
 import com.gustate.uotan.uotan_multiplatform.ui.widget.toast.TextToast
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
@@ -24,6 +25,8 @@ fun App() {
 
     // 设置管理
     SettingsManager.init(SettingStorage())
+    // 原设置只恢复主题；追加恢复域名，确保网络请求共享同一站点根地址。
+    remember { restoreConfiguredDomain() }
 
     val settingsManager = remember { SettingsManager.instance }
     val currentTheme by settingsManager.themeFlow.collectAsState()

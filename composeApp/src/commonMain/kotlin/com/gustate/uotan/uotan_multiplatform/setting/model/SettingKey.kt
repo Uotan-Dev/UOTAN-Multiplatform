@@ -15,6 +15,10 @@ object SettingKey {
     const val MONET = "monet"
 
     const val DARK_MODE = "dark_mode"
+
+    const val DOMAIN_CUSTOM_ENABLED = "domain_custom_enabled"
+    const val DOMAIN_CUSTOM_VALUE = "domain_custom_value"
+
     object DarkMode {
         const val SYSTEM = 0
         const val ENABLE = 1
