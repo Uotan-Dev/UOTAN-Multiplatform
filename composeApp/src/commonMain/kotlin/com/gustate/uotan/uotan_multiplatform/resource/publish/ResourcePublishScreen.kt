@@ -55,7 +55,8 @@ fun ResourcePublishScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val topBarState = rememberTopBarState()
-    val pickFile = rememberResourceFilePicker { upload -> upload?.let(viewModel::uploadVersionFile) }
+    val pickVersionFile = rememberResourceFilePicker { upload -> upload?.let(viewModel::uploadVersionFile) }
+    val pickDescriptionFile = rememberResourceFilePicker { upload -> upload?.let(viewModel::uploadDescriptionFile) }
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
@@ -81,11 +82,14 @@ fun ResourcePublishScreen(
                     if (wide) {
                         Row(modifier = Modifier.widthIn(max = 1180.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { BasicFields(state, viewModel) }
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { DynamicFields(state, viewModel, pickFile) }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                DynamicFields(state, viewModel, pickVersionFile, pickDescriptionFile)
+                            }
                         }
                     } else {
                         Column(modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            BasicFields(state, viewModel); DynamicFields(state, viewModel, pickFile)
+                            BasicFields(state, viewModel)
+                            DynamicFields(state, viewModel, pickVersionFile, pickDescriptionFile)
                         }
                     }
                 }
@@ -121,7 +125,12 @@ private fun BasicFields(state: ResourcePublishUiState, viewModel: ResourcePublis
 
 /** 资源类型只渲染后端 allowedTypes；类型切换以动画平滑改变尺寸。 */
 @Composable
-private fun DynamicFields(state: ResourcePublishUiState, viewModel: ResourcePublishViewModel, pickFile: () -> Unit) = PublishCard {
+private fun DynamicFields(
+    state: ResourcePublishUiState,
+    viewModel: ResourcePublishViewModel,
+    pickVersionFile: () -> Unit,
+    pickDescriptionFile: () -> Unit,
+) = PublishCard {
     Text("资源类型", style = MaterialTheme.typography.titleMedium, color = uotanColors.onCardPrimary)
     val allowed = state.config?.allowedTypes.orEmpty().mapNotNull(PublishResourceType::fromApiValue)
     if (state.config != null && allowed.isEmpty()) Text("此分类没有可发布类型", color = uotanColors.onCardSecondary)
@@ -131,7 +140,7 @@ private fun DynamicFields(state: ResourcePublishUiState, viewModel: ResourcePubl
     Column(modifier = Modifier.fillMaxWidth().animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         when (state.selectedType) {
             PublishResourceType.LOCAL_DOWNLOAD -> {
-                Button(onClick = pickFile, enabled = state.config?.attachments?.version?.allowed == true && !state.isUploading) {
+                Button(onClick = pickVersionFile, enabled = state.config?.attachments?.version?.allowed == true && !state.isUploading) {
                     Text(if (state.isUploading) "上传中" else "选择并上传文件")
                 }
                 state.versionFiles.forEach { Text("${it.fileName ?: "附件"} · ${it.fileSize ?: 0} B", color = uotanColors.onCardSecondary) }
@@ -147,6 +156,14 @@ private fun DynamicFields(state: ResourcePublishUiState, viewModel: ResourcePubl
             }
             PublishResourceType.FILELESS -> Text("此类型不需要文件或下载地址", color = uotanColors.onCardSecondary)
             null -> Text("请先读取分类配置", color = uotanColors.onCardSecondary)
+        }
+    }
+    if (state.config?.attachments?.description?.allowed == true) {
+        Button(onClick = pickDescriptionFile, enabled = !state.isUploading) {
+            Text(if (state.isUploading) "上传中" else "添加说明附件")
+        }
+        state.descriptionFiles.forEach {
+            Text("说明附件：${it.fileName ?: "附件"}", color = uotanColors.onCardSecondary)
         }
     }
     PublishField(state.externalUrl, viewModel::updateExternalUrl, "项目主页（可选）")

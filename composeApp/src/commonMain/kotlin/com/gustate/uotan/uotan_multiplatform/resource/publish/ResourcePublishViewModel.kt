@@ -34,6 +34,8 @@ data class ResourcePublishUiState(
     val externalUrl: String = "",
     val supportUrl: String = "",
     val tags: String = "",
+    val descriptionAttachmentKey: String = "",
+    val descriptionFiles: List<UploadedResourceAttachment> = emptyList(),
     val versionAttachmentKey: String = "",
     val versionFiles: List<UploadedResourceAttachment> = emptyList(),
     val isUploading: Boolean = false,
@@ -99,24 +101,69 @@ class ResourcePublishViewModel(
         }
     }
 
+    /** 说明附件使用 resource_update 上下文，与版本文件 Key 严格分离。 */
+    fun uploadDescriptionFile(upload: ResourceUpload) {
+        val state = _uiState.value
+        val categoryId = state.config?.categoryId ?: return
+        if (state.isUploading || state.config.attachments.description.allowed.not()) return
+        uploadFile(
+            upload = upload,
+            kind = "description",
+            currentKey = state.descriptionAttachmentKey,
+            onUploaded = { key, attachment ->
+                _uiState.update {
+                    it.copy(
+                        descriptionAttachmentKey = key,
+                        descriptionFiles = it.descriptionFiles + attachment,
+                        isUploading = false,
+                    )
+                }
+            },
+        )
+    }
+
     /** 首个本地文件创建 version Key，后续文件复用同一 Key 追加。 */
     fun uploadVersionFile(upload: ResourceUpload) {
         val state = _uiState.value
         val categoryId = state.config?.categoryId ?: return
         if (state.isUploading || state.config.attachments.version.allowed.not()) return
+        uploadFile(
+            upload = upload,
+            kind = "version",
+            currentKey = state.versionAttachmentKey,
+            onUploaded = { key, attachment ->
+                _uiState.update {
+                    it.copy(
+                        versionAttachmentKey = key,
+                        versionFiles = it.versionFiles + attachment,
+                        isUploading = false,
+                    )
+                }
+            },
+        )
+    }
+
+    /** 两类附件共享上传编排，但由 kind 和各自 Key 保持后端上下文隔离。 */
+    private fun uploadFile(
+        upload: ResourceUpload,
+        kind: String,
+        currentKey: String,
+        onUploaded: (String, UploadedResourceAttachment) -> Unit,
+    ) {
+        val categoryId = _uiState.value.config?.categoryId ?: return
+        _uiState.update { it.copy(isUploading = true, uploadError = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isUploading = true, uploadError = null) }
             runCatching {
-                if (state.versionAttachmentKey.isBlank()) {
-                    val key = repository.createAttachmentKey(categoryId, "version", upload)
+                if (currentKey.isBlank()) {
+                    val key = repository.createAttachmentKey(categoryId, kind, upload)
                     key.attachmentId?.let {
                         key.attachmentKey to UploadedResourceAttachment(key.attachmentKey, it, upload.fileName, upload.bytes.size.toLong())
                     } ?: error("附件上传未返回 attachmentId")
                 } else {
-                    state.versionAttachmentKey to repository.uploadAttachment(state.versionAttachmentKey, upload)
+                    currentKey to repository.uploadAttachment(currentKey, upload)
                 }
             }.onSuccess { (key, attachment) ->
-                _uiState.update { it.copy(versionAttachmentKey = key, versionFiles = it.versionFiles + attachment, isUploading = false) }
+                onUploaded(key, attachment)
             }.onFailure { error -> _uiState.update { it.copy(isUploading = false, uploadError = error.message ?: "附件上传失败") } }
         }
     }
@@ -151,6 +198,7 @@ class ResourcePublishViewModel(
                         externalUrl = state.externalUrl.trim(), supportUrl = state.supportUrl.trim(),
                         externalDownloadUrl = state.externalDownloadUrl.trim(), externalPurchaseUrl = state.externalPurchaseUrl.trim(),
                         price = state.price.toDoubleOrNull() ?: 0.0, currency = state.currency.trim(),
+                        descriptionAttachmentKey = state.descriptionAttachmentKey,
                         versionAttachmentKey = state.versionAttachmentKey,
                     ),
                 )
