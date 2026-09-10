@@ -96,14 +96,14 @@ internal inline fun <reified T> decodeMineResponse(body: String): T {
     val envelope = json.decodeFromString<ApiResp<JsonElement>>(string = body)
     if (envelope.status != BasicStatus.SUCCESS) {
         val error = runCatching {
-            json.decodeFromJsonElement<ErrorData>(element = envelope.data)
+            json.decodeFromJsonElement<ErrorData>(json = envelope.data)
         }.getOrNull()
         throw MineApiException(
             errorCode = error?.errorCode ?: "unknown_error",
             message = error?.message ?: "个人信息接口返回失败",
         )
     }
-    return json.decodeFromJsonElement<T>(element = envelope.data)
+    return json.decodeFromJsonElement<T>(json = envelope.data)
 }
 
 /** 业务错误携带稳定错误码，界面只消费可展示信息。 */

@@ -12,15 +12,14 @@ import com.gustate.uotan.uotan_multiplatform.net.api.ErrorData
 import com.gustate.uotan.uotan_multiplatform.net.api.json
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingStorage
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
+import com.gustate.uotan.uotan_multiplatform.utils.Utils.baseApiUrl
 import com.gustate.uotan.uotan_multiplatform.utils.net.BearerTokensStorage
 import com.gustate.uotan.uotan_multiplatform.utils.net.KtorClient
-import io.ktor.client.request.forms.FormDataContent
-import io.ktor.client.request.forms.formData
+import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.Parameters
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -86,13 +85,13 @@ class PostApiException(
 internal fun decodeCreateThreadResponse(body: String): CreateThreadData {
     val envelope = json.decodeFromString<ApiResp<JsonElement>>(string = body)
     if (envelope.status != BasicStatus.SUCCESS) {
-        val error = runCatching { json.decodeFromJsonElement<ErrorData>(element = envelope.data) }.getOrNull()
+        val error = runCatching { json.decodeFromJsonElement<ErrorData>(json = envelope.data) }.getOrNull()
         throw PostApiException(
             errorCode = error?.errorCode ?: "unknown_error",
             message = error?.message ?: "发布接口返回失败",
         )
     }
-    return json.decodeFromJsonElement(element = envelope.data)
+    return json.decodeFromJsonElement(json = envelope.data)
 }
 
 /** 节点读取允许游客响应，但登录用户仍复用带 Token 的客户端。 */
@@ -106,13 +105,24 @@ private suspend fun requestPostNodes(parameters: Map<String, String>): JsonEleme
     return decodeContentResponse(statusCode = response.status.value, body = response.bodyAsText())
 }
 
-/** 写操作使用表单正文，避免标题和正文出现在 URL 查询参数中。 */
-private suspend fun requestCreateThread(userId: Int, parameters: Map<String, String>): String {
-    val response = KtorClient.getUserClient(userId = userId).post(
-        urlString = "${Utils.baseApiUrl}/app-threads/threads",
-    ) {
-        setBody(FormDataContent(formData { parameters.forEach { (name, value) -> append(name, value) } }))
-    }
+/**
+ * 写操作使用表单正文
+ * 避免标题和正文出现在 URL 查询参数中
+ */
+private suspend fun requestCreateThread(
+    userId: Int,
+    parameters: Map<String, String>
+): String {
+    val response = KtorClient
+        .getUserClient(userId = userId)
+        .submitForm(
+            url = "$baseApiUrl/app-threads/threads",
+            formParameters = Parameters.build {
+                parameters.forEach { (name, value) ->
+                    append(name, value)
+                }
+            }
+        )
     return response.bodyAsText()
 }
 

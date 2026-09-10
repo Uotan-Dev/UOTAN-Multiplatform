@@ -2,7 +2,6 @@ package com.gustate.uotan.uotan_multiplatform.post
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionNode
 import com.gustate.uotan.uotan_multiplatform.utils.net.BearerTokensStorage
