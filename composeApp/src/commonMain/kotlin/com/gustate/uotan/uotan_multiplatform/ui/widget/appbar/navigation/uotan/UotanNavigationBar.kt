@@ -49,8 +49,8 @@ fun UotanNavigationBar(
             // 自由约束
             val count = measurables.size
             if (count == 0) {
-                layout(width = layoutWidth, height = layoutHeight) {}
-                return@Layout
+                // 原实现先调用 layout 再无值返回，Kotlin 会将该分支推断为 Unit；直接返回 MeasureResult。
+                return@Layout layout(width = layoutWidth, height = layoutHeight) {}
             }
             val itemWidth = layoutWidth / count
             val itemsPlaceable = measurables.map {

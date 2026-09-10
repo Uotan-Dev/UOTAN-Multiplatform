@@ -49,8 +49,8 @@ fun CapsuleTabRow(
         SubcomposeLayout { constraints ->
             val tabMeasurables = subcompose(slotId = TabSlot.Tabs, content = tabs)
             if (tabMeasurables.isEmpty()) {
-                layout(width = constraints.minWidth, height = constraints.minHeight) {}
-                return@SubcomposeLayout
+                // 原实现先调用 layout 再返回 Unit，导致 measurePolicy 分支类型不一致；直接返回 MeasureResult。
+                return@SubcomposeLayout layout(width = constraints.minWidth, height = constraints.minHeight) {}
             }
 
             val requestedWidth = tabMeasurables
