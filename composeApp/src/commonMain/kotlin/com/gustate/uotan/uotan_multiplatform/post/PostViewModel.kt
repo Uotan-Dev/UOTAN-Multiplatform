@@ -61,6 +61,16 @@ class PostViewModel(
         state.copy(message = message, messageError = null, submitError = null)
     }
 
+    /** 插入 XenForo 已支持的基础 BBCode；不声明后端未提供的附件上传能力。 */
+    fun insertMarkup(opening: String, closing: String) = updateDraft { state ->
+        val separator = if (state.message.isBlank() || state.message.endsWith('\n')) "" else "\n"
+        state.copy(
+            message = state.message + separator + opening + closing,
+            messageError = null,
+            submitError = null,
+        )
+    }
+
     /** 打开版块选择器；每次打开从根层开始，避免遗留深层路径造成困惑。 */
     fun openNodeSelector() {
         _uiState.update { state ->

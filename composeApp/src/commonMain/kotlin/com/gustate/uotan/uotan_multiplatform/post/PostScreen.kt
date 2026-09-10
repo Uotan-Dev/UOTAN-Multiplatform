@@ -108,6 +108,7 @@ fun PostScreen(
                     state = state,
                     onTitleChange = viewModel::updateTitle,
                     onMessageChange = viewModel::updateMessage,
+                    onInsertMarkup = viewModel::insertMarkup,
                     onSelectNode = viewModel::openNodeSelector,
                     onSubmit = viewModel::submit,
                 )
@@ -162,6 +163,7 @@ private fun PostForm(
     state: PostUiState,
     onTitleChange: (String) -> Unit,
     onMessageChange: (String) -> Unit,
+    onInsertMarkup: (String, String) -> Unit,
     onSelectNode: () -> Unit,
     onSubmit: () -> Unit,
 ) {
@@ -207,6 +209,22 @@ private fun PostForm(
             maxLines = 4,
             error = state.titleError,
         )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+        ) {
+            listOf(
+                "加粗" to ("[B]" to "[/B]"),
+                "斜体" to ("[I]" to "[/I]"),
+                "链接" to ("[URL=https://]" to "[/URL]"),
+                "图片" to ("[IMG]https://" to "[/IMG]"),
+            ).forEach { (label, markup) ->
+                TextButton(
+                    onClick = { onInsertMarkup(markup.first, markup.second) },
+                    enabled = !state.isSubmitting,
+                ) { Text(text = label) }
+            }
+        }
         PostTextField(
             value = state.message,
             onValueChange = onMessageChange,
