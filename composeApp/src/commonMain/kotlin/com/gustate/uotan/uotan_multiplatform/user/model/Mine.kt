@@ -27,6 +27,8 @@ data class Mine(
     val conversationsUnread: Long = 0,
     val timezone: String = "",
     val languageId: Long = 0,
+    val birthday: AccountBirthday? = null,
+    val privacy: AccountPrivacy? = null,
 )
 
 /** 个人页展示的用户帖子；字段来自 app-threads/threads。 */

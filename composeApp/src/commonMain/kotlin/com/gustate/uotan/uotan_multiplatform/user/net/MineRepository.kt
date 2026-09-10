@@ -5,18 +5,22 @@ import com.gustate.uotan.uotan_multiplatform.net.api.ApiResp
 import com.gustate.uotan.uotan_multiplatform.net.api.BasicStatus
 import com.gustate.uotan.uotan_multiplatform.net.api.ErrorData
 import com.gustate.uotan.uotan_multiplatform.net.api.json
+import com.gustate.uotan.uotan_multiplatform.user.model.AccountSettingsUpdate
+import com.gustate.uotan.uotan_multiplatform.user.model.AccountUpdatedData
 import com.gustate.uotan.uotan_multiplatform.user.model.ClockInRecord
 import com.gustate.uotan.uotan_multiplatform.user.model.ClockInStats
 import com.gustate.uotan.uotan_multiplatform.user.model.Mine
+import com.gustate.uotan.uotan_multiplatform.user.model.ProfileUpdate
 import com.gustate.uotan.uotan_multiplatform.user.model.MineThread
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.net.KtorClient
 import com.gustate.uotan.uotan_multiplatform.utils.net.UserId
+import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
-import io.ktor.client.request.post
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.Parameters
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -74,6 +78,47 @@ class MineRepository(
     suspend fun clockIn(userId: UserId): ClockInRecord = decodeMineResponse(
         body = request(userId, "POST", "app-clockin/checkin", emptyMap()),
     )
+
+    /** 更新本人资料；参数名逐项对应 PHP actionPostProfile 的过滤器。 */
+    suspend fun updateProfile(userId: UserId, update: ProfileUpdate): AccountUpdatedData {
+        val parameters = buildMap {
+            update.location?.let { put("location", it) }
+            update.website?.let { put("website", it) }
+            update.about?.let { put("about", it) }
+            update.signature?.let { put("signature", it) }
+            update.customTitle?.let { put("custom_title", it) }
+            update.birthday?.let { birthday ->
+                put("birthday[day]", birthday.day.toString())
+                put("birthday[month]", birthday.month.toString())
+                birthday.year?.let { put("birthday[year]", it.toString()) }
+            }
+        }
+        return decodeMineResponse(
+            body = request(userId, "POST", "app-account/profile", parameters),
+        )
+    }
+
+    /** 写回可由 profile 读到的账户偏好，不为服务端未返回字段构造默认值。 */
+    suspend fun updateSettings(
+        userId: UserId,
+        update: AccountSettingsUpdate,
+    ): AccountUpdatedData = decodeMineResponse(
+        body = request(
+            userId,
+            "POST",
+            "app-account/settings",
+            buildMap {
+                update.timezone?.let { put("timezone", it) }
+                update.languageId?.let { put("language_id", it.toString()) }
+                update.allowViewProfile?.let {
+                    put("privacy[allow_view_profile]", it)
+                }
+                update.allowViewIdentities?.let {
+                    put("privacy[allow_view_identities]", it)
+                }
+            },
+        ),
+    )
 }
 
 /** 资料响应 data 的实际包裹层。 */
@@ -125,9 +170,12 @@ private suspend fun requestMineApi(
         "GET" -> client.get(urlString = url) {
             parameters.forEach { (name, value) -> parameter(key = name, value = value) }
         }
-        "POST" -> client.post(urlString = url) {
-            parameters.forEach { (name, value) -> parameter(key = name, value = value) }
-        }
+        "POST" -> client.submitForm(
+            url = url,
+            formParameters = Parameters.build {
+                parameters.forEach { (name, value) -> append(name = name, value = value) }
+            },
+        )
         else -> error("Unsupported HTTP method: $method")
     }
     return response.bodyAsText()
