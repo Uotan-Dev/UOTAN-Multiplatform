@@ -47,7 +47,6 @@ import androidx.paging.compose.itemKey
 import com.gustate.uotan.uotan_multiplatform.content.ResourceViewModel
 import com.gustate.uotan.uotan_multiplatform.content.model.ResourceItem
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
-import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.kyant.capsule.ContinuousRoundedRectangle
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -73,7 +72,11 @@ import uotan_multiplatform.composeapp.generated.resources.retry
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ResourcePage(modifier: Modifier = Modifier) {
+fun ResourcePage(
+    modifier: Modifier = Modifier,
+    onOpenResource: (Long) -> Unit,
+    onPublishResource: () -> Unit,
+) {
     val viewModel = viewModel { ResourceViewModel() }
     val recommended = viewModel.recommended.collectAsLazyPagingItems()
     val resources = viewModel.resources.collectAsLazyPagingItems()
@@ -89,6 +92,8 @@ fun ResourcePage(modifier: Modifier = Modifier) {
                 categoryTitle = category?.title,
                 onRefresh = { recommended.refresh(); resources.refresh() },
                 onFilter = { showCategories = true },
+                onOpenResource = onOpenResource,
+                onPublishResource = onPublishResource,
             )
         } else {
             CompactResourceContent(
@@ -97,6 +102,8 @@ fun ResourcePage(modifier: Modifier = Modifier) {
                 categoryTitle = category?.title,
                 onRefresh = { recommended.refresh(); resources.refresh() },
                 onFilter = { showCategories = true },
+                onOpenResource = onOpenResource,
+                onPublishResource = onPublishResource,
             )
         }
     }
@@ -167,13 +174,15 @@ private fun CompactResourceContent(
     categoryTitle: String?,
     onRefresh: () -> Unit,
     onFilter: () -> Unit,
+    onOpenResource: (Long) -> Unit,
+    onPublishResource: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(all = 12.dp),
         verticalArrangement = Arrangement.spacedBy(space = 10.dp),
     ) {
-        item(key = "header") { ResourceHeader(onRefresh = onRefresh) }
+        item(key = "header") { ResourceHeader(onRefresh = onRefresh, onPublish = onPublishResource) }
         item(key = "recommended-title") { SectionTitle(text = stringResource(Res.string.recommended_resources)) }
         item(key = "recommended-state") {
             PagingState(
@@ -184,7 +193,7 @@ private fun CompactResourceContent(
                 onRetry = recommended::retry,
             )
         }
-        item(key = "recommended") { RecommendedResources(items = recommended) }
+        item(key = "recommended") { RecommendedResources(items = recommended, onOpenResource = onOpenResource) }
         item(key = "filter") { FilterHeader(categoryTitle = categoryTitle, onFilter = onFilter) }
         item(key = "resource-state") {
             PagingState(
@@ -196,7 +205,7 @@ private fun CompactResourceContent(
             )
         }
         items(count = resources.itemCount, key = resources.itemKey { it.resourceId }) { index ->
-            resources[index]?.let { ResourceListItem(resource = it) }
+            resources[index]?.let { ResourceListItem(resource = it, onOpenResource = onOpenResource) }
         }
         item(key = "append-state") { AppendState(resources.loadState.append, resources::retry) }
     }
@@ -210,6 +219,8 @@ private fun WideResourceContent(
     categoryTitle: String?,
     onRefresh: () -> Unit,
     onFilter: () -> Unit,
+    onOpenResource: (Long) -> Unit,
+    onPublishResource: () -> Unit,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 320.dp),
@@ -218,7 +229,7 @@ private fun WideResourceContent(
         horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
         verticalArrangement = Arrangement.spacedBy(space = 12.dp),
     ) {
-        item(key = "header", span = { GridItemSpan(maxLineSpan) }) { ResourceHeader(onRefresh = onRefresh) }
+        item(key = "header", span = { GridItemSpan(maxLineSpan) }) { ResourceHeader(onRefresh = onRefresh, onPublish = onPublishResource) }
         item(key = "recommended-title", span = { GridItemSpan(maxLineSpan) }) {
             SectionTitle(text = stringResource(Res.string.recommended_resources))
         }
@@ -232,7 +243,7 @@ private fun WideResourceContent(
             )
         }
         item(key = "recommended", span = { GridItemSpan(maxLineSpan) }) {
-            RecommendedResources(items = recommended)
+            RecommendedResources(items = recommended, onOpenResource = onOpenResource)
         }
         item(key = "filter", span = { GridItemSpan(maxLineSpan) }) {
             FilterHeader(categoryTitle = categoryTitle, onFilter = onFilter)
@@ -247,7 +258,7 @@ private fun WideResourceContent(
             )
         }
         items(count = resources.itemCount, key = resources.itemKey { it.resourceId }) { index ->
-            resources[index]?.let { ResourceCard(resource = it) }
+            resources[index]?.let { ResourceCard(resource = it, onOpenResource = onOpenResource) }
         }
         item(key = "append-state", span = { GridItemSpan(maxLineSpan) }) {
             AppendState(resources.loadState.append, resources::retry)
@@ -256,7 +267,7 @@ private fun WideResourceContent(
 }
 
 @Composable
-private fun ResourceHeader(onRefresh: () -> Unit) {
+private fun ResourceHeader(onRefresh: () -> Unit, onPublish: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -267,7 +278,10 @@ private fun ResourceHeader(onRefresh: () -> Unit) {
             color = uotanColors.onBackgroundPrimary,
             style = MaterialTheme.typography.headlineSmall,
         )
-        TextButton(onClick = onRefresh) { Text(text = stringResource(Res.string.refresh)) }
+        Row {
+            TextButton(onClick = onRefresh) { Text(text = stringResource(Res.string.refresh)) }
+            TextButton(onClick = onPublish) { Text(text = "发布资源") }
+        }
     }
 }
 
@@ -292,20 +306,21 @@ private fun SectionTitle(text: String) {
 
 /** 推荐横列保留旧版发现入口，并在尾部独立呈现追加加载与错误。 */
 @Composable
-private fun RecommendedResources(items: LazyPagingItems<ResourceItem>) {
+private fun RecommendedResources(items: LazyPagingItems<ResourceItem>, onOpenResource: (Long) -> Unit) {
     if (items.itemCount == 0) return
     LazyRow(horizontalArrangement = Arrangement.spacedBy(space = 10.dp)) {
         items(count = items.itemCount, key = items.itemKey { it.resourceId }) { index ->
-            items[index]?.let { resource -> ResourceCard(resource = resource, modifier = Modifier.width(260.dp)) }
+            items[index]?.let { resource -> ResourceCard(resource = resource, onOpenResource = onOpenResource, modifier = Modifier.width(260.dp)) }
         }
         item(key = "append-state") { AppendState(items.loadState.append, items::retry) }
     }
 }
 
 @Composable
-private fun ResourceListItem(resource: ResourceItem) {
+private fun ResourceListItem(resource: ResourceItem, onOpenResource: (Long) -> Unit) {
     ListItem(
-        modifier = Modifier.clickable { openUrl(url = resource.url) },
+        // 旧逻辑直接打开 resource.url，无法承载评论、权限和下载闭环；改为原生详情导航。
+        modifier = Modifier.clickable { onOpenResource(resource.resourceId) },
         headlineContent = { Text(text = resource.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(space = 3.dp)) {
@@ -319,9 +334,10 @@ private fun ResourceListItem(resource: ResourceItem) {
 }
 
 @Composable
-private fun ResourceCard(resource: ResourceItem, modifier: Modifier = Modifier) {
+private fun ResourceCard(resource: ResourceItem, onOpenResource: (Long) -> Unit, modifier: Modifier = Modifier) {
     Card(
-        modifier = modifier.fillMaxWidth().clickable { openUrl(url = resource.url) },
+        // 旧逻辑打开网页资源地址；改为传递稳定 resourceId 给类型安全导航。
+        modifier = modifier.fillMaxWidth().clickable { onOpenResource(resource.resourceId) },
         colors = CardDefaults.cardColors(containerColor = uotanColors.card),
         shape = ContinuousRoundedRectangle(size = 18.dp),
     ) {

@@ -42,6 +42,8 @@ kotlin {
 
     sourceSets {
         androidMain.dependencies {
+            // 资源附件使用系统文档选择器，不申请宽泛存储权限。
+            implementation(libs.androidx.activity.compose)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.datastore.core)
             implementation(libs.androidx.datastore.preferences)

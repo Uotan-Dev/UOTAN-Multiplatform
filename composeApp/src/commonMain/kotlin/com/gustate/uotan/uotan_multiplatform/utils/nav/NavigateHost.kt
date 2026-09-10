@@ -16,6 +16,10 @@ import com.gustate.uotan.uotan_multiplatform.admin.AdminScreen
 import com.gustate.uotan.uotan_multiplatform.main.MainScreen
 import com.gustate.uotan.uotan_multiplatform.post.PostScreen
 import com.gustate.uotan.uotan_multiplatform.post.PostViewModel
+import com.gustate.uotan.uotan_multiplatform.resource.detail.ResourceDetailScreen
+import com.gustate.uotan.uotan_multiplatform.resource.detail.ResourceDetailViewModel
+import com.gustate.uotan.uotan_multiplatform.resource.publish.ResourcePublishScreen
+import com.gustate.uotan.uotan_multiplatform.resource.publish.ResourcePublishViewModel
 import com.gustate.uotan.uotan_multiplatform.search.SearchScreen
 import com.gustate.uotan.uotan_multiplatform.section.SectionPage
 import com.gustate.uotan.uotan_multiplatform.section.detail.SectionDetailScreen
@@ -155,6 +159,25 @@ fun NavigateHost(
                 navController = navController,
                 hazeState = hazeState,
                 viewModel = viewModel,
+            )
+        }
+        /** 旧资源列表曾直接打开网页；这里改接原生详情以闭环评论与权限动作。 */
+        composable<NavDestination.ResourceDetail> { backStackEntry ->
+            val args = backStackEntry.toRoute<NavDestination.ResourceDetail>()
+            ResourceDetailScreen(
+                navController = navController,
+                hazeState = hazeState,
+                viewModel = viewModel(key = "resource-${args.resourceId}") {
+                    ResourceDetailViewModel(resourceId = args.resourceId)
+                },
+            )
+        }
+        /** 发布页独立持有表单 ViewModel，成功后替换为新资源详情。 */
+        composable(route = NavDestination.ResourcePublish.route) {
+            ResourcePublishScreen(
+                navController = navController,
+                hazeState = hazeState,
+                viewModel = viewModel { ResourcePublishViewModel() },
             )
         }
         // 搜索页替换原网页入口，但在后端结果接口缺失时仍由官方网页安全承接结果。

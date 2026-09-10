@@ -29,6 +29,14 @@ sealed class NavDestination(
     @Serializable
     object Post: NavDestination(route = "post")
 
+    /** 资源详情使用类型安全 ID 参数，避免列表拼接字符串路由。 */
+    @Serializable
+    data class ResourceDetail(val resourceId: Long): NavDestination(route = "resource/{$resourceId}")
+
+    /** 资源发布页为独立顶层目的地，由资源页登录入口接入。 */
+    @Serializable
+    object ResourcePublish: NavDestination(route = "resource/publish")
+
     @Serializable
     object Search: NavDestination(route = "search")
 

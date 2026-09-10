@@ -125,6 +125,13 @@ fun MainScreen(
                 )
                 RES -> ResourcePage(
                     modifier = Modifier.padding(paddingValues = contentPadding),
+                    // 旧逻辑由 ResourcePage 内部 openUrl 打开网页；改为上提导航事件以接入原生详情与发布页。
+                    onOpenResource = { resourceId ->
+                        navController.navigate(route = NavDestination.ResourceDetail(resourceId = resourceId))
+                    },
+                    onPublishResource = {
+                        navController.navigate(route = NavDestination.ResourcePublish.route)
+                    },
                 )
                 ME -> MinePage(
                     navController = navController,
