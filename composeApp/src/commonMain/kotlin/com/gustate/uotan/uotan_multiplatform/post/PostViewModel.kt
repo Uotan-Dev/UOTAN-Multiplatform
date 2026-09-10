@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionNode
+import com.gustate.uotan.uotan_multiplatform.resource.data.ResourceUpload
 import com.gustate.uotan.uotan_multiplatform.utils.net.BearerTokensStorage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -45,6 +46,10 @@ class PostViewModel(
 
     private val _effects = Channel<PostEffect>(capacity = Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
+
+    init {
+        restoredNode?.let { loadPrefixes(it.nodeId) }
+    }
 
     /** 当前目录变化时取消旧层请求，并以 Paging 3 读取新层。 */
     val nodes = uiState.flatMapLatest { state ->
@@ -91,12 +96,48 @@ class PostViewModel(
                     selectedNode = node,
                     isNodeSelectorVisible = false,
                     nodePath = emptyList(),
+                    prefixes = emptyList(),
+                    selectedPrefixId = 0,
+                    attachmentKey = "",
+                    uploadedFiles = emptyList(),
                     nodeError = null,
                     submitError = null,
                 )
             }
+            loadPrefixes(node.nodeId)
         } else if (node.childCount > 0) {
             _uiState.update { state -> state.copy(nodePath = state.nodePath + node) }
+        }
+    }
+
+    fun selectPrefix(prefixId: Long) {
+        _uiState.update { it.copy(selectedPrefixId = prefixId, submitError = null) }
+    }
+
+    /** 上传首文件时创建 node_id 精确上下文 Key，后续文件复用同一 Key。 */
+    fun uploadAttachment(upload: ResourceUpload) {
+        val state = _uiState.value
+        val nodeId = state.selectedNode?.nodeId ?: return
+        if (state.isUploading) return
+        viewModelScope.launch {
+            val userId = currentUserId()?.takeIf { it > 0 }
+            if (userId == null) {
+                _uiState.update { it.copy(submitError = "请先登录后上传附件") }
+                return@launch
+            }
+            _uiState.update { it.copy(isUploading = true, submitError = null) }
+            runCatching {
+                if (state.attachmentKey.isBlank()) repository.createAttachmentKey(userId, nodeId, upload)
+                else repository.uploadAttachment(userId, state.attachmentKey, upload)
+            }.fold(
+                onSuccess = { result ->
+                    when (result) {
+                        is PostAttachmentKeyData -> _uiState.update { it.copy(attachmentKey = result.attachmentKey, uploadedFiles = it.uploadedFiles + listOfNotNull(result.attachment?.filename), isUploading = false) }
+                        is PostAttachmentData -> _uiState.update { it.copy(uploadedFiles = it.uploadedFiles + result.attachment.filename, isUploading = false) }
+                    }
+                },
+                onFailure = { error -> _uiState.update { it.copy(isUploading = false, submitError = error.message ?: "附件上传失败") } },
+            )
         }
     }
 
@@ -108,10 +149,14 @@ class PostViewModel(
     /** 校验旧版最小长度语义后提交；服务端字段错误与网络失败留在表单内。 */
     fun submit() {
         val state = _uiState.value
-        if (state.isSubmitting) return
+        if (state.isSubmitting || state.isUploading || state.isLoadingConfig) return
         val titleError = if (state.title.trim().length <= MIN_CONTENT_LENGTH) "标题至少需要 6 个字符" else null
         val messageError = if (state.message.trim().length <= MIN_CONTENT_LENGTH) "正文至少需要 6 个字符" else null
-        val nodeError = if (state.selectedNode == null) "请选择版块" else null
+        val nodeError = when {
+            state.selectedNode == null -> "请选择版块"
+            state.prefixRequired && state.selectedPrefixId == 0L -> "该版块要求选择主题前缀"
+            else -> null
+        }
         if (titleError != null || messageError != null || nodeError != null) {
             _uiState.update {
                 it.copy(titleError = titleError, messageError = messageError, nodeError = nodeError)
@@ -132,6 +177,8 @@ class PostViewModel(
                     nodeId = checkNotNull(state.selectedNode).nodeId,
                     title = state.title.trim(),
                     message = state.message.trim(),
+                    prefixId = state.selectedPrefixId,
+                    attachmentKey = state.attachmentKey,
                 )
             }.onSuccess { result ->
                 draftStorage.clear()
@@ -145,6 +192,35 @@ class PostViewModel(
                     )
                 }
             }
+        }
+    }
+
+    private fun loadPrefixes(nodeId: Long) {
+        viewModelScope.launch {
+            val userId = currentUserId()?.takeIf { it > 0 } ?: return@launch
+            _uiState.update { it.copy(isLoadingConfig = true, submitError = null) }
+            runCatching { repository.prefixes(userId, nodeId) }.fold(
+                onSuccess = { data ->
+                    _uiState.update { state ->
+                        if (state.selectedNode?.nodeId != nodeId) state else {
+                            val prefixes = data.prefixes.filter(ThreadPrefix::isUsable)
+                            state.copy(
+                                prefixes = prefixes,
+                                selectedPrefixId = data.defaultPrefixId.takeIf { id -> prefixes.any { it.prefixId == id } } ?: 0,
+                                prefixRequired = data.required,
+                                isLoadingConfig = false,
+                            )
+                        }
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update { state ->
+                        if (state.selectedNode?.nodeId != nodeId) state else {
+                            state.copy(isLoadingConfig = false, submitError = error.message ?: "前缀加载失败")
+                        }
+                    }
+                },
+            )
         }
     }
 

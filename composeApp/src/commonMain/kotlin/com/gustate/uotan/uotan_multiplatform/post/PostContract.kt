@@ -13,6 +13,13 @@ data class PostUiState(
     val selectedNode: SectionNode? = null,
     val nodePath: List<SectionNode> = emptyList(),
     val isNodeSelectorVisible: Boolean = false,
+    val prefixes: List<ThreadPrefix> = emptyList(),
+    val selectedPrefixId: Long = 0,
+    val prefixRequired: Boolean = false,
+    val attachmentKey: String = "",
+    val uploadedFiles: List<String> = emptyList(),
+    val isLoadingConfig: Boolean = false,
+    val isUploading: Boolean = false,
     val isSubmitting: Boolean = false,
     val titleError: String? = null,
     val messageError: String? = null,
@@ -52,6 +59,48 @@ data class CreatedThread(
 data class CreateThreadData(
     val thread: CreatedThread,
     val state: String,
+)
+
+/** 前缀字段来自 ThreadPrefix verbose API，并附加服务端 groupId。 */
+@Serializable
+data class ThreadPrefix(
+    val prefixId: Long,
+    val prefixGroupId: Long,
+    val displayOrder: Long,
+    val title: String,
+    val description: String = "",
+    val usageHelp: String = "",
+    val isUsable: Boolean,
+    val groupId: Long,
+)
+
+@Serializable
+data class ThreadPrefixData(
+    val nodeId: Long,
+    val required: Boolean,
+    val defaultPrefixId: Long,
+    val prefixes: List<ThreadPrefix>,
+)
+
+@Serializable
+data class PostAttachmentKeyData(
+    val attachmentKey: String,
+    val contentType: String,
+    val context: Map<String, Long>,
+    val attachment: PostAttachment? = null,
+)
+
+@Serializable
+data class PostAttachmentData(
+    val attachmentKey: String,
+    val attachment: PostAttachment,
+)
+
+@Serializable
+data class PostAttachment(
+    val attachmentId: Long,
+    val filename: String,
+    val fileSize: Long,
 )
 
 /** 发布选择器消费 app-threads/nodes 的单层分页响应。 */

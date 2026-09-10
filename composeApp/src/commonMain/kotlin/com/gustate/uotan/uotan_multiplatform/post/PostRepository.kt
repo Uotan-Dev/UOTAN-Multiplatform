@@ -10,15 +10,20 @@ import com.gustate.uotan.uotan_multiplatform.net.api.ApiResp
 import com.gustate.uotan.uotan_multiplatform.net.api.BasicStatus
 import com.gustate.uotan.uotan_multiplatform.net.api.ErrorData
 import com.gustate.uotan.uotan_multiplatform.net.api.json
+import com.gustate.uotan.uotan_multiplatform.resource.data.ResourceUpload
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingStorage
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.Utils.baseApiUrl
 import com.gustate.uotan.uotan_multiplatform.utils.net.BearerTokensStorage
 import com.gustate.uotan.uotan_multiplatform.utils.net.KtorClient
+import io.ktor.client.request.forms.formData
 import io.ktor.client.request.forms.submitForm
+import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
 import io.ktor.http.Parameters
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -28,6 +33,8 @@ import kotlinx.serialization.json.decodeFromJsonElement
 class PostRepository(
     private val nodeRequest: suspend (Map<String, String>) -> JsonElement = ::requestPostNodes,
     private val createRequest: suspend (Int, Map<String, String>) -> String = ::requestCreateThread,
+    private val forumRequest: suspend (Int, Long) -> String = ::requestPrefixes,
+    private val attachmentRequest: suspend (Int, String, Map<String, String>, ResourceUpload) -> String = ::requestPostAttachment,
 ) {
     private val decoder = Json { ignoreUnknownKeys = true }
 
@@ -40,8 +47,11 @@ class PostRepository(
             enablePlaceholders = false,
             maxSize = 100,
         ),
-        pagingSourceFactory = {
-            ContentPagingSource { page, perPage ->
+        pagingSourceFactory = { nodesPagingSource(parentId) },
+    )
+
+    /** 供测试直接验证分层请求和固定页长，不读取 Pager 私有状态。 */
+    internal fun nodesPagingSource(parentId: Long) = ContentPagingSource { page, perPage ->
                 val data = decoder.decodeFromJsonElement(
                     deserializer = PostNodePageData.serializer(),
                     element = nodeRequest(
@@ -54,23 +64,36 @@ class PostRepository(
                 )
                 ContentPage(items = data.nodes, page = data.page)
             }
-        },
+
+    suspend fun prefixes(userId: Int, nodeId: Long): ThreadPrefixData = decodePostData(forumRequest(userId, nodeId))
+
+    /** 创建 thread purpose Key 时首文件一并上传，并由服务端锁定 node_id 上下文。 */
+    suspend fun createAttachmentKey(userId: Int, nodeId: Long, upload: ResourceUpload): PostAttachmentKeyData = decodePostData(
+        attachmentRequest(userId, "attachment-key", mapOf("purpose" to "thread", "context_id" to nodeId.toString()), upload),
     )
 
-    /** 仅发送后端已确认的 node_id/title/message；默认主题类型由 XF 论坛配置决定。 */
+    suspend fun uploadAttachment(userId: Int, attachmentKey: String, upload: ResourceUpload): PostAttachmentData = decodePostData(
+        attachmentRequest(userId, "attachment", mapOf("attachment_key" to attachmentKey), upload),
+    )
+
+    /** 发布追加 prefix_id/attachment_key；空值不发送，保持 Creator 原生默认语义。 */
     suspend fun createThread(
         userId: Int,
         nodeId: Long,
         title: String,
         message: String,
+        prefixId: Long = 0,
+        attachmentKey: String = "",
     ): CreateThreadData = decodeCreateThreadResponse(
         body = createRequest(
             userId,
-            mapOf(
-                "node_id" to nodeId.toString(),
-                "title" to title,
-                "message" to message,
-            ),
+            buildMap {
+                put("node_id", nodeId.toString())
+                put("title", title)
+                put("message", message)
+                prefixId.takeIf { it > 0 }?.let { put("prefix_id", it.toString()) }
+                attachmentKey.takeIf(String::isNotBlank)?.let { put("attachment_key", it) }
+            },
         ),
     )
 }
@@ -82,7 +105,9 @@ class PostApiException(
 ) : Exception(message)
 
 /** 解码 POST app-threads/threads 的统一响应与真实 data 字段。 */
-internal fun decodeCreateThreadResponse(body: String): CreateThreadData {
+internal fun decodeCreateThreadResponse(body: String): CreateThreadData = decodePostData(body)
+
+internal inline fun <reified T> decodePostData(body: String): T {
     val envelope = json.decodeFromString<ApiResp<JsonElement>>(string = body)
     if (envelope.status != BasicStatus.SUCCESS) {
         val error = runCatching { json.decodeFromJsonElement<ErrorData>(json = envelope.data) }.getOrNull()
@@ -125,6 +150,30 @@ private suspend fun requestCreateThread(
         )
     return response.bodyAsText()
 }
+
+/** 前缀读取与附件 multipart 都要求 JWT，文件仅以内存字节上传。 */
+private suspend fun requestPrefixes(userId: Int, nodeId: Long): String = KtorClient.getUserClient(userId)
+    .get("$baseApiUrl/app-forums/$nodeId/prefixes").bodyAsText()
+
+private suspend fun requestPostAttachment(
+    userId: Int,
+    path: String,
+    parameters: Map<String, String>,
+    upload: ResourceUpload,
+): String = KtorClient.getUserClient(userId).submitFormWithBinaryData(
+    url = "$baseApiUrl/app-thread/$path",
+    formData = formData {
+        parameters.forEach { (name, value) -> append(name, value) }
+        append(
+            "attachment",
+            upload.bytes,
+            Headers.build {
+                append(HttpHeaders.ContentType, upload.contentType)
+                append(HttpHeaders.ContentDisposition, "filename=\"${upload.fileName.replace("\"", "")}\"")
+            },
+        )
+    },
+).bodyAsText()
 
 /** 发布草稿适配现有跨平台设置存储。 */
 class PostDraftStorage(private val storage: SettingStorage = SettingStorage()) {

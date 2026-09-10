@@ -22,7 +22,7 @@ class PostRepositoryTest {
             },
             createRequest = { _, _ -> error("not used") },
         )
-        val source = repository.nodes(parentId = 10).pagingSourceFactory()
+        val source = repository.nodesPagingSource(parentId = 10)
         val page = assertIs<PagingSource.LoadResult.Page<Int, SectionNode>>(
             source.load(
                 PagingSource.LoadParams.Refresh(
@@ -37,7 +37,7 @@ class PostRepositoryTest {
         assertEquals(expected = 11L, actual = page.data.single().nodeId)
     }
 
-    /** 发布请求仅包含服务端已确认的三个必需字段，不猜 type、前缀或附件字段。 */
+    /** 发布请求按需追加服务端已确认的前缀与附件 Key，不发送空可选字段。 */
     @Test
     fun createThreadSendsOnlyConfirmedFields() = runTest {
         var actualUserId = 0
@@ -64,6 +64,38 @@ class PostRepositoryTest {
         assertEquals(expected = "11", actual = actual["node_id"])
         assertEquals(expected = 99L, actual = result.thread.threadId)
         assertEquals(expected = "visible", actual = result.state)
+    }
+
+    @Test
+    fun createThreadAppendsPrefixAndAttachmentKey() = runTest {
+        var actual = emptyMap<String, String>()
+        val repository = PostRepository(
+            nodeRequest = { error("not used") },
+            createRequest = { _, parameters -> actual = parameters; successFixture },
+        )
+        repository.createThread(
+            userId = 3059,
+            nodeId = 11,
+            title = "真实主题标题",
+            message = "真实主题正文",
+            prefixId = 7,
+            attachmentKey = "key-1",
+        )
+        assertEquals("7", actual["prefix_id"])
+        assertEquals("key-1", actual["attachment_key"])
+    }
+
+    @Test
+    fun prefixesDecodeVerboseCamelCaseFields() = runTest {
+        val repository = PostRepository(
+            nodeRequest = { error("not used") },
+            createRequest = { _, _ -> error("not used") },
+            forumRequest = { _, _ -> prefixFixture },
+        )
+        val data = repository.prefixes(3059, 11)
+        assertEquals(true, data.required)
+        assertEquals(7L, data.prefixes.single().prefixId)
+        assertEquals(true, data.prefixes.single().isUsable)
     }
 
     /** 字段或权限错误保留统一 errorCode 与后端业务文案。 */
@@ -96,5 +128,6 @@ class PostRepositoryTest {
               "httpCode":400,"errorCode":"content_error","message":"请输入有效的主题标题"
             }}
         """.trimIndent()
+        val prefixFixture = """{"status":"success","userId":3059,"data":{"nodeId":11,"required":true,"defaultPrefixId":7,"prefixes":[{"prefixId":7,"prefixGroupId":2,"displayOrder":1,"materializedOrder":1,"title":"求助","description":"","usageHelp":"","isUsable":true,"groupId":2}]}}"""
     }
 }

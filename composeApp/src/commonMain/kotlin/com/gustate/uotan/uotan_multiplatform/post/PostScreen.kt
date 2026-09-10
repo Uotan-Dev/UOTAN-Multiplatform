@@ -40,6 +40,7 @@ import androidx.navigation.NavController
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionNode
+import com.gustate.uotan.uotan_multiplatform.resource.publish.rememberResourceFilePicker
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
@@ -74,6 +75,7 @@ fun PostScreen(
     val nodes = viewModel.nodes.collectAsLazyPagingItems()
     val topBarState = rememberTopBarState()
     val successText = stringResource(resource = Res.string.published_successfully)
+    val pickAttachment = rememberResourceFilePicker { upload -> upload?.let(viewModel::uploadAttachment) }
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -110,6 +112,8 @@ fun PostScreen(
                     onMessageChange = viewModel::updateMessage,
                     onInsertMarkup = viewModel::insertMarkup,
                     onSelectNode = viewModel::openNodeSelector,
+                    onSelectPrefix = viewModel::selectPrefix,
+                    onPickAttachment = pickAttachment,
                     onSubmit = viewModel::submit,
                 )
             }
@@ -165,6 +169,8 @@ private fun PostForm(
     onMessageChange: (String) -> Unit,
     onInsertMarkup: (String, String) -> Unit,
     onSelectNode: () -> Unit,
+    onSelectPrefix: (Long) -> Unit,
+    onPickAttachment: () -> Unit,
     onSubmit: () -> Unit,
 ) {
     Column(
@@ -200,6 +206,19 @@ private fun PostForm(
             }
         }
         state.nodeError?.let { FieldError(text = it) }
+        if (state.isLoadingConfig) {
+            Text(text = "正在读取版块发布配置…", color = uotanColors.onCardSecondary)
+        }
+        if (state.prefixes.isNotEmpty()) {
+            Text(text = if (state.prefixRequired) "主题前缀（必选）" else "主题前缀", color = uotanColors.onCardSecondary)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                state.prefixes.forEach { prefix ->
+                    TextButton(onClick = { onSelectPrefix(prefix.prefixId) }, enabled = !state.isSubmitting) {
+                        Text(text = if (state.selectedPrefixId == prefix.prefixId) "✓ ${prefix.title}" else prefix.title)
+                    }
+                }
+            }
+        }
         PostTextField(
             value = state.title,
             onValueChange = onTitleChange,
@@ -224,6 +243,15 @@ private fun PostForm(
                     enabled = !state.isSubmitting,
                 ) { Text(text = label) }
             }
+        }
+        TextButton(
+            onClick = onPickAttachment,
+            enabled = state.selectedNode != null && !state.isUploading && !state.isSubmitting,
+        ) {
+            Text(text = if (state.isUploading) "附件上传中…" else "添加附件")
+        }
+        state.uploadedFiles.forEach { fileName ->
+            Text(text = "附件：$fileName", color = uotanColors.onCardSecondary)
         }
         PostTextField(
             value = state.message,
