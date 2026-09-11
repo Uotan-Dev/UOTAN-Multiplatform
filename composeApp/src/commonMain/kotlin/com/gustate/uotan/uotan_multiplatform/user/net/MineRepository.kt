@@ -26,7 +26,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 
-/** 个人页 API 仓库；只使用 UotanExtra 已实现的 JWT 接口。 */
+/**
+ * 个人页 API 仓库
+ */
 class MineRepository(
     private val request: suspend (UserId, String, String, Map<String, String>) -> String =
         ::requestMineApi,

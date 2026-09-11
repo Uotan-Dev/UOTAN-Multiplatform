@@ -59,6 +59,7 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledTonalButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
+import com.gustate.uotan.uotan_multiplatform.user.model.ClockInStats
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
@@ -162,7 +163,7 @@ private fun MineContent(
             onLogin = onLogin,
             onSettings = onSettings,
         )
-        is MineLoginState.Authenticated -> MineAuthenticatedContent(
+        is MineLoginState.Authenticated -> MineAuthedContent(
             modifier = modifier,
             state = state,
             onIntent = onIntent,
@@ -210,7 +211,7 @@ private fun MineGuestContent(
 
 /** 组合资料头、快捷入口、错误状态和帖子列表，并在接近末尾时请求下一页。 */
 @Composable
-private fun MineAuthenticatedContent(
+private fun MineAuthedContent(
     modifier: Modifier,
     state: MineUiState,
     onIntent: (MineIntent) -> Unit,
@@ -344,7 +345,7 @@ private fun MineAuthenticatedContent(
 @Composable
 private fun MineProfileHeader(
     profile: Mine?,
-    stats: com.gustate.uotan.uotan_multiplatform.user.model.ClockInStats?,
+    stats: ClockInStats?,
     isRefreshing: Boolean,
     resourceCount: Int?,
     isClockingIn: Boolean,
@@ -358,7 +359,6 @@ private fun MineProfileHeader(
         modifier = Modifier
             .fillMaxWidth()
             .background(color = uotanColors.card)
-            .statusBarsPadding()
             .padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 24.dp),
     ) {
         // 大窗口使用 l 图，小窗口使用 m 图；空值和加载失败都由卡片色安全兜底。
