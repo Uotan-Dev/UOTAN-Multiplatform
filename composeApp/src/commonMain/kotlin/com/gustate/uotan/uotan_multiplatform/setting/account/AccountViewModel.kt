@@ -50,7 +50,7 @@ class AccountViewModel(
         refresh()
     }
 
-    /** 优先展示缓存，再读取 app-threads/me 的本人完整资料。 */
+    /** 优先展示缓存，再读取 app-users/me 的本人完整资料。 */
     fun refresh() {
         if (_uiState.value.isLoading && _uiState.value.userId != null) return
         viewModelScope.launch {

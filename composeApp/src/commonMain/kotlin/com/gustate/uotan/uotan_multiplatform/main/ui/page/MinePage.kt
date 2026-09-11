@@ -39,6 +39,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -353,13 +354,30 @@ private fun MineProfileHeader(
     onEditProfile: () -> Unit,
 ) {
     val checkedIn = stats?.week?.today?.checkedIn == true
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .background(color = uotanColors.card)
             .statusBarsPadding()
             .padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 24.dp),
     ) {
+        // 大窗口使用 l 图，小窗口使用 m 图；空值和加载失败都由卡片色安全兜底。
+        val bannerUrl = if (maxWidth >= 600.dp) {
+            profile?.profileBannerUrls?.l ?: profile?.profileBannerUrls?.m
+        } else {
+            profile?.profileBannerUrls?.m ?: profile?.profileBannerUrls?.l
+        }
+        if (!bannerUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = bannerUrl,
+                contentDescription = null,
+                modifier = Modifier.matchParentSize().alpha(0.34f),
+                contentScale = ContentScale.Crop,
+            )
+            Box(
+                modifier = Modifier.matchParentSize().background(color = uotanColors.card.copy(alpha = 0.64f)),
+            )
+        }
         Column(
             modifier = Modifier
                 .widthIn(max = 960.dp)

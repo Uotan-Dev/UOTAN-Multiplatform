@@ -3,7 +3,7 @@ package com.gustate.uotan.uotan_multiplatform.user.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** 当前登录用户的可缓存资料；字段与 app-threads/me 的 profile 数据保持一致。 */
+/** 用户域返回的可缓存资料；本人和公开用户接口共用此模型。 */
 @Serializable
 data class Mine(
     val userId: Int,
@@ -27,6 +27,7 @@ data class Mine(
     val conversationsUnread: Long = 0,
     val timezone: String = "",
     val languageId: Long = 0,
+    val profileBannerUrls: ProfileBannerUrls? = null,
     val birthday: AccountBirthday? = null,
     val privacy: AccountPrivacy? = null,
 )
@@ -83,4 +84,11 @@ data class ClockInRecord(
     val clockinAt: Long,
     @SerialName("is_makeup")
     val isMakeup: Int,
+)
+
+/** 个人空间背景图的响应地址；窗口较宽时优先使用大图。 */
+@Serializable
+data class ProfileBannerUrls(
+    val l: String? = null,
+    val m: String? = null,
 )

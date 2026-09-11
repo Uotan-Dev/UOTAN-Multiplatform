@@ -23,6 +23,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Parameters
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 
 /** 个人页 API 仓库；只使用 UotanExtra 已实现的 JWT 接口。 */
@@ -31,9 +32,21 @@ class MineRepository(
         ::requestMineApi,
 ) {
     /** 读取当前 Token 对应用户资料。 */
-    suspend fun profile(userId: UserId): MineProfileData = decodeMineResponse(
-        body = request(userId, "GET", "app-threads/me", emptyMap()),
+    suspend fun profile(userId: UserId): MineProfileData = decodeMineProfile(
+        body = request(userId, "GET", "app-users/me", emptyMap()),
     )
+
+    /** 按用户域真实响应解码，允许本人接口返回 user、兼容迁移期 profile 夹具。 */
+    private fun decodeMineProfile(body: String): MineProfileData {
+        val envelope = json.decodeFromString<ApiResp<JsonElement>>(string = body)
+        if (envelope.status != BasicStatus.SUCCESS) {
+            val error = runCatching { json.decodeFromJsonElement<ErrorData>(json = envelope.data) }.getOrNull()
+            throw MineApiException(error?.errorCode ?: "unknown_error", error?.message ?: "用户接口返回失败")
+        }
+        val data = envelope.data.jsonObject
+        val user = data["user"] ?: data["profile"] ?: envelope.data
+        return MineProfileData(json.decodeFromJsonElement(user))
+    }
 
     /** 按用户 ID 分页读取主题，保持旧个人页“我的帖子”语义。 */
     suspend fun threads(
@@ -94,7 +107,7 @@ class MineRepository(
             }
         }
         return decodeMineResponse(
-            body = request(userId, "POST", "app-account/profile", parameters),
+            body = request(userId, "POST", "app-users/profile", parameters),
         )
     }
 
@@ -106,7 +119,7 @@ class MineRepository(
         body = request(
             userId,
             "POST",
-            "app-account/settings",
+            "app-users/settings",
             buildMap {
                 update.timezone?.let { put("timezone", it) }
                 update.languageId?.let { put("language_id", it.toString()) }
@@ -121,8 +134,7 @@ class MineRepository(
     )
 }
 
-/** 资料响应 data 的实际包裹层。 */
-@Serializable
+/** 用户域资料响应；兼容后端以 user 或 profile 命名的 data 包裹层。 */
 data class MineProfileData(val profile: Mine)
 
 /** 帖子列表响应 data 的实际包裹层。 */
