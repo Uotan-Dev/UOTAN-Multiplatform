@@ -36,6 +36,8 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.card.Thread
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -49,12 +51,12 @@ import uotan_multiplatform.composeapp.generated.resources.retry
 fun HomePage(
     viewModel: HomeViewModel,
     contentPadding: PaddingValues,
-    hazeState: HazeState,
     onPost: () -> Unit,
     onSearch: () -> Unit,
     onOpenThread: (Long) -> Unit,
 ) {
     val backdrop = rememberLayerBackdrop()
+    val hazeState = rememberHazeState()
     val latest = viewModel.latest.collectAsLazyPagingItems()
     val recommended = viewModel.recommended.collectAsLazyPagingItems()
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { 2 })
@@ -68,7 +70,8 @@ fun HomePage(
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
-                .layerBackdrop(backdrop)
+                .hazeSource(state = hazeState)
+                .layerBackdrop(backdrop = backdrop)
                 .fillMaxSize(),
         ) { page ->
             HomeThreadList(

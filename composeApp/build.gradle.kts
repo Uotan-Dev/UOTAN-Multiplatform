@@ -47,6 +47,8 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.datastore.core)
             implementation(libs.androidx.datastore.preferences)
+            implementation(libs.ui.tooling.preview)
+            implementation(libs.ui.tooling)
         }
         commonMain.dependencies {
             // AndroidX/Paging Apache-2.0：内容列表统一使用跨平台 Paging 3。

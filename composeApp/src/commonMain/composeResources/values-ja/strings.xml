@@ -90,6 +90,11 @@
     <string name="device_info_missing">デバイス情報が不足しています。アプリのバージョンが古いか、アプリに不具合が発生している可能性があります。アプリを更新して再度お試しください。解決しない場合は開発者にお問い合わせください。</string>
     <string name="enter_credentials">ユーザー名とパスワードを入力してください。</string>
 
+    <!-- 用户信息相关 -->
+    <string name="avatar_description">%1$sのアイコン</string>
+    <string name="unknown_user">不明なユーザー</string>
+    <string name="avatar_loading_description">ユーザー情報を読み込み中</string>
+
     <string name="received_likes">受け取ったいいね</string>
     <string name="follow_me">私の</string>
     <string name="system_message">システムメッセージ</string>

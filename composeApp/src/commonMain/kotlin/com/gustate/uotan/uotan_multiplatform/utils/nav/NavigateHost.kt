@@ -108,8 +108,7 @@ fun NavigateHost(
 
         composable(route = NavDestination.Settings.route) {
             SettingScreen(
-                hazeState = hazeState,
-                navController
+                navController = navController
             )
         }
         composable<NavDestination.Setting> { backStackEntry ->

@@ -53,11 +53,15 @@ object KtorClient {
                                     ?.refreshToken
                                     ?: return@refreshTokens null
                                 try {
-                                    val response = client.post(
+                                    /**
+                                     * 刷新请求必须使用不带 Auth 插件的客户端
+                                     * Bearer Provider 会移除请求中已有的 Authorization
+                                     * 导致携带 Refresh Token 的刷新请求被后端判定为缺少令牌
+                                     */
+                                    val response = publicClient.post(
                                         urlString = "$baseApiUrl/app-auth/refresh"
                                     ) {
                                         bearerAuth(token = refreshToken)
-                                        markAsRefreshTokenRequest()
                                     }
                                     val refreshResult = AuthRepo
                                         .handleRefreshResponse(response = response)

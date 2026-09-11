@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -35,10 +36,14 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarStat
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.BaseDialog
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.DialogButtonConfig
+import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.overScrollVertical
 import com.gustate.uotan.uotan_multiplatform.ui.widget.option.OptionGroup
 import com.gustate.uotan.uotan_multiplatform.ui.widget.option.RichOption
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.systemTopInsetDp
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -48,11 +53,11 @@ import uotan_multiplatform.composeapp.generated.resources.settings
 /** 设置根页沿用 ThemeScreen 的折叠顶栏与 Option 分组，并补齐账户状态和退出闭环。 */
 @Composable
 fun SettingScreen(
-    hazeState: HazeState,
     navController: NavController,
     viewModel: SettingViewModel = viewModel { SettingViewModel() },
 ) {
     val state by viewModel.uiState.collectAsState()
+    val hazeState = rememberHazeState()
     val topBarState = rememberTopBarState()
     var showLogoutConfirm by remember { mutableStateOf(value = false) }
 
@@ -69,14 +74,25 @@ fun SettingScreen(
     }
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(color = uotanColors.background),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = uotanColors.background),
     ) {
         val wide = maxWidth >= 720.dp
         val grouped = SettingType.groupedSettings.values.toList()
         LazyColumn(
-            modifier = Modifier.fillMaxSize()
-                .nestedScroll(connection = topBarState.nestedScrollConnection),
-            contentPadding = PaddingValues(top = scrollableHeight, bottom = 24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .hazeSource(state = hazeState)
+                .overScrollVertical()
+                .nestedScroll(
+                    connection = topBarState
+                        .nestedScrollConnection
+                ),
+            contentPadding = PaddingValues(
+                top = topBarState.appBarHeight+ systemTopInsetDp(),
+                bottom = 24.dp
+            ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item(key = "account") {

@@ -90,6 +90,11 @@
     <string name="device_info_missing">Device information is missing. Your app may be outdated or malfunctioning. Please update the app and try again. If the problem persists, contact the developer.</string>
     <string name="enter_credentials">Please enter your username and password.</string>
 
+    <!-- 用户信息相关 -->
+    <string name="avatar_description">%1$s’s avatar</string>
+    <string name="unknown_user">Unknown user</string>
+    <string name="avatar_loading_description">Loading user info</string>
+
     <string name="received_likes">Received likes</string>
     <string name="follow_me">Follow me</string>
     <string name="system_message">System message</string>

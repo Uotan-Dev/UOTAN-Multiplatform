@@ -78,6 +78,7 @@ import kotlin.math.roundToInt
 fun TopAppBar(
     modifier: Modifier = Modifier,
     hazeState: HazeState,
+    blurBkgAlpha: Float = 1f,
     topBarState: TopBarState,
     title: String = stringResource(resource = Res.string.app_name),
     backgroundPainter: Painter? = null,
@@ -169,7 +170,11 @@ fun TopAppBar(
         modifier = modifier
             .hazeBlur(
                 input = HazeInput.Sources(state = hazeState),
-                style = uotanBlurStyles.topBarBlurStyle()
+                style = uotanBlurStyles
+                    .topBarBlurStyle()
+                    .then {
+                        alpha(alpha = blurBkgAlpha)
+                    }
             )
     ) {
         Box(

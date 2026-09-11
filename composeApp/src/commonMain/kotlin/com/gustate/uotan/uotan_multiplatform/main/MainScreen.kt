@@ -102,7 +102,6 @@ fun MainScreen(
                 HOME -> HomePage(
                     viewModel = homeViewModel,
                     contentPadding = contentPadding,
-                    hazeState = hazeState,
                     onPost = {
                         navController.navigate(route = NavDestination.Post.route)
                     },
@@ -137,66 +136,11 @@ fun MainScreen(
                     },
                 )
                 ME -> MinePage(
+                    modifier = Modifier,
                     navController = navController,
-                    modifier = Modifier.padding(paddingValues = contentPadding),
+                    contentPadding = contentPadding,
                 )
             }
         }
     }
-
-    /*Box(
-        modifier = Modifier
-            .background(color = uotanColors.background)
-            .fillMaxSize()
-    ) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .hazeSource(hazeState)
-                .layerBackdrop(backdrop)
-                .fillMaxSize(),
-            userScrollEnabled = false
-        ) { page ->
-            when (entries[page]) {
-                HOME -> HomePage(viewModel = homeViewModel)
-                SECTION -> SectionPage(
-                    modifier = Modifier,
-                    viewModel = sectionViewModel
-                )
-                MESSAGE -> MessagePage()
-                RES -> ResourcePage()
-                ME -> MinePage(navController = navController)
-            }
-        }
-        NavigationBar(
-            modifier = Modifier
-                .align(Alignment.BottomCenter),
-            selectedTabIndex = { pagerState.currentPage },
-            onTabSelected = {
-                scope.launch {
-                    pagerState.animateScrollToPage(page = it)
-                }
-            },
-            backdrop = backdrop,
-            hazeState = hazeState,
-            tabsCount = entries.size,
-            paddingValues = WindowInsets.systemBars.asPaddingValues()
-        ) {
-            entries.forEachIndexed { index, navigate ->
-                val isSelected = pagerState.currentPage == index
-                NavigationItem(
-                    modifier = Modifier,
-                    selected = isSelected,
-                    icon = painterResource(resource = navigate.icon),
-                    contentDestination = stringResource(resource = navigate.label),
-                    label = stringResource(resource = navigate.label),
-                    onClick = {
-                        scope.launch {
-                            pagerState.animateScrollToPage(page = index)
-                        }
-                    }
-                )
-            }
-        }
-    }*/
 }

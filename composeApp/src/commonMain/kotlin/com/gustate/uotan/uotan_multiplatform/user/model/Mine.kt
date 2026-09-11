@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 data class Mine(
     val userId: Int,
     val username: String,
-    val avatarUrl: String,
+    val avatarUrls: AvatarUrls = AvatarUrls(),
     val userTitle: String,
     val registerDate: Long,
     val messageCount: Long,
@@ -84,6 +84,16 @@ data class ClockInRecord(
     val clockinAt: Long,
     @SerialName("is_makeup")
     val isMakeup: Int,
+)
+
+/** XF 用户 API 返回的多尺寸头像地址；页面按窗口和组件用途选择尺寸。 */
+@Serializable
+data class AvatarUrls(
+    val s: String? = null,
+    val m: String? = null,
+    val l: String? = null,
+    val o: String? = null,
+    val h: String? = null,
 )
 
 /** 个人空间背景图的响应地址；窗口较宽时优先使用大图。 */

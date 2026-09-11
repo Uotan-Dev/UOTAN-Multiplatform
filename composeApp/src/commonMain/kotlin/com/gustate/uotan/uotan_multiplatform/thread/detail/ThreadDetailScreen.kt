@@ -1,44 +1,91 @@
 package com.gustate.uotan.uotan_multiplatform.thread.detail
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import com.gustate.uotan.uotan_multiplatform.resource.publish.rememberResourceFilePicker
+import com.gustate.uotan.uotan_multiplatform.thread.content.UotanContent
+import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanThemes
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.openUrl
+import com.gustate.uotan.uotan_multiplatform.utils.shareText
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.capsule.ContinuousRoundedRectangle
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
+import uotan_multiplatform.composeapp.generated.resources.Res
+import uotan_multiplatform.composeapp.generated.resources.mine_avatar_placeholder
 
-/** 旧主题卡片打开 canonical 网页；本页改由 app-thread 原生详情承接分页与写操作。 */
+/** 帖子详情入口：根据主题和窗口宽度切换 Gustate、iOS Liquid Glass 与 MD3E 布局。 */
 @Composable
 fun ThreadDetailScreen(
     navController: NavController,
@@ -46,95 +93,1037 @@ fun ThreadDetailScreen(
     viewModel: ThreadDetailViewModel,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val theme = uotanThemes.themeType
+    val backdrop = rememberLayerBackdrop()
+    val topBarState = rememberTopBarState()
+    val postsState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var showMoreMenu by remember { mutableStateOf(false) }
+    var showReportDialog by remember { mutableStateOf(false) }
+    var reportPostId by remember { mutableStateOf<Long?>(null) }
+    var reportReason by remember { mutableStateOf("") }
     val pickAttachment = rememberResourceFilePicker { upload ->
         upload?.let { viewModel.onIntent(ThreadDetailIntent.Upload(it)) }
     }
-    Box(Modifier.fillMaxSize().background(uotanColors.background)) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 12.dp, top = scrollableHeight, end = 12.dp, bottom = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            state.thread?.let { thread ->
-                item("thread") {
-                    Column(Modifier.widthIn(max = 960.dp).fillMaxWidth().padding(vertical = 8.dp)) {
-                        thread.prefix?.let { Text(it, color = uotanColors.filledButton) }
-                        Text(thread.title, color = uotanColors.onBackgroundPrimary, fontWeight = FontWeight.Bold)
-                        Text("${thread.username} · ${thread.viewCount} 浏览 · ${thread.replyCount} 回复", color = uotanColors.onBackgroundSecondary)
-                    }
-                }
-            }
-            if (state.isLoading && state.posts.isEmpty()) item("loading") { CircularProgressIndicator() }
-            items(state.posts, key = ThreadPost::postId) { post ->
-                PostCard(
-                    post = post,
-                    onReact = { viewModel.onIntent(ThreadDetailIntent.Like(post.postId, post.isReactedTo && post.visitorReactionId == 1L)) },
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(uotanColors.background)
+            .hazeSource(hazeState)
+            .clipToBounds(),
+    ) {
+        val isPad = maxWidth >= 840.dp
+        val thread = state.thread
+        val openAuthor: () -> Unit = {
+            val url = thread?.author?.viewUrl?.takeIf(String::isNotBlank)
+            if (url != null) openUrl(absoluteForumUrl(url))
+        }
+        val shareThread: () -> Unit = {
+            val url = thread?.viewUrl?.takeIf(String::isNotBlank)
+            if (url != null) shareText("【${thread.title} - UOTAN】 ${absoluteForumUrl(url)}")
+        }
+        val toggleLike: () -> Unit = {
+            val post = state.posts.firstOrNull()
+            if (post != null) {
+                viewModel.onIntent(
+                    ThreadDetailIntent.Like(
+                        postId = post.postId,
+                        unlike = post.isReactedTo && post.visitorReactionId == 1L,
+                    ),
                 )
             }
-            state.error?.let { error ->
-                item("error") {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(error, color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = { viewModel.onIntent(ThreadDetailIntent.Retry) }) { Text("重试") }
+        }
+
+        if (theme == ThemeType.Ios) {
+            // iOS 页面按用户要求使用独立胶囊，不绘制整块顶栏背景。
+            IosThreadTopControls(
+                backdrop = backdrop,
+                hazeState = hazeState,
+                username = thread?.username.orEmpty(),
+                avatarUrl = thread?.author?.avatarUrls?.o
+                    ?: thread?.author?.avatarUrls?.l,
+                isBookmarked = state.isBookmarked,
+                isBookmarkLoading = state.isUpdatingBookmark,
+                onBack = { navController.popBackStack() },
+                onAuthor = openAuthor,
+                onBookmark = { viewModel.onIntent(ThreadDetailIntent.ToggleBookmark) },
+            )
+        } else if (theme == ThemeType.Material) {
+            // MD3E 使用 Material 3 居中顶栏和标准操作按钮。
+            Md3ThreadTopBar(
+                modifier = Modifier.align(Alignment.TopCenter),
+                hazeState = hazeState,
+                title = thread?.title ?: "主题详情",
+                authorCanFollow = thread?.authorCanFollow == true,
+                isAuthorFollowed = state.isAuthorFollowed,
+                isUpdatingFollow = state.isUpdatingFollow,
+                isBookmarked = state.isBookmarked,
+                isUpdatingBookmark = state.isUpdatingBookmark,
+                onBack = { navController.popBackStack() },
+                onFollow = { viewModel.onIntent(ThreadDetailIntent.ToggleAuthorFollow) },
+                onBookmark = { viewModel.onIntent(ThreadDetailIntent.ToggleBookmark) },
+            )
+        } else {
+            TopAppBar(
+                modifier = Modifier.align(Alignment.TopCenter),
+                hazeState = hazeState,
+                topBarState = topBarState,
+                title = thread?.title ?: "主题详情",
+                expandHeight = scrollableHeight,
+                onLeftIconClick = { navController.popBackStack() },
+                rightIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(
+                            onClick = { viewModel.onIntent(ThreadDetailIntent.ToggleAuthorFollow) },
+                            enabled = !state.isUpdatingFollow && thread?.authorCanFollow == true,
+                        ) {
+                            Text(
+                                when {
+                                    state.isUpdatingFollow -> "处理中"
+                                    state.isAuthorFollowed -> "已关注"
+                                    else -> "关注"
+                                },
+                            )
+                        }
+                        TextButton(
+                            onClick = { viewModel.onIntent(ThreadDetailIntent.ToggleBookmark) },
+                            enabled = !state.isUpdatingBookmark &&
+                                (thread?.canBookmark == true || state.isBookmarked),
+                        ) {
+                            Text(if (state.isBookmarked) "已收藏" else "收藏")
+                        }
                     }
-                }
-            }
-            if (state.hasMore) item("more") {
-                Button(onClick = { viewModel.onIntent(ThreadDetailIntent.LoadMore) }, enabled = !state.isLoadingMore) {
-                    if (state.isLoadingMore) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("加载更多帖子")
-                }
-            }
-            if (state.thread?.canReply == true) item("reply") {
-                Column(Modifier.widthIn(max = 960.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = state.reply,
-                        onValueChange = { viewModel.onIntent(ThreadDetailIntent.UpdateReply(it)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("回复") },
-                        minLines = 4,
-                        enabled = !state.isReplying,
+                },
+            )
+        }
+
+        if (isPad && theme == ThemeType.Uotan) {
+            GustatePadLayout(
+                modifier = Modifier.fillMaxSize(),
+                state = state,
+                hazeState = hazeState,
+                backdrop = backdrop,
+                listState = postsState,
+                topBarState = topBarState,
+                onIntent = viewModel::onIntent,
+                onAuthor = openAuthor,
+                onShare = shareThread,
+                onLike = toggleLike,
+                onMore = { showMoreMenu = true },
+                onLoadMore = { viewModel.onIntent(ThreadDetailIntent.LoadMore) },
+                isMoreMenuVisible = showMoreMenu,
+                onDismissMore = { showMoreMenu = false },
+                onReport = {
+                    showMoreMenu = false
+                    reportPostId = it
+                    showReportDialog = true
+                },
+                onAttach = pickAttachment,
+                onShowComments = {
+                    scope.launch { postsState.animateScrollToItem(0) }
+                },
+            )
+        } else {
+            ThreadPostList(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (theme != ThemeType.Ios) {
+                            Modifier.nestedScroll(topBarState.nestedScrollConnection)
+                        } else Modifier,
                     )
-                    state.uploadedFiles.forEach { Text("附件：$it", color = uotanColors.onBackgroundSecondary) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = pickAttachment, enabled = !state.isUploading && !state.isReplying) {
-                            Text(if (state.isUploading) "上传中…" else "添加附件")
-                        }
-                        Button(onClick = { viewModel.onIntent(ThreadDetailIntent.Reply) }, enabled = !state.isReplying) {
-                            Text(if (state.isReplying) "发送中…" else "回复")
-                        }
+                    .layerBackdrop(backdrop),
+                state = state,
+                hazeState = hazeState,
+                listState = postsState,
+                isPad = isPad,
+                theme = theme,
+                topPadding = when (theme) {
+                    ThemeType.Ios -> 88.dp
+                    ThemeType.Material -> 64.dp
+                    else -> scrollableHeight
+                },
+                onIntent = viewModel::onIntent,
+                onAuthor = openAuthor,
+                onMore = { showMoreMenu = true },
+                onLoadMore = { viewModel.onIntent(ThreadDetailIntent.LoadMore) },
+                isMoreMenuVisible = showMoreMenu,
+                onDismissMore = { showMoreMenu = false },
+                onReport = {
+                    showMoreMenu = false
+                    reportPostId = it
+                    showReportDialog = true
+                },
+                onAttach = pickAttachment,
+                onFollow = { viewModel.onIntent(ThreadDetailIntent.ToggleAuthorFollow) },
+            )
+        }
+
+        if (theme == ThemeType.Uotan) {
+            GustatePhoneBottomBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                state = state,
+                hazeState = hazeState,
+                onReplyChange = { viewModel.onIntent(ThreadDetailIntent.UpdateReply(it)) },
+                onReply = { viewModel.onIntent(ThreadDetailIntent.Reply) },
+                onAttach = pickAttachment,
+                onLike = toggleLike,
+                onShare = shareThread,
+                onShowComments = {
+                    scope.launch {
+                        postsState.animateScrollToItem(2.coerceAtMost(state.posts.size))
+                    }
+                },
+            )
+        } else if (theme == ThemeType.Ios) {
+            IosReplyBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                backdrop = backdrop,
+                hazeState = hazeState,
+                state = state,
+                onReplyChange = { viewModel.onIntent(ThreadDetailIntent.UpdateReply(it)) },
+                onReply = { viewModel.onIntent(ThreadDetailIntent.Reply) },
+                onLike = toggleLike,
+                onShare = shareThread,
+                onShowComments = {
+                    scope.launch {
+                        postsState.animateScrollToItem(2.coerceAtMost(state.posts.size))
+                    }
+                },
+            )
+        } else {
+            Md3ThreadActionBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                hazeState = hazeState,
+                state = state,
+                onLike = toggleLike,
+                onShare = shareThread,
+                onShowComments = {
+                    scope.launch {
+                        postsState.animateScrollToItem(2.coerceAtMost(state.posts.size))
+                    }
+                },
+            )
+        }
+
+        if (showReportDialog) {
+            ReportDialog(
+                hazeState = hazeState,
+                reason = reportReason,
+                isReporting = state.isReporting,
+                onReasonChange = { reportReason = it },
+                onDismiss = { showReportDialog = false },
+                onSubmit = {
+                    reportPostId?.let { postId ->
+                        viewModel.onIntent(ThreadDetailIntent.Report(postId, reportReason))
+                    }
+                    showReportDialog = false
+                    reportReason = ""
+                },
+            )
+        }
+    }
+}
+
+/** Gustate 手机布局：帖子流占据主体，固定底部栏承接回复、点赞、评论和分享。 */
+@Composable
+private fun ThreadPostList(
+    modifier: Modifier,
+    state: ThreadDetailUiState,
+    hazeState: HazeState,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    isPad: Boolean,
+    theme: ThemeType,
+    topPadding: androidx.compose.ui.unit.Dp,
+    onIntent: (ThreadDetailIntent) -> Unit,
+    onAuthor: () -> Unit,
+    onMore: () -> Unit,
+    onLoadMore: () -> Unit,
+    isMoreMenuVisible: Boolean,
+    onDismissMore: () -> Unit,
+    onReport: (Long) -> Unit,
+    onAttach: () -> Unit,
+    onFollow: () -> Unit,
+) {
+    LazyColumn(
+        modifier = modifier,
+        state = listState,
+        contentPadding = PaddingValues(
+            start = if (isPad) 28.dp else 12.dp,
+            top = topPadding,
+            end = if (isPad) 28.dp else 12.dp,
+            bottom = if (theme == ThemeType.Uotan) 156.dp else 112.dp,
+        ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (theme == ThemeType.Material) 8.dp else 10.dp),
+    ) {
+        item("thread-heading") {
+            ThreadHeading(
+                thread = state.thread,
+                hazeState = hazeState,
+                theme = theme,
+                onAuthor = {
+                    val authorUrl = state.thread?.author?.viewUrl?.takeIf(String::isNotBlank)
+                    if (authorUrl != null) openUrl(absoluteForumUrl(authorUrl)) else onAuthor()
+                },
+                onMore = onMore,
+                isMoreMenuVisible = isMoreMenuVisible,
+                onDismissMore = onDismissMore,
+                canReport = state.posts.firstOrNull()?.canReport == true,
+                onReport = { state.posts.firstOrNull()?.postId?.let(onReport) },
+                onFollow = onFollow,
+            )
+        }
+        if (state.isLoading && state.posts.isEmpty()) {
+            item("loading") { CircularProgressIndicator() }
+        }
+        items(state.posts, key = ThreadPost::postId) { post ->
+            PostCard(
+                post = post,
+                hazeState = hazeState,
+                theme = theme,
+                isBookmarking = post.postId in state.bookmarkingPostIds,
+                onAuthor = onAuthor,
+                onLike = {
+                    onIntent(
+                        ThreadDetailIntent.Like(
+                            post.postId,
+                            post.isReactedTo && post.visitorReactionId == 1L,
+                        ),
+                    )
+                },
+                onBookmark = { onIntent(ThreadDetailIntent.TogglePostBookmark(post.postId)) },
+                onReport = onReport,
+            )
+        }
+        state.error?.let { error ->
+            item("error") {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(error, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { onIntent(ThreadDetailIntent.Retry) }) { Text("重试") }
+                }
+            }
+        }
+        if (state.hasMore) {
+            item("more") {
+                OutlinedButton(onClick = onLoadMore, enabled = !state.isLoadingMore) {
+                    if (state.isLoadingMore) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text("加载更多帖子")
                     }
                 }
             }
         }
-        TopAppBar(
-            hazeState = hazeState,
-            topBarState = rememberTopBarState(),
-            title = state.thread?.title ?: "主题详情",
-            expandHeight = scrollableHeight,
-            onLeftIconClick = { navController.popBackStack() },
+        if (theme != ThemeType.Uotan && state.thread?.canReply == true) {
+            item("reply-composer") {
+                ReplyComposer(
+                    state = state,
+                    hazeState = hazeState,
+                    onIntent = onIntent,
+                    onAttach = onAttach,
+                )
+            }
+        }
+    }
+}
+
+/** Pad 端复刻 Gustate 的窄操作侧栏和主题/回复双栏结构。 */
+@Composable
+private fun GustatePadLayout(
+    modifier: Modifier,
+    state: ThreadDetailUiState,
+    hazeState: HazeState,
+    backdrop: LayerBackdrop,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    topBarState: com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopBarState,
+    onIntent: (ThreadDetailIntent) -> Unit,
+    onAuthor: () -> Unit,
+    onShare: () -> Unit,
+    onLike: () -> Unit,
+    onMore: () -> Unit,
+    onLoadMore: () -> Unit,
+    isMoreMenuVisible: Boolean,
+    onDismissMore: () -> Unit,
+    onReport: (Long) -> Unit,
+    onAttach: () -> Unit,
+    onShowComments: () -> Unit,
+) {
+    val firstPost = state.posts.minByOrNull(ThreadPost::position)
+    Row(
+        modifier = modifier.padding(top = scrollableHeight),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .width(72.dp)
+                .padding(vertical = 16.dp)
+                .hazeBlur(
+                    input = HazeInput.Sources(hazeState),
+                    style = uotanBlurStyles.cardBlurStyle(),
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            TextButton(onClick = onLike) { Text("♡\n${firstPost?.reactionScore ?: 0}") }
+            TextButton(onClick = onShowComments) {
+                Text("评论\n${state.thread?.replyCount ?: 0}")
+            }
+            TextButton(onClick = onShare) { Text("分享") }
+            Box {
+                TextButton(onClick = onMore) { Text("更多") }
+                DropdownMenu(expanded = isMoreMenuVisible, onDismissRequest = onDismissMore) {
+                    DropdownMenuItem(
+                        text = { Text("举报") },
+                        onClick = { firstPost?.postId?.let(onReport) },
+                    )
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(
+                onClick = { onIntent(ThreadDetailIntent.ToggleBookmark) },
+                enabled = !state.isUpdatingBookmark,
+            ) { Text(if (state.isBookmarked) "已收藏" else "收藏") }
+        }
+        LazyColumn(
+            modifier = Modifier
+                .weight(1.05f)
+                .fillMaxSize()
+                .nestedScroll(topBarState.nestedScrollConnection)
+                .layerBackdrop(backdrop),
+            state = rememberLazyListState(),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item("thread-heading") {
+                ThreadHeading(
+                    thread = state.thread,
+                    hazeState = hazeState,
+                    theme = ThemeType.Uotan,
+                    onAuthor = onAuthor,
+                    onMore = onMore,
+                    isMoreMenuVisible = isMoreMenuVisible,
+                    onDismissMore = onDismissMore,
+                    canReport = firstPost?.canReport == true,
+                    onReport = { state.posts.firstOrNull()?.postId?.let(onReport) },
+                    onFollow = { onIntent(ThreadDetailIntent.ToggleAuthorFollow) },
+                )
+            }
+            firstPost?.let { post ->
+                item(key = "post-${post.postId}") {
+                    PostCard(
+                        post = post,
+                        hazeState = hazeState,
+                        theme = ThemeType.Uotan,
+                        isBookmarking = post.postId in state.bookmarkingPostIds,
+                        onAuthor = {
+                            val authorUrl = post.author?.viewUrl?.takeIf(String::isNotBlank)
+                            if (authorUrl != null) openUrl(absoluteForumUrl(authorUrl)) else onAuthor()
+                        },
+                        onLike = onLike,
+                        onBookmark = { onIntent(ThreadDetailIntent.TogglePostBookmark(post.postId)) },
+                        onReport = onReport,
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxSize(),
+        ) {
+            Text("讨论区", modifier = Modifier.padding(start = 8.dp, bottom = 8.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .nestedScroll(topBarState.nestedScrollConnection)
+                    .layerBackdrop(backdrop),
+                state = listState,
+                contentPadding = PaddingValues(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(state.posts.filterNot { it.position == firstPost?.position }, key = ThreadPost::postId) { post ->
+                    PostCard(
+                        post = post,
+                        hazeState = hazeState,
+                        theme = ThemeType.Uotan,
+                        isBookmarking = post.postId in state.bookmarkingPostIds,
+                        onAuthor = {
+                            val authorUrl = post.author?.viewUrl?.takeIf(String::isNotBlank)
+                            if (authorUrl != null) openUrl(absoluteForumUrl(authorUrl)) else onAuthor()
+                        },
+                        onLike = {
+                            onIntent(ThreadDetailIntent.Like(post.postId, post.isReactedTo))
+                        },
+                        onBookmark = { onIntent(ThreadDetailIntent.TogglePostBookmark(post.postId)) },
+                        onReport = onReport,
+                    )
+                }
+                if (state.hasMore) {
+                    item("more") {
+                        TextButton(onClick = onLoadMore, enabled = !state.isLoadingMore) {
+                            Text(if (state.isLoadingMore) "加载中…" else "加载更多帖子")
+                        }
+                    }
+                }
+            }
+            if (state.thread?.canReply == true) {
+                ReplyComposer(
+                    state = state,
+                    hazeState = hazeState,
+                    onIntent = onIntent,
+                    onAttach = onAttach,
+                )
+            }
+        }
+    }
+}
+
+/** 主题标题、作者入口和讨论统计统一呈现，Pad 与手机共用。 */
+@Composable
+private fun ThreadHeading(
+    thread: ThreadDetail?,
+    hazeState: HazeState,
+    theme: ThemeType,
+    onAuthor: () -> Unit,
+    onMore: () -> Unit,
+    isMoreMenuVisible: Boolean,
+    onDismissMore: () -> Unit,
+    canReport: Boolean,
+    onReport: () -> Unit,
+    onFollow: () -> Unit,
+) {
+    if (thread == null) return
+    val maxWidth = if (theme == ThemeType.Material) 960.dp else 1080.dp
+    Column(
+        modifier = Modifier
+            .widthIn(max = maxWidth)
+            .fillMaxWidth()
+            .hazeBlur(
+                input = HazeInput.Sources(hazeState),
+                style = uotanBlurStyles.cardBlurStyle(),
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AuthorAvatar(thread.author, 38.dp, onAuthor)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 10.dp)
+                    .clip(CircleShape),
+            ) {
+                Text(thread.username, color = uotanColors.onBackgroundPrimary, fontWeight = FontWeight.Medium)
+                Text(
+                    "${Utils.formatTimestamp(thread.postDate)} · ${thread.viewCount} 浏览",
+                    color = uotanColors.onBackgroundSecondary,
+                    fontSize = 12.sp,
+                )
+            }
+            if (thread.authorCanFollow || thread.authorFollowed) {
+                TextButton(onClick = onFollow) {
+                    Text(if (thread.authorFollowed) "已关注" else "关注")
+                }
+            }
+            Box {
+                TextButton(onClick = onMore) { Text("•••") }
+                DropdownMenu(expanded = isMoreMenuVisible, onDismissRequest = onDismissMore) {
+                    if (canReport) DropdownMenuItem(text = { Text("举报主题") }, onClick = onReport)
+                }
+            }
+        }
+        thread.prefix?.takeIf(String::isNotBlank)?.let {
+            Text(it, color = uotanColors.onFilledButton, modifier = Modifier.background(uotanColors.filledButton).padding(horizontal = 8.dp, vertical = 3.dp))
+        }
+        Text(
+            thread.title,
+            color = uotanColors.onBackgroundPrimary,
+            fontSize = if (theme == ThemeType.Ios) 23.sp else 24.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            "${thread.replyCount} 回复 · ${thread.viewCount} 浏览",
+            color = uotanColors.onBackgroundSecondary,
+            fontSize = 13.sp,
         )
     }
 }
 
-/** 帖子直接展示 XF 原始 BBCode，避免把 messageParsed HTML 当纯文本二次执行。 */
+/** 单个回复卡片按主题切换边界、背景材质与操作排布。 */
 @Composable
-private fun PostCard(post: ThreadPost, onReact: () -> Unit) {
+private fun PostCard(
+    post: ThreadPost,
+    hazeState: HazeState,
+    theme: ThemeType,
+    isBookmarking: Boolean,
+    onAuthor: () -> Unit,
+    onLike: () -> Unit,
+    onBookmark: () -> Unit,
+    onReport: (Long) -> Unit,
+) {
     Card(
-        modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = uotanColors.card),
+        modifier = Modifier
+            .widthIn(max = 1080.dp)
+            .fillMaxWidth()
+            .hazeBlur(
+                input = HazeInput.Sources(hazeState),
+                style = uotanBlurStyles.cardBlurStyle(),
+            ),
+        shape = ContinuousRoundedRectangle(size = if (theme == ThemeType.Ios) 28.dp else 14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("#${post.position + 1}  ${post.username} · ${Utils.formatTimestamp(post.postDate)}", color = uotanColors.onCardSecondary)
-            Text(post.message, color = uotanColors.onCardPrimary)
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(if (theme == ThemeType.Ios) 18.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AuthorAvatar(post.author, if (theme == ThemeType.Ios) 40.dp else 34.dp, onAuthor)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(start = 9.dp)
+                        .clickable(onClick = onAuthor),
+                ) {
+                    Text(post.username, color = uotanColors.onCardPrimary, fontWeight = FontWeight.Medium)
+                    Text(
+                        "#${post.position + 1} · ${Utils.formatTimestamp(post.postDate)}",
+                        color = uotanColors.onCardSecondary,
+                        fontSize = 12.sp,
+                    )
+                }
+                if (post.isReactedTo) Text("♥", color = uotanColors.filledButton)
+            }
+            UotanContent(
+                modifier = Modifier.fillMaxWidth(),
+                fontSize = 14.sp,
+                htmlString = post.messageParsed.ifBlank { post.message },
+                contentPadding = PaddingValues(0.dp),
+                scrollable = false,
+            )
             post.attachments.forEach { attachment ->
                 TextButton(onClick = { openUrl(attachment.directUrl) }) {
                     Text("附件：${attachment.filename}（${attachment.fileSize} B）")
                 }
             }
-            if (post.canReact || post.isReactedTo) {
-                TextButton(onClick = onReact) {
-                    Text(if (post.isReactedTo && post.visitorReactionId == 1L) "取消点赞 ${post.reactionScore}" else "点赞 ${post.reactionScore}")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (post.canReact || post.isReactedTo) {
+                    TextButton(onClick = onLike) {
+                        Text(
+                            "${if (post.isReactedTo) "♥" else "♡"} ${post.reactionScore}",
+                            color = if (post.isReactedTo) uotanColors.filledButton else uotanColors.onCardSecondary,
+                        )
+                    }
+                }
+                if (post.canBookmark || post.isBookmarked) {
+                    TextButton(onClick = onBookmark, enabled = !isBookmarking) {
+                        Text(if (isBookmarking) "处理中" else if (post.isBookmarked) "已收藏" else "收藏")
+                    }
+                }
+                if (post.canReport) TextButton(onClick = { onReport(post.postId) }) { Text("举报") }
+            }
+        }
+    }
+}
+
+/** 主题作者头像组件；头像和用户名点击后进入 XenForo 用户资料。 */
+@Composable
+private fun AuthorAvatar(
+    author: ThreadAuthor?,
+    size: androidx.compose.ui.unit.Dp,
+    onClick: () -> Unit,
+) {
+    AsyncImage(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(uotanColors.card)
+            .clickable(onClick = onClick),
+        model = author?.avatarUrls?.o
+            ?: author?.avatarUrls?.l
+            ?: author?.avatarUrls?.m,
+        contentDescription = author?.username ?: "用户头像",
+        contentScale = ContentScale.Crop,
+        placeholder = painterResource(Res.drawable.mine_avatar_placeholder),
+        error = painterResource(Res.drawable.mine_avatar_placeholder),
+    )
+}
+
+/** Gustate 固定底栏：复刻回复输入区及点赞、评论、分享三个快捷操作。 */
+@Composable
+private fun GustatePhoneBottomBar(
+    modifier: Modifier,
+    state: ThreadDetailUiState,
+    hazeState: HazeState,
+    onReplyChange: (String) -> Unit,
+    onReply: () -> Unit,
+    onAttach: () -> Unit,
+    onLike: () -> Unit,
+    onShare: () -> Unit,
+    onShowComments: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .imePadding()
+            .hazeBlur(
+                input = HazeInput.Sources(hazeState),
+                style = uotanBlurStyles.bottomBarBlurStyle(),
+            )
+            .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = state.reply,
+                onValueChange = onReplyChange,
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("说点什么…") },
+                singleLine = true,
+                enabled = !state.isReplying,
+            )
+            TextButton(onClick = onAttach, enabled = !state.isUploading && !state.isReplying) {
+                Text(if (state.isUploading) "上传中" else "附件")
+            }
+            Button(
+                onClick = onReply,
+                enabled = state.reply.isNotBlank() && !state.isReplying,
+            ) {
+                Text(if (state.isReplying) "发送中" else "回复")
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onLike, enabled = state.posts.firstOrNull()?.let { it.canReact || it.isReactedTo } == true) {
+                val post = state.posts.firstOrNull()
+                Text("${if (post?.isReactedTo == true) "♥" else "♡"} ${post?.reactionScore ?: 0}")
+            }
+            TextButton(onClick = onShowComments) { Text("评论 ${state.thread?.replyCount ?: 0}") }
+            TextButton(onClick = onShare) { Text("分享") }
+        }
+    }
+}
+
+/** 回复表单用于 MD3E 与 Pad，附件状态和发送状态均由详情 ViewModel 驱动。 */
+@Composable
+private fun ReplyComposer(
+    state: ThreadDetailUiState,
+    hazeState: HazeState,
+    onIntent: (ThreadDetailIntent) -> Unit,
+    onAttach: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .widthIn(max = 960.dp)
+            .fillMaxWidth()
+            .hazeBlur(
+                input = HazeInput.Sources(hazeState),
+                style = uotanBlurStyles.cardBlurStyle(),
+            )
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = state.reply,
+            onValueChange = { onIntent(ThreadDetailIntent.UpdateReply(it)) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("回复") },
+            minLines = 3,
+            enabled = !state.isReplying,
+        )
+        state.uploadedFiles.forEach { Text("附件：$it", color = uotanColors.onBackgroundSecondary) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onAttach, enabled = !state.isUploading && !state.isReplying) {
+                Text(if (state.isUploading) "上传中…" else "添加附件")
+            }
+            Button(
+                onClick = { onIntent(ThreadDetailIntent.Reply) },
+                enabled = state.reply.isNotBlank() && !state.isReplying,
+            ) {
+                Text(if (state.isReplying) "发送中…" else "回复")
+            }
+        }
+    }
+}
+
+/** iOS 顶部将返回、作者和收藏操作分拆为独立胶囊液态玻璃控件。 */
+@Composable
+private fun IosThreadTopControls(
+    backdrop: LayerBackdrop,
+    hazeState: HazeState,
+    username: String,
+    avatarUrl: String?,
+    isBookmarked: Boolean,
+    isBookmarkLoading: Boolean,
+    onBack: () -> Unit,
+    onAuthor: () -> Unit,
+    onBookmark: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 14.dp, top = 6.dp, end = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IosGlassCapsule(backdrop, hazeState, onBack) {
+            Text("‹", modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), fontSize = 28.sp)
+        }
+        IosGlassCapsule(backdrop, hazeState, onAuthor) {
+            Row(
+                modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp).clip(CircleShape),
+                    contentScale = ContentScale.Crop,
+                )
+                Text(username.ifBlank { "作者" }, modifier = Modifier.padding(start = 8.dp), maxLines = 1)
+            }
+        }
+        IosGlassCapsule(backdrop, hazeState, onBookmark) {
+            Text(
+                when {
+                    isBookmarkLoading -> "…"
+                    isBookmarked -> "已存"
+                    else -> "收藏"
+                },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+        }
+    }
+}
+
+/** MD3E 顶栏使用 Material 3 居中标题和系统状态栏插槽。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Md3ThreadTopBar(
+    modifier: Modifier,
+    hazeState: HazeState,
+    title: String,
+    authorCanFollow: Boolean,
+    isAuthorFollowed: Boolean,
+    isUpdatingFollow: Boolean,
+    isBookmarked: Boolean,
+    isUpdatingBookmark: Boolean,
+    onBack: () -> Unit,
+    onFollow: () -> Unit,
+    onBookmark: () -> Unit,
+) {
+    CenterAlignedTopAppBar(
+        modifier = modifier
+            .fillMaxWidth()
+            .hazeBlur(
+                input = HazeInput.Sources(hazeState),
+                style = uotanBlurStyles.topBarBlurStyle(),
+            ),
+        navigationIcon = { TextButton(onClick = onBack) { Text("返回") } },
+        title = {
+            Text(
+                text = title,
+                maxLines = 1,
+                color = uotanColors.onBackgroundPrimary,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        },
+        actions = {
+            if (authorCanFollow || isAuthorFollowed) {
+                TextButton(onClick = onFollow, enabled = !isUpdatingFollow) {
+                    Text(if (isAuthorFollowed) "已关注" else "关注")
+                }
+            }
+            TextButton(onClick = onBookmark, enabled = !isUpdatingBookmark) {
+                Text(if (isBookmarked) "已收藏" else "收藏")
+            }
+        },
+        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent),
+    )
+}
+
+/** MD3E 底部操作栏保持文字标签清晰，并由 Haze 提供表面材质。 */
+@Composable
+private fun Md3ThreadActionBar(
+    modifier: Modifier,
+    hazeState: HazeState,
+    state: ThreadDetailUiState,
+    onLike: () -> Unit,
+    onShare: () -> Unit,
+    onShowComments: () -> Unit,
+) {
+    val post = state.posts.firstOrNull()
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .hazeBlur(
+                input = HazeInput.Sources(hazeState),
+                style = uotanBlurStyles.bottomBarBlurStyle(),
+            )
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = onLike, enabled = post?.let { it.canReact || it.isReactedTo } == true) {
+            Text("${if (post?.isReactedTo == true) "♥" else "♡"} ${post?.reactionScore ?: 0}")
+        }
+        TextButton(onClick = onShowComments) {
+            Text("评论 ${state.thread?.replyCount ?: 0}")
+        }
+        TextButton(onClick = onShare) { Text("分享") }
+    }
+}
+
+/** iOS 回复操作使用底部独立的圆角玻璃胶囊。 */
+@Composable
+private fun IosReplyBar(
+    modifier: Modifier,
+    backdrop: LayerBackdrop,
+    hazeState: HazeState,
+    state: ThreadDetailUiState,
+    onReplyChange: (String) -> Unit,
+    onReply: () -> Unit,
+    onLike: () -> Unit,
+    onShare: () -> Unit,
+    onShowComments: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .imePadding()
+            .navigationBarsPadding(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IosGlassCapsule(backdrop, hazeState, onLike) {
+                Text(
+                    "${if (state.posts.firstOrNull()?.isReactedTo == true) "♥" else "♡"} " +
+                        (state.posts.firstOrNull()?.reactionScore ?: 0),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
+            IosGlassCapsule(backdrop, hazeState, onShowComments) {
+                Text("评论 ${state.thread?.replyCount ?: 0}", modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+            }
+            IosGlassCapsule(backdrop, hazeState, onShare) {
+                Text("分享", modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+            }
+        }
+        IosGlassCapsule(
+            modifier = Modifier.fillMaxWidth(),
+            backdrop = backdrop,
+            hazeState = hazeState,
+            onClick = {},
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = state.reply,
+                    onValueChange = onReplyChange,
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("回复主题") },
+                    singleLine = true,
+                    enabled = !state.isReplying && state.thread?.canReply == true,
+                )
+                TextButton(onClick = onReply, enabled = state.reply.isNotBlank() && !state.isReplying) {
+                    Text(if (state.isReplying) "…" else "发送")
+                }
+            }
+        }
+    }
+}
+
+/** Liquid Glass 表面同时叠加 Haze 模糊，避免背景退化为纯色块。 */
+@Composable
+private fun IosGlassCapsule(
+    backdrop: LayerBackdrop,
+    hazeState: HazeState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    androidx.compose.foundation.layout.Box(
+        modifier = modifier
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { ContinuousRoundedRectangle(size = 99.dp) },
+                effects = {
+                    vibrancy()
+                    blur(radius = 14.dp.toPx())
+                    lens(refractionHeight = 12.dp.toPx(), refractionAmount = 14.dp.toPx())
+                },
+                onDrawSurface = { drawRect(Color.White.copy(alpha = 0.08f)) },
+            )
+            .hazeBlur(
+                input = HazeInput.Sources(hazeState),
+                style = uotanBlurStyles.filledButtonBlurStyle(),
+            )
+            .clip(ContinuousRoundedRectangle(size = 99.dp))
+            .clickable(onClick = onClick)
+            .background(Color.Transparent),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier,
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
+        }
+    }
+}
+
+/** 将 XenForo 返回的站内相对链接转换为可交给平台打开的绝对链接。 */
+private fun absoluteForumUrl(url: String): String =
+    if (url.startsWith("http://", true) || url.startsWith("https://", true)) {
+        url
+    } else {
+        "${Utils.baseUrl.trimEnd('/')}/${url.trimStart('/')}"
+    }
+
+/** 举报对话框通过 Haze 风格承接背景，并提交到 XenForo 原生举报 API。 */
+@Composable
+private fun ReportDialog(
+    hazeState: HazeState,
+    reason: String,
+    isReporting: Boolean,
+    onReasonChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onSubmit: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .hazeBlur(
+                    input = HazeInput.Sources(hazeState),
+                    style = uotanBlurStyles.dialogBlurStyle(),
+                )
+                .padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("举报帖子", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            OutlinedTextField(
+                value = reason,
+                onValueChange = onReasonChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("举报原因") },
+                minLines = 3,
+            )
+            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = onDismiss, enabled = !isReporting) { Text("取消") }
+                Button(onClick = onSubmit, enabled = reason.isNotBlank() && !isReporting) {
+                    Text(if (isReporting) "提交中…" else "提交")
                 }
             }
         }

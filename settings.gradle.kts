@@ -1,4 +1,4 @@
-rootProject.name = "uotan_multiplatform"
+rootProject.name = "UOTAN-Multiplatform"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {

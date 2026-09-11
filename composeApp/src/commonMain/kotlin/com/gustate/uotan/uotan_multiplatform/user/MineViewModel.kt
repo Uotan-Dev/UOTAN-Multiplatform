@@ -174,7 +174,12 @@ class MineViewModel(
         val state = _uiState.value
         if (state.isClockingIn || state.clockInStats?.week?.today?.checkedIn == true) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isClockingIn = true, clockInError = null) }
+            _uiState.update {
+                it.copy(
+                    isClockingIn = true,
+                    clockInError = null
+                )
+            }
             runCatching {
                 repository.clockIn(userId = userId)
                 repository.clockInStats(userId = userId)

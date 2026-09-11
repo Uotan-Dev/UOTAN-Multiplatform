@@ -19,6 +19,7 @@ class ThreadDetailViewModel(
 
     init { load(refresh = true) }
 
+    /** 分发详情页交互意图，并将网络动作交给对应的协程处理函数。 */
     fun onIntent(intent: ThreadDetailIntent) {
         when (intent) {
             ThreadDetailIntent.Retry -> load(refresh = _uiState.value.posts.isEmpty())
@@ -26,10 +27,15 @@ class ThreadDetailViewModel(
             is ThreadDetailIntent.UpdateReply -> _uiState.update { it.copy(reply = intent.value, error = null) }
             ThreadDetailIntent.Reply -> reply()
             is ThreadDetailIntent.Like -> react(intent.postId, intent.unlike)
+            ThreadDetailIntent.ToggleBookmark -> toggleBookmark()
+            is ThreadDetailIntent.TogglePostBookmark -> togglePostBookmark(intent.postId)
+            ThreadDetailIntent.ToggleAuthorFollow -> toggleAuthorFollow()
+            is ThreadDetailIntent.Report -> report(intent.postId, intent.message)
             is ThreadDetailIntent.Upload -> upload(intent.upload)
         }
     }
 
+    /** 加载主题首屏或下一页回复，刷新时替换已有列表。 */
     private fun load(refresh: Boolean) {
         val state = _uiState.value
         if (state.isLoading || state.isLoadingMore || (!refresh && !state.hasMore)) return
@@ -44,6 +50,8 @@ class ThreadDetailViewModel(
                     _uiState.update {
                         it.copy(
                             thread = data.thread,
+                            isBookmarked = data.thread.isBookmarked,
+                            isAuthorFollowed = data.thread.authorFollowed,
                             posts = (if (refresh) data.posts else it.posts + data.posts)
                                 .distinctBy(ThreadPost::postId)
                                 .sortedBy(ThreadPost::position),
@@ -60,6 +68,108 @@ class ThreadDetailViewModel(
         }
     }
 
+    /** 切换主题首帖的收藏状态。 */
+    private fun toggleBookmark() {
+        val state = _uiState.value
+        val firstPost = state.posts.minByOrNull(ThreadPost::position) ?: return
+        if (state.isUpdatingBookmark) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdatingBookmark = true, error = null) }
+            runCatching {
+                repository.bookmark(firstPost.postId, remove = state.isBookmarked)
+            }.fold(
+                onSuccess = { result ->
+                    _uiState.update {
+                        it.copy(
+                            isBookmarked = result.bookmarked,
+                            thread = it.thread?.copy(isBookmarked = result.bookmarked),
+                            isUpdatingBookmark = false,
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update { it.copy(isUpdatingBookmark = false, error = error.displayMessage()) }
+                },
+            )
+        }
+    }
+
+    /** 切换指定回复的收藏状态，并同步主题首帖状态。 */
+    private fun togglePostBookmark(postId: Long) {
+        val post = _uiState.value.posts.firstOrNull { it.postId == postId } ?: return
+        if (postId in _uiState.value.bookmarkingPostIds) return
+        _uiState.update { it.copy(bookmarkingPostIds = it.bookmarkingPostIds + postId, error = null) }
+        viewModelScope.launch {
+            runCatching { repository.bookmark(postId, remove = post.isBookmarked) }.fold(
+                onSuccess = { result ->
+                    _uiState.update { state ->
+                        state.copy(
+                            posts = state.posts.map {
+                                if (it.postId == result.postId) it.copy(isBookmarked = result.bookmarked) else it
+                            },
+                            isBookmarked = if (state.posts.minByOrNull(ThreadPost::position)?.postId == result.postId) {
+                                result.bookmarked
+                            } else state.isBookmarked,
+                            thread = if (state.posts.minByOrNull(ThreadPost::position)?.postId == result.postId) {
+                                state.thread?.copy(isBookmarked = result.bookmarked)
+                            } else state.thread,
+                            bookmarkingPostIds = state.bookmarkingPostIds - postId,
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            bookmarkingPostIds = it.bookmarkingPostIds - postId,
+                            error = error.displayMessage(),
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    /** 切换主题作者的关注状态。 */
+    private fun toggleAuthorFollow() {
+        val state = _uiState.value
+        val authorId = state.thread?.userId ?: return
+        if (state.isUpdatingFollow) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdatingFollow = true, error = null) }
+            runCatching { repository.follow(authorId, follow = !state.isAuthorFollowed) }.fold(
+                onSuccess = { result ->
+                    _uiState.update {
+                        it.copy(
+                            isAuthorFollowed = result.following,
+                            thread = it.thread?.copy(authorFollowed = result.following),
+                            isUpdatingFollow = false,
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update { it.copy(isUpdatingFollow = false, error = error.displayMessage()) }
+                },
+            )
+        }
+    }
+
+    /** 提交帖子举报并将服务端错误保留在详情状态中。 */
+    private fun report(postId: Long, message: String) {
+        if (message.isBlank() || _uiState.value.isReporting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isReporting = true, error = null) }
+            runCatching { repository.report(postId, message.trim()) }.fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isReporting = false, error = "举报已提交") }
+                },
+                onFailure = { error ->
+                    _uiState.update { it.copy(isReporting = false, error = error.displayMessage()) }
+                },
+            )
+        }
+    }
+
+    /** 提交当前回复草稿，并在成功后把新帖子插入列表。 */
     private fun reply() {
         val state = _uiState.value
         val message = state.reply.trim()
@@ -95,6 +205,7 @@ class ThreadDetailViewModel(
         }
     }
 
+    /** 切换指定帖子的点赞状态，避免同一帖子并发提交。 */
     private fun react(postId: Long, unlike: Boolean) {
         if (!reacting.add(postId)) return
         viewModelScope.launch {
@@ -128,6 +239,7 @@ class ThreadDetailViewModel(
         }
     }
 
+    /** 上传回复附件；首次上传创建 attachment key，后续上传复用该 key。 */
     private fun upload(upload: com.gustate.uotan.uotan_multiplatform.resource.data.ResourceUpload) {
         val state = _uiState.value
         if (state.isUploading) return
@@ -157,4 +269,5 @@ class ThreadDetailViewModel(
     }
 }
 
+/** 将异常转换为可直接展示给用户的中文错误信息。 */
 private fun Throwable.displayMessage() = message?.takeIf(String::isNotBlank) ?: "网络请求失败"

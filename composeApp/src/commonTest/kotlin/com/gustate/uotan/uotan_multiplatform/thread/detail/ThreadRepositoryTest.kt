@@ -49,6 +49,42 @@ class ThreadRepositoryTest {
         assertEquals(mapOf("attachment_key" to "key-1"), calls[3].parameters)
     }
 
+    /** 验证帖子收藏、作者关注和举报使用 XenForo 对应 API 路径及请求方法。 */
+    @Test
+    fun bookmarkFollowAndReportPreserveBackendContract() = runTest {
+        val calls = mutableListOf<Call>()
+        val responses = ArrayDeque(
+            listOf(
+                """{"status":"success","userId":3059,"data":{"postId":10,"bookmarked":true}}""",
+                """{"status":"success","userId":3059,"data":{"postId":10,"bookmarked":false}}""",
+                """{"status":"success","userId":3059,"data":{"userId":3,"following":true}}""",
+                """{"status":"success","userId":3059,"data":{"userId":3,"following":false}}""",
+                """{"status":"success","userId":3059,"data":{"postId":10,"reported":true}}""",
+            ),
+        )
+        val repository = ThreadRepository { method, path, parameters, upload ->
+            calls += Call(method, path, parameters, upload)
+            responses.removeFirst()
+        }
+
+        repository.bookmark(postId = 10, remove = false)
+        repository.bookmark(postId = 10, remove = true)
+        repository.follow(userId = 3, follow = true)
+        repository.follow(userId = 3, follow = false)
+        repository.report(postId = 10, message = "测试举报")
+
+        assertEquals(
+            listOf(
+                Call("POST", "posts/10/bookmark", emptyMap(), null),
+                Call("DELETE", "posts/10/bookmark", emptyMap(), null),
+                Call("POST", "app-users/3/follow", emptyMap(), null),
+                Call("DELETE", "app-users/3/follow", emptyMap(), null),
+                Call("POST", "posts/10/report", mapOf("message" to "测试举报"), null),
+            ),
+            calls,
+        )
+    }
+
     @Test
     fun errorEnvelopeKeepsBusinessCode() {
         val error = assertFailsWith<ThreadApiException> {

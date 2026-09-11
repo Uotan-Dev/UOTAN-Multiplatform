@@ -9,3 +9,13 @@ actual fun openUrl(url: String) {
         Desktop.getDesktop().browse(URI(url))
     }
 }
+
+/** 将分享文本写入桌面系统剪贴板。 */
+actual fun shareText(text: String) {
+    if (!java.awt.GraphicsEnvironment.isHeadless()) {
+        java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(
+            java.awt.datatransfer.StringSelection(text),
+            null,
+        )
+    }
+}

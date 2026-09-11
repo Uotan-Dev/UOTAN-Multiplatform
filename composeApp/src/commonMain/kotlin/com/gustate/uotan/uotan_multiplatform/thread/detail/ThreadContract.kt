@@ -16,6 +16,12 @@ data class ThreadDetailUiState(
     val isLoadingMore: Boolean = false,
     val isReplying: Boolean = false,
     val isUploading: Boolean = false,
+    val isUpdatingBookmark: Boolean = false,
+    val isUpdatingFollow: Boolean = false,
+    val isReporting: Boolean = false,
+    val isBookmarked: Boolean = false,
+    val isAuthorFollowed: Boolean = false,
+    val bookmarkingPostIds: Set<Long> = emptySet(),
     val hasMore: Boolean = false,
     val error: String? = null,
 )
@@ -26,6 +32,10 @@ sealed interface ThreadDetailIntent {
     data class UpdateReply(val value: String) : ThreadDetailIntent
     data object Reply : ThreadDetailIntent
     data class Like(val postId: Long, val unlike: Boolean) : ThreadDetailIntent
+    data object ToggleBookmark : ThreadDetailIntent
+    data class TogglePostBookmark(val postId: Long) : ThreadDetailIntent
+    data object ToggleAuthorFollow : ThreadDetailIntent
+    data class Report(val postId: Long, val message: String) : ThreadDetailIntent
     data class Upload(val upload: ResourceUpload) : ThreadDetailIntent
 }
 
@@ -44,6 +54,11 @@ data class ThreadDetail(
     val prefix: String? = null,
     val canReply: Boolean = false,
     val viewUrl: String,
+    val isBookmarked: Boolean = false,
+    val canBookmark: Boolean = false,
+    val authorFollowed: Boolean = false,
+    val authorCanFollow: Boolean = false,
+    val author: ThreadAuthor? = null,
 )
 
 /** 帖子字段来自 XF Post verbose API 经 ApiDataService camelize 后的输出。 */
@@ -63,6 +78,30 @@ data class ThreadPost(
     val canReact: Boolean = false,
     val viewUrl: String,
     val attachments: List<ThreadAttachment> = emptyList(),
+    val canBookmark: Boolean = false,
+    val isBookmarked: Boolean = false,
+    val canReport: Boolean = false,
+    val author: ThreadAuthor? = null,
+)
+
+/** 帖子作者的资料入口与头像信息。 */
+@Serializable
+data class ThreadAuthor(
+    val userId: Long,
+    val username: String,
+    val viewUrl: String = "",
+    val userTitle: String = "",
+    val avatarUrls: ThreadAvatarUrls = ThreadAvatarUrls(),
+)
+
+/** 作者头像的多尺寸地址。 */
+@Serializable
+data class ThreadAvatarUrls(
+    val s: String? = null,
+    val m: String? = null,
+    val l: String? = null,
+    val o: String? = null,
+    val h: String? = null,
 )
 
 @Serializable
@@ -86,6 +125,18 @@ data class ThreadReplyData(val post: ThreadPost, val state: String)
 
 @Serializable
 data class ThreadReactionData(val postId: Long, val liked: Boolean, val reactionId: Long? = null)
+
+/** 帖子收藏状态更新结果。 */
+@Serializable
+data class ThreadBookmarkData(val postId: Long, val bookmarked: Boolean)
+
+/** 作者关注状态更新结果。 */
+@Serializable
+data class ThreadFollowData(val userId: Long, val following: Boolean)
+
+/** 帖子举报提交结果。 */
+@Serializable
+data class ThreadReportData(val postId: Long, val reported: Boolean)
 
 @Serializable
 data class ThreadAttachmentKeyData(

@@ -2,6 +2,9 @@ package com.gustate.uotan.uotan_multiplatform.main.ui.page
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,9 +20,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -28,23 +31,45 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.PointerInputModifierNode
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
@@ -58,21 +83,35 @@ import com.gustate.uotan.uotan_multiplatform.user.model.MineUiState
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledTonalButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopBarState
+import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
+import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.OverscrollState
+import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.overScrollVertical
+import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.rememberOverscrollFlingBehavior
+import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.rememberOverscrollState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
+import com.gustate.uotan.uotan_multiplatform.user.model.AvatarUrls
+import com.gustate.uotan.uotan_multiplatform.user.model.ClockInPeriod
 import com.gustate.uotan.uotan_multiplatform.user.model.ClockInStats
+import com.gustate.uotan.uotan_multiplatform.user.model.ClockInToday
+import com.gustate.uotan.uotan_multiplatform.utils.UserUtils.nameToAvatarDesc
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
+import com.gustate.uotan.uotan_multiplatform.utils.forwardingPainter
 import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
 import com.kyant.capsule.ContinuousRoundedRectangle
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
 import uotan_multiplatform.composeapp.generated.resources.authentication
+import uotan_multiplatform.composeapp.generated.resources.avatar_description
 import uotan_multiplatform.composeapp.generated.resources.collect
 import uotan_multiplatform.composeapp.generated.resources.daily_attendance
-import uotan_multiplatform.composeapp.generated.resources.edit
 import uotan_multiplatform.composeapp.generated.resources.first_login
 import uotan_multiplatform.composeapp.generated.resources.loading
 import uotan_multiplatform.composeapp.generated.resources.me
@@ -88,7 +127,6 @@ import uotan_multiplatform.composeapp.generated.resources.no_login
 import uotan_multiplatform.composeapp.generated.resources.none_post
 import uotan_multiplatform.composeapp.generated.resources.number_of_resources
 import uotan_multiplatform.composeapp.generated.resources.reaction_score
-import uotan_multiplatform.composeapp.generated.resources.refresh
 import uotan_multiplatform.composeapp.generated.resources.resource
 import uotan_multiplatform.composeapp.generated.resources.retry
 import uotan_multiplatform.composeapp.generated.resources.settings
@@ -97,13 +135,15 @@ import uotan_multiplatform.composeapp.generated.resources.signed_in_today
 import uotan_multiplatform.composeapp.generated.resources.thread_stats
 import uotan_multiplatform.composeapp.generated.resources.total_posts
 import uotan_multiplatform.composeapp.generated.resources.trophy_points
-import uotan_multiplatform.composeapp.generated.resources.clock_in_summary
+import kotlin.Int
+import kotlin.String
 
 /** 连接 MineViewModel 与纯页面内容，并消费一次性反馈。 */
 @Composable
 fun MinePage(
-    navController: NavController,
     modifier: Modifier = Modifier,
+    navController: NavController,
+    contentPadding: PaddingValues,
     viewModel: MineViewModel = viewModel { MineViewModel() },
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -119,6 +159,7 @@ fun MinePage(
     MineContent(
         modifier = modifier,
         state = state,
+        contentPadding = contentPadding,
         onIntent = viewModel::onIntent,
         onLogin = { navController.navigate(route = NavDestination.Login.route) },
         onSettings = { navController.navigate(route = NavDestination.Settings.route) },
@@ -142,6 +183,7 @@ fun MinePage(
 private fun MineContent(
     modifier: Modifier,
     state: MineUiState,
+    contentPadding: PaddingValues,
     onIntent: (MineIntent) -> Unit,
     onLogin: () -> Unit,
     onSettings: () -> Unit,
@@ -166,6 +208,7 @@ private fun MineContent(
         is MineLoginState.Authenticated -> MineAuthedContent(
             modifier = modifier,
             state = state,
+            contentPadding = contentPadding,
             onIntent = onIntent,
             onSettings = onSettings,
             onEditProfile = onEditProfile,
@@ -214,6 +257,7 @@ private fun MineGuestContent(
 private fun MineAuthedContent(
     modifier: Modifier,
     state: MineUiState,
+    contentPadding: PaddingValues,
     onIntent: (MineIntent) -> Unit,
     onSettings: () -> Unit,
     onEditProfile: () -> Unit,
@@ -224,7 +268,14 @@ private fun MineAuthedContent(
     onAdmin: () -> Unit,
     onThread: (MineThread) -> Unit,
 ) {
+
+    //
+    val density = LocalDensity.current
+
+    val hazeState = rememberHazeState()
     val listState = rememberLazyListState()
+    val topBarState = rememberTopBarState()
+    val overscrollState = rememberOverscrollState()
     LaunchedEffect(key1 = listState, key2 = state.hasMoreThreads) {
         snapshotFlow {
             val info = listState.layoutInfo
@@ -234,110 +285,248 @@ private fun MineAuthedContent(
             .filter { (last, total) -> state.hasMoreThreads && total > 0 && last >= total - 3 }
             .collect { onIntent(MineIntent.LoadMore) }
     }
-    LazyColumn(
-        state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+
+    // 动态高度
+    var profileHeightDp by remember {
+        mutableStateOf(value = 520.dp)
+    }
+    val overscrollOffsetDp = overscrollState
+        .offsetDp
+        .coerceAtLeast(
+            minimumValue = 0.dp
+        )
+    val coverHeightDp =
+        profileHeightDp + overscrollOffsetDp + ContentCornerRadius
+    // 最终计算
+    val profileProgress by remember {
+        derivedStateOf {
+            // 固定高度
+            val appBarHeightPx = with(
+                receiver = density
+            ) {
+                topBarState.appBarHeight.toPx()
+            }
+            val statusBarHeightPx = with(
+                receiver = density
+            ) {
+                contentPadding.calculateTopPadding().toPx()
+            }
+            when {
+                // 当页面已滚动过第一项 (即 Profile 占位) 直接判定进度完成
+                listState.firstVisibleItemIndex > 0 -> 1f
+                else -> {
+                    // 取 Profile 占位的滚动状态
+                    val spacer = listState
+                        .layoutInfo
+                        .visibleItemsInfo
+                        .firstOrNull {
+                            it.key == "profile-spacer"
+                        }
+                    if (spacer != null && spacer.size > 0) {
+                        // 用户真实滚动大小
+                        val scrollOffset = listState
+                            .firstVisibleItemScrollOffset
+                            .toFloat()
+                        // Profile 的真实高度
+                        val realHeight =
+                            spacer.size - appBarHeightPx - statusBarHeightPx
+                        // 返回比值进度
+                        (scrollOffset / realHeight)
+                            .coerceIn(0f, 1f)
+                    }
+                    // 当 Profile 占位不存在即判定进度未完成
+                    else 0f
+                }
+            }
+        }
+    }
+
+    var overlayRootPosition by remember { mutableStateOf(Offset.Zero) }
+    var clockInRect by remember { mutableStateOf<Rect?>(null) }
+    val checkedIn = state.clockInStats?.week?.today?.checkedIn?:false
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .onGloballyPositioned { overlayRootPosition = it.positionInRoot() }
+            .pointerInput(
+                clockInRect,
+                checkedIn,
+                state.isClockingIn
+            ) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(pass = PointerEventPass.Initial)
+                    val rect = clockInRect
+                    if (rect != null && rect.contains(down.position) && !checkedIn && !state.isClockingIn) {
+                        down.consume()                                   // 抢在 LazyColumn 的滚动手势之前吃掉这次触摸
+                        val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                        if (up != null && rect.contains(up.position)) {
+                            up.consume()
+                            onIntent(MineIntent.ClockIn)                 // 手动触发原本的点击回调
+                        }
+                    }
+                    // 落在按钮区域之外什么都不做，事件照常交给 Header/LazyColumn
+                }
+            }
     ) {
-        item(key = "profile") {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .hazeSource(state = hazeState)
+        ) {
             MineProfileHeader(
                 profile = state.profile,
                 stats = state.clockInStats,
+                coverHeight = coverHeightDp,
+                profileProgress = profileProgress,
+                contentPadding = contentPadding,
+                titleBarState = topBarState,
                 isRefreshing = state.isRefreshing,
                 resourceCount = state.resourceCount,
                 isClockingIn = state.isClockingIn,
                 onRefresh = { onIntent(MineIntent.Refresh) },
                 onClockIn = { onIntent(MineIntent.ClockIn) },
-                onSettings = onSettings,
                 onEditProfile = onEditProfile,
-            )
-        }
-        item(key = "shortcuts") {
-            MineShortcutRow(
-                profile = state.profile,
-                onBookmarks = onBookmarks,
-                onResources = onResources,
-                onAdmin = onAdmin,
-            )
-        }
-        item(key = "services") {
-            // 原快捷区只承载收藏、资源和资产；追加独立服务入口，避免把“我的”退化为资料列表。
-            MineServiceRow(
-                profile = state.profile,
-                onAlerts = onAlerts,
-                onConversations = onConversations,
-            )
-        }
-        if (state.profile == null && state.profileError != null) {
-            item(key = "profile-error") {
-                MineErrorState(
-                    message = state.profileError,
-                    onRetry = { onIntent(MineIntent.Retry) },
-                )
-            }
-        }
-        item(key = "threads-heading") {
-            Text(
-                text = stringResource(resource = Res.string.total_posts),
-                modifier = Modifier
-                    .widthIn(max = 960.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                color = uotanColors.onBackgroundPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        if (!state.isRefreshing && state.threads.isEmpty() && state.threadsError == null) {
-            item(key = "threads-empty") {
-                Text(
-                    text = stringResource(resource = Res.string.none_post),
-                    modifier = Modifier.padding(all = 28.dp),
-                    color = uotanColors.onBackgroundSecondary,
-                )
-            }
-        }
-        items(
-            items = state.threads,
-            key = { thread -> thread.threadId },
-        ) { thread ->
-            MineThreadCard(
-                thread = thread,
-                avatarUrl = state.profile?.avatarUrl.orEmpty(),
-                onClick = { onThread(thread) },
-            )
-        }
-        state.threadsError?.let { error ->
-            item(key = "threads-error") {
-                MineErrorState(
-                    message = error,
-                    onRetry = {
-                        onIntent(
-                            if (state.threads.isEmpty()) MineIntent.Retry else MineIntent.LoadMore,
-                        )
-                    },
-                )
-            }
-        }
-        if (state.isRefreshing || state.isLoadingMore) {
-            item(key = "loading") {
-                Row(
-                    modifier = Modifier.padding(all = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(size = 22.dp))
-                    Text(
-                        text = stringResource(resource = Res.string.loading),
-                        color = uotanColors.onBackgroundSecondary,
+                onHeightChanged = { height ->
+                    profileHeightDp = height
+                },
+                onClockInBoundsChanged = { coords ->
+                    clockInRect = Rect(
+                        offset = coords.positionInRoot() - overlayRootPosition,
+                        size = coords.size.toSize(),
                     )
+                },
+            )
+            LazyColumn(
+                modifier = modifier
+                    .fillMaxSize()
+                    .overScrollVertical(
+                        overscrollState = overscrollState
+                    )
+                    .nestedScroll(
+                        connection = topBarState
+                            .nestedScrollConnection
+                    ),
+                state = listState,
+                contentPadding = PaddingValues(
+                    bottom = 24.dp
+                ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                flingBehavior =
+                    rememberOverscrollFlingBehavior { listState }
+            ) {
+                item(key = "profile-spacer") {
+                    Spacer(
+                        modifier = Modifier.height(profileHeightDp)
+                    )
+                }
+                item(key = "shortcuts") {
+                    MineShortcutRow(
+                        profile = state.profile,
+                        onBookmarks = onBookmarks,
+                        onResources = onResources,
+                        onAdmin = onAdmin,
+                    )
+                }
+                if (state.profile == null && state.profileError != null) {
+                    item(key = "profile-error") {
+                        MineErrorState(
+                            message = state.profileError,
+                            onRetry = { onIntent(MineIntent.Retry) },
+                        )
+                    }
+                }
+                item(key = "threads-heading") {
+                    Text(
+                        text = stringResource(resource = Res.string.total_posts),
+                        modifier = Modifier
+                            .widthIn(max = 960.dp)
+                            .fillMaxWidth()
+                            .background(color = uotanColors.background)
+                            .padding(horizontal = 18.dp, vertical = ContentCornerRadius),
+                        color = uotanColors.onBackgroundPrimary,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                if (!state.isRefreshing && state.threads.isEmpty() && state.threadsError == null) {
+                    item(key = "threads-empty") {
+                        Text(
+                            text = stringResource(resource = Res.string.none_post),
+                            modifier = Modifier
+                                .background(color = uotanColors.background)
+                                .padding(all = 28.dp),
+                            color = uotanColors.onBackgroundSecondary,
+                        )
+                    }
+                }
+                items(
+                    items = state.threads,
+                    key = { thread -> thread.threadId },
+                ) { thread ->
+                    MineThreadCard(
+                        thread = thread,
+                        avatarUrl = state.profile?.avatarUrls?.s
+                            ?: state.profile?.avatarUrls?.m
+                            ?: state.profile?.avatarUrls?.l.orEmpty(),
+                        onClick = { onThread(thread) },
+                    )
+                }
+                state.threadsError?.let { error ->
+                    item(key = "threads-error") {
+                        MineErrorState(
+                            message = error,
+                            onRetry = {
+                                onIntent(
+                                    if (state.threads.isEmpty()) MineIntent.Retry else MineIntent.LoadMore,
+                                )
+                            },
+                        )
+                    }
+                }
+                if (state.isRefreshing || state.isLoadingMore) {
+                    item(key = "loading") {
+                        Row(
+                            modifier = Modifier.padding(all = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(size = 22.dp))
+                            Text(
+                                text = stringResource(resource = Res.string.loading),
+                                color = uotanColors.onBackgroundSecondary,
+                            )
+                        }
+                    }
+                }
+                item(key = "navigation-inset") {
+                    Spacer(modifier = Modifier.navigationBarsPadding().height(height = 8.dp))
                 }
             }
         }
-        item(key = "navigation-inset") {
-            Spacer(modifier = Modifier.navigationBarsPadding().height(height = 8.dp))
-        }
+        TopAppBar(
+            modifier = Modifier,
+            hazeState = hazeState,
+            blurBkgAlpha = profileProgress,
+            topBarState = topBarState,
+            title = stringResource(
+                resource = Res.string.me
+            ),
+            rightIcon = {
+                Icon(
+                    painter =
+                        painterResource(
+                            resource = Res.drawable.mine_icon_settings
+                        ),
+                    contentDescription =
+                        stringResource(
+                            resource = Res.string.settings
+                        ),
+                    tint = uotanColors.onBackgroundPrimary
+                )
+            },
+            onRightIconClick = onSettings
+        )
     }
 }
 
@@ -346,157 +535,224 @@ private fun MineAuthedContent(
 private fun MineProfileHeader(
     profile: Mine?,
     stats: ClockInStats?,
+    coverHeight: Dp,
+    profileProgress: Float,
+    contentPadding: PaddingValues,
+    titleBarState: TopBarState,
     isRefreshing: Boolean,
     resourceCount: Int?,
     isClockingIn: Boolean,
     onRefresh: () -> Unit,
     onClockIn: () -> Unit,
-    onSettings: () -> Unit,
     onEditProfile: () -> Unit,
+    onHeightChanged: (Dp) -> Unit,
+    onClockInBoundsChanged: (LayoutCoordinates) -> Unit,
 ) {
+    val density = LocalDensity.current
     val checkedIn = stats?.week?.today?.checkedIn == true
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .background(color = uotanColors.card)
-            .padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 24.dp),
+            .background(color = uotanColors.background),
     ) {
-        // 大窗口使用 l 图，小窗口使用 m 图；空值和加载失败都由卡片色安全兜底。
-        val bannerUrl = if (maxWidth >= 600.dp) {
-            profile?.profileBannerUrls?.l ?: profile?.profileBannerUrls?.m
-        } else {
-            profile?.profileBannerUrls?.m ?: profile?.profileBannerUrls?.l
-        }
+        // 择优使用用户封面
+        val bannerUrl = profile?.profileBannerUrls?.l
+            ?: profile?.profileBannerUrls?.m
         if (!bannerUrl.isNullOrBlank()) {
             AsyncImage(
                 model = bannerUrl,
                 contentDescription = null,
-                modifier = Modifier.matchParentSize().alpha(0.34f),
+                modifier = Modifier
+                    .graphicsLayer {
+                        alpha = 1 - profileProgress
+                    }
+                    .fillMaxWidth()
+                    .height(coverHeight),
                 contentScale = ContentScale.Crop,
             )
+            // 为用户封面添加覆盖层以清晰显示信息
             Box(
-                modifier = Modifier.matchParentSize().background(color = uotanColors.card.copy(alpha = 0.64f)),
+                modifier = Modifier
+                    .graphicsLayer {
+                        alpha = 1 - profileProgress
+                    }
+                    .matchParentSize()
+                    .background(color = uotanColors.card.copy(alpha = 0.64f)),
             )
         }
         Column(
             modifier = Modifier
+                .padding(horizontal = 18.dp)
+                .onSizeChanged { size ->
+                    onHeightChanged(
+                        with(receiver = density) {
+                            size.height.toDp() -
+                                ContentCornerRadius +
+                                HeaderMeasurementSlack
+                        }
+                    )
+                }
                 .widthIn(max = 960.dp)
                 .fillMaxWidth()
-                .align(alignment = Alignment.TopCenter),
+                .align(alignment = Alignment.TopCenter)
+                .padding(
+                    top = 8.dp,
+                    bottom = 24.dp,
+                ),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            // 顶栏占位 (使用顶栏实时高度)
+            Spacer(
+                modifier = Modifier
+                    .padding(top = contentPadding.calculateTopPadding())
+                    .height(
+                        height = titleBarState.appBarHeight
+                    )
+            )
+            // 头像
+            val avatarUrl = profile?.avatarUrls?.o
+                ?: profile?.avatarUrls?.l
+                ?: profile?.avatarUrls?.m
+                ?: profile?.avatarUrls?.s
+                ?: profile?.avatarUrls?.h
+            AsyncImage(
+                modifier = Modifier
+                    .graphicsLayer {
+                        val progress = ((profileProgress - 0.35f) / 0.15f)
+                                .coerceIn(0f, 1f)
+                        alpha = 1 - progress
+                        scaleX = 1 - progress * 0.05f
+                        scaleY = 1 - progress * 0.05f
+                    }
+                    .size(size = 72.dp)
+                    .clip(shape = CircleShape)
+                    .background(color = uotanColors.elevatedButton),
+                model = avatarUrl,
+                contentDescription = nameToAvatarDesc(isLoading = false, userName = profile?.username),
+                placeholder = forwardingPainter(
+                    painter = painterResource(resource = Res.drawable.mine_avatar_placeholder),
+                    colorFilter = ColorFilter.tint(color = uotanColors.card)
+                ),
+                error = forwardingPainter(
+                    painter = painterResource(resource = Res.drawable.mine_avatar_placeholder),
+                    colorFilter = ColorFilter.tint(color = uotanColors.card)
+                ),
+                contentScale = ContentScale.Crop,
+            )
+            // 用户名
+            Text(
+                modifier = Modifier
+                    .graphicsLayer {
+                        val progress = ((profileProgress - 0.30f) / 0.15f)
+                            .coerceIn(0f, 1f)
+                        alpha = 1 - progress
+                        scaleX = 1 - progress * 0.05f
+                        scaleY = 1 - progress * 0.05f
+                    }
+                    .padding(top = 12.dp),
+                text = profile
+                    ?.username
+                    ?: stringResource(resource = Res.string.loading),
+                color = uotanColors.onCardPrimary,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+
+            // 用户个人签名
+            AnimatedVisibility(
+                visible = !profile
+                    ?.signature
+                    .isNullOrBlank()
             ) {
                 Text(
-                    text = stringResource(resource = Res.string.me),
-                    color = uotanColors.onCardPrimary,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Row {
-                    TextButton(
-                        enabled = !isRefreshing,
-                        onClick = onRefresh,
-                    ) {
-                        Text(
-                            text = if (isRefreshing) {
-                                "…"
-                            } else {
-                                stringResource(resource = Res.string.refresh)
-                            },
-                        )
-                    }
-                    IconButton(onClick = onSettings) {
-                        Icon(
-                            painter = painterResource(resource = Res.drawable.mine_icon_settings),
-                            contentDescription = stringResource(resource = Res.string.settings),
-                            tint = uotanColors.onCardPrimary,
-                        )
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier.padding(top = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AsyncImage(
-                    model = profile?.avatarUrl,
-                    contentDescription = profile?.username,
-                    placeholder = painterResource(resource = Res.drawable.mine_avatar_placeholder),
-                    error = painterResource(resource = Res.drawable.mine_avatar_placeholder),
                     modifier = Modifier
-                        .size(size = 72.dp)
-                        .clip(shape = CircleShape)
-                        .background(color = uotanColors.background),
-                    contentScale = ContentScale.Crop,
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(weight = 1f)
-                        .padding(start = 16.dp),
-                ) {
-                    Text(
-                        text = profile?.username ?: stringResource(resource = Res.string.loading),
-                        color = uotanColors.onCardPrimary,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    AnimatedVisibility(visible = !profile?.signature.isNullOrBlank()) {
-                        Text(
-                            text = profile?.signature.orEmpty(),
-                            modifier = Modifier.padding(top = 4.dp),
-                            color = uotanColors.onCardSecondary,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    TextButton(onClick = onEditProfile) {
-                        Text(text = stringResource(resource = Res.string.edit))
-                    }
-                    AnimatedVisibility(visible = !profile?.userTitle.isNullOrBlank()) {
-                        Row(
-                            modifier = Modifier.padding(top = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    resource = Res.drawable.mine_icon_authentication,
-                                ),
-                                contentDescription = stringResource(
-                                    resource = Res.string.authentication,
-                                ),
-                                modifier = Modifier.size(size = 18.dp),
-                                tint = uotanColors.filledButton,
-                            )
-                            Text(
-                                text = profile?.userTitle.orEmpty(),
-                                modifier = Modifier.padding(start = 6.dp),
-                                color = uotanColors.onCardPrimary,
-                                fontSize = 13.sp,
-                            )
+                        .graphicsLayer {
+                            val progress = ((profileProgress - 0.25f) / 0.15f)
+                                .coerceIn(0f, 1f)
+                            alpha = 1 - progress
+                            scaleX = 1 - progress * 0.05f
+                            scaleY = 1 - progress * 0.05f
                         }
-                    }
+                        .padding(top = 4.dp),
+                    text = profile
+                        ?.signature
+                        .orEmpty(),
+                    color = uotanColors.onCardSecondary,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            AnimatedVisibility(
+                visible = !profile
+                    ?.userTitle
+                    .isNullOrBlank()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .graphicsLayer {
+                            val progress = ((profileProgress - 0.20f) / 0.15f)
+                                .coerceIn(0f, 1f)
+                            alpha = 1 - progress
+                            scaleX = 1 - progress * 0.05f
+                            scaleY = 1 - progress * 0.05f
+                        }
+                        .padding(top = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            resource = Res.drawable.mine_icon_authentication,
+                        ),
+                        contentDescription = stringResource(
+                            resource = Res.string.authentication,
+                        ),
+                        modifier = Modifier.size(size = 18.dp),
+                        tint = uotanColors.filledButton,
+                    )
+                    Text(
+                        text = profile?.userTitle.orEmpty(),
+                        modifier = Modifier.padding(start = 6.dp),
+                        color = uotanColors.onCardPrimary,
+                        fontSize = 13.sp,
+                    )
                 }
             }
+
             Row(
                 modifier = Modifier
+                    .graphicsLayer {
+                        val progress = ((profileProgress - 0.15f) / 0.15f)
+                            .coerceIn(0f, 1f)
+                        alpha = 1 - progress
+                        scaleX = 1 - progress * 0.05f
+                        scaleY = 1 - progress * 0.05f
+                    }
                     .fillMaxWidth()
-                    .padding(top = 22.dp),
+                    .padding(top = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(space = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MineCount(
-                    value = profile?.messageCount?.toString() ?: "0",
+                    value = profile
+                        ?.messageCount
+                        ?.toString()
+                        ?: "0",
                     label = stringResource(resource = Res.string.total_posts),
                 )
                 MineCount(
-                    value = resourceCount?.toString() ?: "—",
+                    value = resourceCount
+                        ?.toString()
+                        ?: "—",
                     label = stringResource(resource = Res.string.number_of_resources),
                 )
-                Spacer(modifier = Modifier.weight(weight = 1f))
+                Spacer(
+                    modifier = Modifier
+                        .weight(weight = 1f)
+                )
                 Button(
+                    modifier = Modifier.onGloballyPositioned { coords ->
+                        onClockInBoundsChanged(coords)
+                    },
                     enabled = !checkedIn && !isClockingIn,
                     colors = filledButtonColors(),
                     onClick = onClockIn,
@@ -519,18 +775,6 @@ private fun MineProfileHeader(
                     }
                 }
             }
-            stats?.week?.let { week ->
-                Text(
-                    text = stringResource(
-                        resource = Res.string.clock_in_summary,
-                        week.streak,
-                        week.count,
-                    ),
-                    modifier = Modifier.padding(top = 10.dp),
-                    color = uotanColors.onCardSecondary,
-                    fontSize = 12.sp,
-                )
-            }
         }
     }
 }
@@ -549,7 +793,6 @@ private fun MineCount(
         )
         Text(
             text = label,
-            modifier = Modifier.padding(top = 2.dp),
             color = uotanColors.onCardSecondary,
             fontSize = 11.sp,
         )
@@ -566,6 +809,8 @@ private fun MineShortcutRow(
 ) {
     Row(
         modifier = Modifier
+            .clip(shape = ContinuousRoundedRectangle(topStart = ContentCornerRadius, topEnd = ContentCornerRadius))
+            .background(color = uotanColors.background)
             .widthIn(max = 960.dp)
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 14.dp),
@@ -612,76 +857,6 @@ private fun MineShortcutRow(
                     value = profile?.reactionScore?.toString() ?: "—",
                 )
             }
-        }
-    }
-}
-
-/** 展示提醒与私信服务，计数沿用本人 profile 的真实未读字段。 */
-@Composable
-private fun MineServiceRow(
-    profile: Mine?,
-    onAlerts: () -> Unit,
-    onConversations: () -> Unit,
-) {
-    BoxWithConstraints(
-        modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 2.dp),
-    ) {
-        val wide = maxWidth >= 600.dp
-        if (wide) {
-            Row(horizontalArrangement = Arrangement.spacedBy(space = 10.dp)) {
-                MineServiceCard(
-                    modifier = Modifier.weight(weight = 1f),
-                    title = "提醒",
-                    count = profile?.alertsUnread ?: 0,
-                    onClick = onAlerts,
-                )
-                MineServiceCard(
-                    modifier = Modifier.weight(weight = 1f),
-                    title = "私信",
-                    count = profile?.conversationsUnread ?: 0,
-                    onClick = onConversations,
-                )
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(space = 10.dp)) {
-                MineServiceCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = "提醒",
-                    count = profile?.alertsUnread ?: 0,
-                    onClick = onAlerts,
-                )
-                MineServiceCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = "私信",
-                    count = profile?.conversationsUnread ?: 0,
-                    onClick = onConversations,
-                )
-            }
-        }
-    }
-}
-
-/** 个人服务入口卡片。 */
-@Composable
-private fun MineServiceCard(
-    modifier: Modifier,
-    title: String,
-    count: Long,
-    onClick: () -> Unit,
-) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = uotanColors.card),
-        shape = ContinuousRoundedRectangle(size = 14.dp),
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(all = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(text = title, color = uotanColors.onCardPrimary)
-            Text(text = count.toString(), color = uotanColors.filledButton)
         }
     }
 }
@@ -753,13 +928,14 @@ private fun MineAssetRow(
 @Composable
 private fun MineThreadCard(
     thread: MineThread,
-    avatarUrl: String,
+    avatarUrl: String?,
     onClick: () -> Unit,
 ) {
     Card(
         modifier = Modifier
             .widthIn(max = 960.dp)
             .fillMaxWidth()
+            .background(color = uotanColors.background)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         shape = ContinuousRoundedRectangle(size = 14.dp),
         colors = CardDefaults.cardColors(containerColor = uotanColors.card),
@@ -841,8 +1017,6 @@ private fun MineCenteredState(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
             .padding(all = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(
@@ -852,3 +1026,13 @@ private fun MineCenteredState(
         content = content,
     )
 }
+
+private val ContentCornerRadius = 24.dp
+
+/**
+ * 资料头高度的测量冗余。
+ *
+ * WindowInsets、顶栏高度与 Header 自然测量之间存在无法精确对齐的时序差异，
+ * 留一点余量兜底，避免列表顶部贴到资料头。数值偏了就改这一处。
+ */
+private val HeaderMeasurementSlack = 4.dp

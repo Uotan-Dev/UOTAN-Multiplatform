@@ -47,7 +47,7 @@ abstract class BaseBlurStyles : BlurStyles {
         val dark = forceDarkMode || isSystemInDarkTheme()
         val tint = HazeColorEffect.tint(
             color = containerColor.copy(
-                alpha = if (dark) lightAlpha else darkAlpha
+                alpha = if (dark) darkAlpha else lightAlpha
             )
         )
         return HazeBlurStyle(

@@ -27,6 +27,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -47,7 +48,12 @@ import kotlin.math.sqrt
  * 所以我们需要这个变量在不同设备上有相同的预期效果
  */
 @Stable
-fun parabolaScrollEasing(currentOffset: Float, newOffset: Float, p: Float = 50f, density: Float = 4f): Float {
+fun parabolaScrollEasing(
+    currentOffset: Float,
+    newOffset: Float,
+    p: Float = 50f,
+    density: Float = 4f
+): Float {
     // 将p乘以密度进行归一化处理，保证不同屏幕密度下效果一致
     val realP = p * density
     // p / sqrt(p * |当前偏移+新偏移/2|)
@@ -68,7 +74,9 @@ fun parabolaScrollEasing(currentOffset: Float, newOffset: Float, p: Float = 50f,
 /**
  * 线性滚动缓动，直接相加，无阻尼效果
  */
-val LinearScrollEasing: (currentOffset: Float, newOffset: Float) -> Float = { currentOffset, newOffset -> currentOffset + newOffset }
+val LinearScrollEasing: (currentOffset: Float, newOffset: Float) -> Float = {
+    currentOffset, newOffset -> currentOffset + newOffset
+}
 
 // 默认的抛物线滚动缓动，使用当前设备的屏幕密度
 internal val DefaultParabolaScrollEasing: (currentOffset: Float, newOffset: Float) -> Float
@@ -85,40 +93,75 @@ internal const val OutBoundSpringStiff = 150f  // 刚度：决定回复力的强
 internal const val OutBoundSpringDamp = 0.86f   // 阻尼：决定振荡衰减的速度
 
 /**
- * 垂直方向的越界滚动修饰符
+ * 越界滚动修饰符
+ *
+ * 垂直方向
+ *
+ * @param nestedScrollToParent 是否将嵌套滚动事件分发给父级
+ * @param scrollEasing 滚动缓动函数
+ * @param overscrollState 当前越界回弹状态
+ * @param springStiff 弹簧刚度
+ * @param springDamp 弹簧阻尼
  * @see overScrollOutOfBound
  */
+@Composable
 fun Modifier.overScrollVertical(
-    nestedScrollToParent: Boolean = true,  // 是否将嵌套滚动事件分发给父级
-    scrollEasing: ((currentOffset: Float, newOffset: Float) -> Float)? = null,  // 滚动缓动函数
-    springStiff: Float = OutBoundSpringStiff,  // 弹簧刚度
-    springDamp: Float = OutBoundSpringDamp,    // 弹簧阻尼
-): Modifier = overScrollOutOfBound(isVertical = true, nestedScrollToParent, scrollEasing, springStiff, springDamp)
+    nestedScrollToParent: Boolean = true,
+    scrollEasing: ((currentOffset: Float, newOffset: Float) -> Float)? = null,
+    overscrollState: OverscrollState? = null,
+    springStiff: Float = OutBoundSpringStiff,
+    springDamp: Float = OutBoundSpringDamp,
+): Modifier = overScrollOutOfBound(
+    isVertical = true,
+    nestedScrollToParent = nestedScrollToParent,
+    scrollEasing = scrollEasing,
+    overscrollState = overscrollState,
+    springStiff = springStiff,
+    springDamp = springDamp
+)
 
 /**
- * 水平方向的越界滚动修饰符
+ * 越界滚动修饰符
+ *
+ * 水平方向
+ *
+ * @param nestedScrollToParent 是否将嵌套滚动事件分发给父级
+ * @param scrollEasing 滚动缓动函数
+ * @param overscrollState 当前越界回弹状态
+ * @param springStiff 弹簧刚度
+ * @param springDamp 弹簧阻尼
  * @see overScrollOutOfBound
  */
 fun Modifier.overScrollHorizontal(
     nestedScrollToParent: Boolean = true,
     scrollEasing: ((currentOffset: Float, newOffset: Float) -> Float)? = null,
+    overscrollState: OverscrollState? = null,
     springStiff: Float = OutBoundSpringStiff,
     springDamp: Float = OutBoundSpringDamp,
-): Modifier = overScrollOutOfBound(isVertical = false, nestedScrollToParent, scrollEasing, springStiff, springDamp)
+): Modifier = overScrollOutOfBound(
+    isVertical = false,
+    nestedScrollToParent = nestedScrollToParent,
+    scrollEasing = scrollEasing,
+    overscrollState = overscrollState,
+    springStiff = springStiff,
+    springDamp = springDamp
+)
 
 /**
- * 为可滚动组件提供越界弹性滚动效果（iOS风格）
+ * 为可滚动组件提供越界弹性滚动效果
  *
- * - 你应当在具有类似语义的Modifier（如[Modifier.scrollable]）之前调用它，以确保嵌套滚动正常工作
+ * - 你应当在具有类似语义的 Modifier (如 [Modifier].scrollable)
+ *   之前调用它 以确保嵌套滚动正常工作
  * - 你应该配合[rememberOverscrollFlingBehavior]一起使用
  * @Author: cormor
  * @Email: cangtiansuo@gmail.com
+ *
  * @param isVertical 是否是垂直滚动
  * @param nestedScrollToParent 是否将嵌套滚动事件分发给父级
  * @param scrollEasing 可参考[DefaultParabolaScrollEasing]，入参为当前越界偏移和新手势偏移
- *                      通过修改此函数配合[springStiff]自定义滑动阻尼效果
- *                      当前默认阻尼效果来自iOS，一般不需要修改！
- * @param springStiff 越界效果的弹簧刚度，为获得更好的用户体验，不建议高于[Spring.StiffnessMediumLow]
+ *                     通过修改此函数配合[springStiff]自定义滑动阻尼效果
+ *                     当前默认阻尼效果来自iOS，一般不需要修改！
+ * @param springStiff 越界效果的弹簧刚度，为获得更好的用户体验，不建议高于[androidx.compose.animation.core.Spring.StiffnessMediumLow]
  * @param springDamp 越界效果的弹簧阻尼，一般不需要设置
  */
 @Suppress("NAME_SHADOWING")
@@ -126,6 +169,7 @@ fun Modifier.overScrollOutOfBound(
     isVertical: Boolean = true,
     nestedScrollToParent: Boolean = true,
     scrollEasing: ((currentOffset: Float, newOffset: Float) -> Float)?,
+    overscrollState: OverscrollState? = null,
     springStiff: Float = OutBoundSpringStiff,
     springDamp: Float = OutBoundSpringDamp,
 ): Modifier = composed {
@@ -139,7 +183,8 @@ fun Modifier.overScrollOutOfBound(
     // 嵌套滚动调度器，用于在父子组件间传递滚动事件
     val dispatcher = remember { NestedScrollDispatcher() }
     // 当前越界偏移量，使用可变状态，变化时会触发重组更新UI
-    var offset by remember { mutableFloatStateOf(value = 0f) }
+    val fallbackState = remember { OverscrollState() }
+    val state = overscrollState ?: fallbackState
 
     // 嵌套滚动连接器，核心逻辑所在
     val nestedConnection = remember {
@@ -174,22 +219,27 @@ fun Modifier.overScrollOutOfBound(
                     else                 -> available
                 }
                 // 获取当前方向的实际滚动偏移
-                val realOffset = if (isVertical) realAvailable.y else realAvailable.x
+                val realOffset =
+                    if (isVertical) realAvailable.y
+                    else realAvailable.x
 
                 // 判断滚动方向是否与当前越界方向相同
-                val isSameDirection = sign(realOffset) == sign(offset)
+                val isSameDirection = sign(x = realOffset) == sign(x = state.offset)
 
                 // 如果越界偏移接近0，或者方向相同，直接让父级正常处理
-                if (abs(offset) <= visibilityThreshold || isSameDirection) {
+                if (abs(x = state.offset) <= visibilityThreshold || isSameDirection) {
                     return available - realAvailable
                 }
 
                 // 应用缓动函数计算新的越界偏移
-                val offsetAtLast = scrollEasing(offset, realOffset)
+                val offsetAtLast = scrollEasing(
+                    state.offset,
+                    realOffset
+                )
 
-                // 如果方向反转（从正变负或从负变正），需要复位到0并开始正常滚动
-                return if (sign(offset) != sign(offsetAtLast)) {
-                    offset = 0f  // 复位越界偏移
+                // 如果方向反转(从正变负或从负变正) 需要复位到 0 并开始正常滚动
+                return if (sign(x = state.offset) != sign(x = offsetAtLast)) {
+                    state.offset = 0f  // 复位越界偏移
                     // 返回实际被消耗的滚动量，让父级处理剩余的滚动
                     if (isVertical) {
                         Offset(x = available.x - realAvailable.x, y = available.y - realAvailable.y + realOffset)
@@ -198,7 +248,7 @@ fun Modifier.overScrollOutOfBound(
                     }
                 } else {
                     // 方向未反转，更新越界偏移
-                    offset = offsetAtLast
+                    state.offset = offsetAtLast
                     // 消耗了全部滚动，没有剩余传递给父级
                     if (isVertical) {
                         Offset(x = available.x - realAvailable.x, y = available.y)
@@ -224,8 +274,11 @@ fun Modifier.overScrollOutOfBound(
                     else                 -> available
                 }
 
-                // 将未被消耗的滚动量加到越界偏移中（产生弹性拉伸效果）
-                offset = scrollEasing(offset, if (isVertical) realAvailable.y else realAvailable.x)
+                // 将未被消耗的滚动量加到越界偏移中 (产生弹性拉伸效果)
+                state.offset = scrollEasing(
+                    state.offset,
+                    if (isVertical) realAvailable.y else realAvailable.x
+                )
 
                 // 返回实际消耗的滚动量
                 return if (isVertical) {
@@ -254,18 +307,28 @@ fun Modifier.overScrollOutOfBound(
                 var leftVelocity = if (isVertical) realAvailable.y else realAvailable.x
 
                 // 如果存在越界偏移，并且滑翔方向与越界偏移方向相反（向边界外回弹）
-                if (abs(offset) >= visibilityThreshold && sign(leftVelocity) != sign(offset)) {
+                if (abs(x = state.offset) >= visibilityThreshold && sign(x = leftVelocity) != sign(x = state.offset)) {
                     // 创建动画器，设置边界（只能回弹到0，不能过冲）
-                    lastFlingAnimator = Animatable(offset).apply {
+                    lastFlingAnimator = Animatable(initialValue = state.offset).apply {
                         when {
                             leftVelocity < 0 -> updateBounds(lowerBound = 0f)
                             leftVelocity > 0 -> updateBounds(upperBound = 0f)
                         }
                     }
                     // 执行弹簧动画复位到0
-                    leftVelocity = lastFlingAnimator.animateTo(0f, spring(springDamp, springStiff, visibilityThreshold), leftVelocity) {
+                    leftVelocity = lastFlingAnimator.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = springDamp,
+                            stiffness = springStiff, visibilityThreshold
+                        ),
+                        initialVelocity = leftVelocity
+                    ) {
                         // 每帧更新offset，触发UI更新
-                        offset = scrollEasing(offset, value - offset)
+                        state.offset = scrollEasing(
+                            state.offset,
+                            value - state.offset
+                        )
                     }.endState.velocity
                 }
 
@@ -289,9 +352,19 @@ fun Modifier.overScrollOutOfBound(
                 }
 
                 // 创建动画器，执行回弹动画到0
-                lastFlingAnimator = Animatable(offset)
-                lastFlingAnimator.animateTo(0f, spring(springDamp, springStiff, visibilityThreshold), if (isVertical) realAvailable.y else realAvailable.x) {
-                    offset = scrollEasing(offset, value - offset)
+                lastFlingAnimator = Animatable(initialValue = state.offset)
+                lastFlingAnimator.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = springDamp,
+                        stiffness = springStiff, visibilityThreshold
+                    ),
+                    initialVelocity = if (isVertical) realAvailable.y else realAvailable.x
+                ) {
+                    state.offset = scrollEasing(
+                        state.offset,
+                        value - state.offset
+                    )
                 }
 
                 // 返回未被消耗的滑翔速度
@@ -310,15 +383,16 @@ fun Modifier.overScrollOutOfBound(
         .nestedScroll(nestedConnection, dispatcher)  // 注册嵌套滚动连接器
         .graphicsLayer {
             // 根据越界偏移平移UI，产生弹性拉伸效果
-            if (isVertical) translationY = offset else translationX = offset
+            if (isVertical) translationY = state.offset
+            else translationX = state.offset
         }
 }
 
 /**
  * 记住越界滚动所需的滑翔行为
  * 应该配合[overScrollVertical]使用
- * @param decaySpec 衰减规范，可以使用[rememberSplineBasedDecay]替代
- * @param getScrollState 传入你的[ScrollableState]，对于[LazyColumn]/[LazyRow]，它是[LazyListState]
+ * @param decaySpec 衰减规范，可以使用[androidx.compose.animation.rememberSplineBasedDecay]替代
+ * @param getScrollState 传入你的[ScrollableState]，对于[androidx.compose.foundation.lazy.LazyColumn]/[androidx.compose.foundation.lazy.LazyRow]，它是[LazyListState]
  */
 @Composable
 fun rememberOverscrollFlingBehavior(
@@ -378,3 +452,25 @@ fun rememberOverscrollFlingBehavior(
         }
     }
 }
+
+/**
+ * 越界回弹的状态类
+ * 存有当前的偏移量
+ */
+@Stable
+class OverscrollState {
+
+    // 当前越界偏移 单位 px
+    var offset by mutableFloatStateOf(0f)
+        internal set
+
+    val offsetDp: Dp
+        @Composable
+        get() = with(LocalDensity.current) {
+            offset.toDp()
+        }
+
+}
+
+@Composable
+fun rememberOverscrollState() = remember { OverscrollState() }
