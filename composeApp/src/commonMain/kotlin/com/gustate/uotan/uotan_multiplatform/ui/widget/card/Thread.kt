@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
+import com.gustate.uotan.uotan_multiplatform.ui.widget.user.UserAvatar
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.kyant.capsule.ContinuousRoundedRectangle
 import org.jetbrains.compose.resources.painterResource
@@ -78,14 +79,12 @@ fun Thread(
                     .fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AsyncImage(
-                    modifier = Modifier
-                        .size(size = 30.dp)
-                        .clip(shape = CircleShape)
-                        .background(color = uotanColors.errorCard),
-                    model = avatarUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop
+                UserAvatar(
+                    modifier = Modifier,
+                    avatarUrl = avatarUrl,
+                    username = author,
+                    size = 30.dp
+                    // TODO isLoading
                 )
                 Column(
                     modifier = Modifier

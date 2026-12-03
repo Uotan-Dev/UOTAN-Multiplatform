@@ -3,6 +3,7 @@ package com.gustate.uotan.uotan_multiplatform.ui.widget.toast
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import dev.chrisbanes.haze.HazeState
 import org.jetbrains.compose.resources.painterResource
@@ -25,14 +26,14 @@ import uotan_multiplatform.composeapp.generated.resources.uotan_uo_square_logo
 fun TextToast(
     message: String,
     isLargeScreen: Boolean,
-    hazeState: HazeState
+    shadingContext: ShadingContext
 ) {
     BaseToast(
         iconPainter = painterResource(resource = Res.drawable.uotan_uo_square_logo),
         iconPadding = 4.dp,
         iconDescription = stringResource(resource = Res.string.app_name),
         isLargeScreen = isLargeScreen,
-        hazeState = hazeState
+        shadingContext = shadingContext
     ) {
         Text(
             text = message,

@@ -50,7 +50,6 @@ fun LiquidGlassRow(
 
     Row(
         modifier = modifier
-            .fillMaxHeight()
             .graphicsLayer {
                 val extraScale = if (size.width > 0f) 16.dp.toPx() / size.width else 0f
                 val scale = lerp(start = 1f, stop = 1f + extraScale, fraction = pressProgress)

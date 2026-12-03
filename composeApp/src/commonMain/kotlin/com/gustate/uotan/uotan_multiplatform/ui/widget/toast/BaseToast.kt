@@ -27,13 +27,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.shading
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanShadingStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.kyant.capsule.ContinuousRoundedRectangle
-import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.hazeEffect
 
 /**
  * Toast 基础容器组件
@@ -47,7 +46,7 @@ import dev.chrisbanes.haze.hazeEffect
  * @param hazeState 毛玻璃效果状态控制对象
  * @param content Toast 内容区域的可组合内容
  * @see HazeState
- * @see uotanBlurStyles
+ * @see uotanShadingStyles
  * @see uotanColors
  */
 @Composable
@@ -57,7 +56,7 @@ fun BaseToast(
     iconPadding: Dp,
     iconDescription: String,
     isLargeScreen: Boolean,
-    hazeState: HazeState,
+    shadingContext: ShadingContext,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -68,7 +67,6 @@ fun BaseToast(
     val rightBarHeight = with(receiver = density) {
         WindowInsets.statusBars.getRight(density, layoutDirection = layout).toDp()
     }
-    val toastBlurStyles = uotanBlurStyles.toastBlurStyle()
 
     val toastModifier = modifier
         .padding(
@@ -84,9 +82,11 @@ fun BaseToast(
             )
         )
         .clip(shape = ContinuousRoundedRectangle(size = 16.dp))
-        .hazeBlur(
-            input = HazeInput.Sources(state = hazeState),
-            style = uotanBlurStyles.toastBlurStyle()
+        .shading(
+            style = uotanShadingStyles.toastShading(
+                context = shadingContext
+            ),
+            shape = ContinuousRoundedRectangle(size = 16.dp)
         )
         .widthIn(max = 280.dp)
         .padding(

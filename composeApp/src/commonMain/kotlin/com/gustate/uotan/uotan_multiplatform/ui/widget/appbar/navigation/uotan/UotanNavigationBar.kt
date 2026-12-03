@@ -1,22 +1,20 @@
 package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.uotan
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
-import dev.chrisbanes.haze.HazeInput
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.shading
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanShadingStyles
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.hazeBlur
 
 @Composable
 fun UotanNavigationBar(
@@ -25,11 +23,16 @@ fun UotanNavigationBar(
     paddingValues: PaddingValues,
     content: @Composable () -> Unit
 ) {
+    val bottomBarShading = rememberShadingContext(
+        hazeState = hazeState
+    )
     Box(
         modifier = modifier
-            .hazeBlur(
-                input = HazeInput.Sources(state = hazeState),
-                style = uotanBlurStyles.bottomBarBlurStyle()
+            .shading(
+                style = uotanShadingStyles.bottomBarShading(
+                    context = bottomBarShading
+                ),
+                shape = RectangleShape
             )
     ) {
         Layout(

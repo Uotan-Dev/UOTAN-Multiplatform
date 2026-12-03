@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -35,11 +36,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
-import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.shading
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanShadingStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
-import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.hazeBlur
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -165,11 +166,17 @@ fun UserBannerBar(
             fraction = fraction
         )
 
+    val topBarShading = rememberShadingContext(
+        hazeState = hazeState
+    )
+
     Box(
         modifier = modifier
-            .hazeBlur(
-                input = HazeInput.Sources(state = hazeState),
-                style = uotanBlurStyles.topBarBlurStyle()
+            .shading(
+                style = uotanShadingStyles.topBarShading(
+                    context = topBarShading
+                ),
+                shape = RectangleShape
             )
     ) {
         Box(
