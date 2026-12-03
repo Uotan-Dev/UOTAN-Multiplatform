@@ -95,6 +95,8 @@ kotlin {
             // 仅作参考, 要再参考的代码上标注版权信息
             // Kyant0/AndroidLiquidGlass Apache-2.0 https://github.com/Kyant0/AndroidLiquidGlass
             implementation(libs.backdrop)
+            // eygraber/compose-placeholder Apache-2.0 https://github.com/eygraber/compose-placeholder
+            implementation(libs.compose.placeholder)
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)

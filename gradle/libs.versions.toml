@@ -6,6 +6,7 @@ androidx-lifecycle = "2.11.0"
 backdrop = "2.0.1"
 compose = "1.12.0"
 coilCompose = "3.6.2"
+composePlaceholder = "1.0.12"
 foundation = "1.12.0"
 htmlconverter = "1.1.1"
 composeHotReload = "1.2.0"
@@ -32,6 +33,7 @@ lifecycleRuntimeKtx = "2.11.0"
 # Paging 3.5.1 官方制品已提供 Android、desktop、iOS 的 common API。
 androidx-paging-common = { module = "androidx.paging:paging-common", version = "3.5.1" }
 androidx-paging-compose = { module = "androidx.paging:paging-compose", version = "3.5.1" }
+compose-placeholder = { module = "com.eygraber:compose-placeholder", version.ref = "composePlaceholder" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coilCompose" }
