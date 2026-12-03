@@ -12,6 +12,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.AppModeViewModel
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import dev.chrisbanes.haze.HazeState
 import org.jetbrains.compose.resources.stringResource
@@ -25,12 +27,15 @@ import uotan_multiplatform.composeapp.generated.resources.user_agreement
 fun WelcomePage(
     modifier: Modifier = Modifier,
     viewModel: AppModeViewModel,
-    navController: NavController,
-    hazeState: HazeState
+    navController: NavController
 ) {
+    val shadingContext = rememberShadingContext()
     val agreement = buildAgreementText()
     Column(
-        modifier = modifier,
+        modifier = modifier
+            .shadingSource(
+                context = shadingContext
+            ),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         UotanSlogan(
@@ -44,7 +49,7 @@ fun WelcomePage(
     }
     SelectModeDialog(
         viewModel = viewModel,
-        hazeState = hazeState,
+        shadingContext = shadingContext,
         agreement = agreement
     )
 }

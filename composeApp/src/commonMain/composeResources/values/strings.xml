@@ -82,6 +82,14 @@
     <string name="code_incorrect">The one-time code is incorrect</string>
     <string name="verify_other">Verify another way</string>
 
+    <!-- 两步验证错误相关 -->
+    <string name="tfa_token_invalid">The two-step verification session is invalid or has expired. Please go back and log in again.</string>
+    <string name="tfa_user_not_found">The verifier could not find the associated account. Please log in again. If the problem persists, contact the operations staff.</string>
+    <string name="tfa_provider_invalid">The selected two-step verification method could not be found. Please choose another method.</string>
+    <string name="tfa_rate_limited">Too many two-step verification attempts. Please try again later.</string>
+    <string name="tfa_provider_not_supported">This two-step verification method is not supported by the app. Please verify another way or complete verification on the website.</string>
+    <string name="authy_uuid_missing">The device identifier (UUID) required for Authy verification is missing. Please update the app and try again. If the problem persists, contact the developer.</string>
+
     <!-- 鉴权错误相关 -->
     <string name="login_failed">Login failed</string>
     <string name="too_many_attempts">Too many login attempts. Please try again later. If you have not attempted to log in within the past 15 minutes, please change your password or contact the operations staff.</string>
@@ -94,6 +102,11 @@
     <string name="avatar_description">%1$s’s avatar</string>
     <string name="unknown_user">Unknown user</string>
     <string name="avatar_loading_description">Loading user info</string>
+    <string name="username_fetch_failed">Failed to retrieve username</string>
+
+    <!-- 帖子相关 -->
+    <string name="publish_time_fetch_failed">Failed to retrieve the publication time</string>
+    <string name="timestamp_parse_failed">Failed to parse timestamp: %1$s</string>
 
     <string name="received_likes">Received likes</string>
     <string name="follow_me">Follow me</string>

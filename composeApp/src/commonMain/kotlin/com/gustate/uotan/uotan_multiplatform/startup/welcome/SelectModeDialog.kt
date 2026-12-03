@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.gustate.uotan.uotan_multiplatform.AppModeState
 import com.gustate.uotan.uotan_multiplatform.AppModeViewModel
 import com.gustate.uotan.uotan_multiplatform.setting.model.SettingKey
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.BaseDialog
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.DialogButtonConfig
@@ -31,7 +32,7 @@ import uotan_multiplatform.composeapp.generated.resources.welcome
 @Composable
 fun SelectModeDialog(
     viewModel: AppModeViewModel,
-    hazeState: HazeState,
+    shadingContext: ShadingContext,
     agreement: AnnotatedString
 ) {
     val currentMode by viewModel.uiState.collectAsState()
@@ -39,7 +40,7 @@ fun SelectModeDialog(
     var layoutResult by remember { mutableStateOf<TextLayoutResult?>(value = null) }
     if (showPrivacy) {
         BaseDialog(
-            hazeState = hazeState,
+            shadingContext = shadingContext,
             title = stringResource(resource = Res.string.welcome),
             content = {
                 Text(

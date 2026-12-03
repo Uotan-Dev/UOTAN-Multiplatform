@@ -82,6 +82,14 @@
     <string name="code_incorrect">使い捨てコードが正しくありません</string>
     <string name="verify_other">別の方法で認証</string>
 
+    <!-- 两步验证错误相关 -->
+    <string name="tfa_token_invalid">二段階認証のセッションが無効または有効期限切れです。戻ってからもう一度ログインしてください。</string>
+    <string name="tfa_user_not_found">認証システムで該当するユーザーが見つかりませんでした。もう一度ログインしてください。解決しない場合は運用担当者にお問い合わせください。</string>
+    <string name="tfa_provider_invalid">指定された二段階認証の方法が見つかりません。別の方法を選択してください。</string>
+    <string name="tfa_rate_limited">二段階認証の試行回数が多すぎます。しばらくしてからもう一度お試しください。</string>
+    <string name="tfa_provider_not_supported">この二段階認証の方法はアプリでは対応していません。別の方法を利用するか、Web サイトで認証を完了してください。</string>
+    <string name="authy_uuid_missing">Authy 認証に必要なデバイス識別子（UUID）が不足しています。アプリを更新して再度お試しください。解決しない場合は開発者にお問い合わせください。</string>
+
     <!-- 鉴权错误相关 -->
     <string name="login_failed">ログインに失敗しました</string>
     <string name="too_many_attempts">ログインの試行回数が多すぎます。しばらくしてからもう一度お試しください。直近15分以内にログインを試みていない場合は、速やかにパスワードを変更するか、運用担当者にお問い合わせください。</string>
@@ -94,6 +102,11 @@
     <string name="avatar_description">%1$sのアイコン</string>
     <string name="unknown_user">不明なユーザー</string>
     <string name="avatar_loading_description">ユーザー情報を読み込み中</string>
+    <string name="username_fetch_failed">ユーザー名を取得できませんでした</string>
+
+    <!-- 时间与地区相关 -->
+    <string name="publish_time_fetch_failed">公開日時を取得できませんでした</string>
+    <string name="timestamp_parse_failed">タイムスタンプを正しく解析できませんでした：%1$s</string>
 
     <string name="received_likes">受け取ったいいね</string>
     <string name="follow_me">私の</string>

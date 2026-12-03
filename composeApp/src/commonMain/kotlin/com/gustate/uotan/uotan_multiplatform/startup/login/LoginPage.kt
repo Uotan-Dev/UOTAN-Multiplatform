@@ -17,11 +17,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key.Companion.R
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -38,7 +40,13 @@ import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginOverlay
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginUiState
 import com.gustate.uotan.uotan_multiplatform.ui.theme.buttonBasicTextStyle
 import com.gustate.uotan.uotan_multiplatform.ui.theme.describeTextStyle
+import com.gustate.uotan.uotan_multiplatform.ui.theme.dialogButtonPrimaryColors
+import com.gustate.uotan.uotan_multiplatform.ui.theme.dialogButtonSecondaryColors
+import com.gustate.uotan.uotan_multiplatform.ui.theme.elevatedButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.text.Input
 import com.gustate.uotan.uotan_multiplatform.ui.widget.RoundedCheckBox
@@ -49,13 +57,16 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.DialogButtonConfig
 import com.gustate.uotan.uotan_multiplatform.ui.widget.text.pwKeyboardOptions
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
+import com.gustate.uotan.uotan_multiplatform.utils.toClipEntry
 import com.kyant.capsule.ContinuousRoundedRectangle
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
 import uotan_multiplatform.composeapp.generated.resources.agreement_text
 import uotan_multiplatform.composeapp.generated.resources.allow_arguments
+import uotan_multiplatform.composeapp.generated.resources.copy
 import uotan_multiplatform.composeapp.generated.resources.disclaimers
 import uotan_multiplatform.composeapp.generated.resources.input_icon_visibility
 import uotan_multiplatform.composeapp.generated.resources.input_icon_visibility_off
@@ -63,6 +74,7 @@ import uotan_multiplatform.composeapp.generated.resources.login
 import uotan_multiplatform.composeapp.generated.resources.login_icon_qq
 import uotan_multiplatform.composeapp.generated.resources.login_icon_weibo
 import uotan_multiplatform.composeapp.generated.resources.login_icon_xiaomi
+import uotan_multiplatform.composeapp.generated.resources.ok
 import uotan_multiplatform.composeapp.generated.resources.password
 import uotan_multiplatform.composeapp.generated.resources.please_press_password
 import uotan_multiplatform.composeapp.generated.resources.please_press_username
@@ -77,13 +89,16 @@ import uotan_multiplatform.composeapp.generated.resources.username_or_email
 fun LoginPage(
     modifier: Modifier = Modifier,
     viewModel: LoginViewModel,
-    navController: NavController,
-    hazeState: HazeState
+    navController: NavController
 ) {
     val loginState by viewModel.uiState.collectAsState()
+    val shadingContext = rememberShadingContext()
 
     Column(
-        modifier = modifier,
+        modifier = modifier
+            .shadingSource(
+                context = shadingContext,
+            ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(modifier = Modifier.height(60.dp)) {
@@ -105,17 +120,15 @@ fun LoginPage(
         )
     }
     HandleLoginUiState(
-        uiState = loginState,
-        hazeState = hazeState
+        uiState = loginState
     )
     HandleLoginEffect(
         viewModel = viewModel,
         navController = navController
     )
-
     LoginOverlayHost(
         uiState = loginState,
-        hazeState = hazeState,
+        shadingContext = shadingContext,
         onDismiss = {
             viewModel.clearFailure()
         },
@@ -397,24 +410,25 @@ private fun openPolicyPage(
 /**
  * 处理登录状态
  * @param uiState 登录界面状态
- * @param hazeState 模糊云雾状态
  */
 @Composable
 fun HandleLoginUiState(
-    uiState: LoginUiState,
-    hazeState: HazeState
+    uiState: LoginUiState
 ) {
     if (uiState.loading)
         SnackbarManager.show(message = "加载中")
-
 }
 
 @Composable
 fun LoginOverlayHost(
     uiState: LoginUiState,
-    hazeState: HazeState,
+    shadingContext: ShadingContext,
     onDismiss: () -> Unit
 ) {
+
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+
     when (val overlay = uiState.overlay) {
         // 没有弹窗
         null -> Unit
@@ -427,11 +441,22 @@ fun LoginOverlayHost(
                 description = stringResource(message.description),
                 buttons = listOf(
                     DialogButtonConfig(
-                        text = stringResource(message.title),
-                        icon = painterResource(resource = Res.drawable.input_icon_visibility)
+                        text = stringResource(resource = Res.string.copy),
+                        colors = dialogButtonSecondaryColors(),
+                        onClick = {
+                            scope.launch {
+                                clipboard.setClipEntry(overlay.errorCode.toClipEntry())
+                            }
+                            onDismiss()
+                        }
+                    ),
+                    DialogButtonConfig(
+                        text = stringResource(resource = Res.string.ok),
+                        colors = dialogButtonPrimaryColors(),
+                        onClick = onDismiss
                     )
                 ),
-                hazeState = hazeState,
+                shadingContext = shadingContext,
                 onDismissRequest = onDismiss,
             )
         }

@@ -81,6 +81,14 @@
     <string name="code_incorrect">一次性代码不正确</string>
     <string name="verify_other">使用其他方式验证</string>
 
+    <!-- 两步验证错误相关 -->
+    <string name="tfa_token_invalid">两步验证会话已失效或已过期，请返回重新登录后再试</string>
+    <string name="tfa_user_not_found">验证器未找到对应的用户，请重新登录；若问题依旧，请联系运维人员</string>
+    <string name="tfa_provider_invalid">未找到所选的两步验证方式，请重新选择验证方式</string>
+    <string name="tfa_rate_limited">两步验证尝试次数过多，请稍后再试</string>
+    <string name="tfa_provider_not_supported">当前应用暂不支持该两步验证方式，请改用其他方式或在网页端完成验证</string>
+    <string name="authy_uuid_missing">缺少 Authy 验证所需的设备标识（UUID），请更新应用后重试；若问题依旧，请联系开发人员</string>
+
     <!-- 鉴权错误相关 -->
     <string name="login_failed">登录失败</string>
     <string name="too_many_attempts">尝试登录次数过多，请稍后再试，若您 15 分钟内未尝试过登录操作，请您及时修改密码或联系运维人员</string>
@@ -93,6 +101,11 @@
     <string name="avatar_description">%1$s的头像</string>
     <string name="unknown_user">未知用户</string>
     <string name="avatar_loading_description">用户信息正在加载中</string>
+    <string name="username_fetch_failed">无法正确获取用户名</string>
+
+    <!-- 时间与地区相关 -->
+    <string name="publish_time_fetch_failed">无法正确获取发布时间</string>
+    <string name="timestamp_parse_failed">无法正确解析时间戳：%1$s</string>
 
     <string name="received_likes">收到的赞</string>
     <string name="follow_me">关注我的</string>

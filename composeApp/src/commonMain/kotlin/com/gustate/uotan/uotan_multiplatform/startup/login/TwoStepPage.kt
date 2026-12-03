@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -42,8 +41,12 @@ import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginOverlay
 import com.gustate.uotan.uotan_multiplatform.ui.theme.buttonBasicTextStyle
 import com.gustate.uotan.uotan_multiplatform.ui.theme.describeTextStyle
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.shading
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.textButtonColors
-import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanShadingStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanThemes
 import com.gustate.uotan.uotan_multiplatform.ui.widget.UotanLogo
@@ -52,10 +55,6 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.rememberOverscro
 import com.gustate.uotan.uotan_multiplatform.ui.widget.option.RichOption
 import com.gustate.uotan.uotan_multiplatform.ui.widget.text.Input
 import com.kyant.capsule.ContinuousRoundedRectangle
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.hazeSource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
 import uotan_multiplatform.composeapp.generated.resources.backup_code
@@ -71,10 +70,10 @@ import uotan_multiplatform.composeapp.generated.resources.verify_other
 fun TwoStepPage(
     modifier: Modifier = Modifier,
     viewModel: LoginViewModel,
-    navController: NavController,
-    hazeState: HazeState
+    navController: NavController
 ) {
     val loginState by viewModel.uiState.collectAsState()
+    val shadingContext = rememberShadingContext()
     val providers = loginState.tfaInfo?.tfaProviders
     val provider = loginState.tfaProvider
         /*BaseDialog(
@@ -84,7 +83,12 @@ fun TwoStepPage(
         )*/
 
     Column(
-        modifier = modifier,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = uotanColors.background)
+            .shadingSource(
+                context = shadingContext,
+            ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(modifier = Modifier.height(60.dp)) {
@@ -126,15 +130,21 @@ fun TwoStepPage(
     }
     TfaProviderDialog(
         viewModel = viewModel,
-        hazeState = hazeState
+        shadingContext = shadingContext
     )
     HandleLoginUiState(
-        uiState = loginState,
-        hazeState = hazeState
+        uiState = loginState
     )
     HandleLoginEffect(
         viewModel = viewModel,
         navController = navController
+    )
+    LoginOverlayHost(
+        uiState = loginState,
+        shadingContext = shadingContext,
+        onDismiss = {
+            viewModel.clearFailure()
+        },
     )
 }
 
@@ -205,7 +215,7 @@ fun TwoStepForm(
 fun TfaProviderDialog(
     modifier: Modifier = Modifier,
     viewModel: LoginViewModel,
-    hazeState: HazeState
+    shadingContext: ShadingContext
 ) {
     val loginState by viewModel.uiState.collectAsState()
     val sheetUiState = rememberModalBottomSheetState()
@@ -241,16 +251,21 @@ fun TfaProviderDialog(
                         shape = sheetShape
                     )
             ) {
+                val contentShadingContext = rememberShadingContext()
                 val scrollState = rememberLazyListState()
                 LazyColumn(
                     modifier = modifier
                         .fillMaxSize()
-                        .hazeSource(state = hazeState, zIndex = 1f)
-                        .hazeBlur(
-                            input = HazeInput.Sources(state = hazeState),
-                            style = uotanBlurStyles.sheetBlurStyle()
+                        .shading(
+                            style = uotanShadingStyles.sheetShading(
+                                context = shadingContext
+                            ),
+                            shape = sheetShape
                         )
-                        .overScrollVertical(),
+                        .overScrollVertical()
+                        .shadingSource(
+                            context = contentShadingContext
+                        ),
                     state = scrollState,
                     contentPadding = PaddingValues(top = 81.6.dp),
                     flingBehavior = rememberOverscrollFlingBehavior { scrollState },
@@ -271,10 +286,11 @@ fun TfaProviderDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .hazeSource(state = hazeState, zIndex = 2f)
-                        .hazeBlur(
-                            input = HazeInput.Sources(state = hazeState),
-                            style = uotanBlurStyles.topBarBlurStyle()
+                        .shading(
+                            style = uotanShadingStyles.topBarShading(
+                                context = contentShadingContext
+                            ),
+                            shape = sheetShape
                         )
                 ) {
                     Box(
