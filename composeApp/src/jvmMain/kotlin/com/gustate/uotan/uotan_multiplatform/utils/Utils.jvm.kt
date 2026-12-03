@@ -1,8 +1,11 @@
 package com.gustate.uotan.uotan_multiplatform.utils
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.ClipEntry
 import java.awt.GraphicsEnvironment
 import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
 import java.net.NetworkInterface
 import java.security.MessageDigest
 
@@ -12,6 +15,15 @@ actual fun getDeviceWidth(): Double {
         0.0
     } else {
         Toolkit.getDefaultToolkit().screenSize.width.toDouble()
+    }
+}
+
+@Composable
+actual fun getDeviceHeight(): Double {
+    return if (GraphicsEnvironment.isHeadless()) {
+        0.0
+    } else {
+        Toolkit.getDefaultToolkit().screenSize.height.toDouble()
     }
 }
 
@@ -46,3 +58,11 @@ actual fun getDeviceOS(): String = buildString {
         append(version)
     }
 }
+
+/**
+ * 写入剪贴板
+ * @see String
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+actual fun String.toClipEntry(): ClipEntry =
+    ClipEntry(nativeClipEntry = StringSelection(this))

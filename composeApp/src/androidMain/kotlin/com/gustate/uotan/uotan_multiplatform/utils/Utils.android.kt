@@ -1,17 +1,37 @@
 package com.gustate.uotan.uotan_multiplatform.utils
 
 import android.bluetooth.BluetoothAdapter
+import android.content.ClipData
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.unit.dp
 
+/**
+ * 获取设备屏幕宽度 px
+ * @return [Double] 设备屏幕高度
+ */
 @Composable
 actual fun getDeviceWidth(): Double {
     val density = LocalDensity.current
     val deviceWidthDp = LocalConfiguration.current.screenWidthDp
+    return with(receiver = density) {
+        deviceWidthDp.dp.toPx().toDouble()
+    }
+}
+
+/**
+ * 获取设备屏幕宽度 px
+ * @return [Double] 设备屏幕高度
+ */
+@Composable
+actual fun getDeviceHeight(): Double {
+    val density = LocalDensity.current
+    val deviceWidthDp = LocalConfiguration.current.screenHeightDp
     return with(receiver = density) {
         deviceWidthDp.dp.toPx().toDouble()
     }
@@ -41,3 +61,10 @@ actual fun getDeviceName(): String {
  * @return [String] Device OS
  */
 actual fun getDeviceOS(): String = "Android ${Build.VERSION.RELEASE}"
+
+/**
+ * 写入剪贴板
+ * @see String
+ */
+actual fun String.toClipEntry(): ClipEntry =
+    ClipData.newPlainText(this, this).toClipEntry()

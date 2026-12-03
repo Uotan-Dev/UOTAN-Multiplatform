@@ -41,14 +41,11 @@ object KtorClient {
                                 // 在本地中查找令牌
                                 // 若不存在当前账户令牌, 返回空令牌或触发登录逻辑
                                 BearerTokensStorage
-                                    .getUserTokens(userId)
-                                    ?: BearerTokens(
-                                        accessToken = "",
-                                        refreshToken = ""
-                                    )
+                                    .getUserTokens(userId = userId)
                             }
                             // Access 令牌过期时, 触发刷新令牌逻辑
                             refreshTokens {
+                                println("触发 Token 刷新程序")
                                 val refreshToken = oldTokens
                                     ?.refreshToken
                                     ?: return@refreshTokens null
@@ -67,11 +64,22 @@ object KtorClient {
                                         .handleRefreshResponse(response = response)
                                     when (refreshResult) {
                                         is RefreshTokenResult.Success -> {
+                                            println(
+                                                "Token 刷新成功"
+                                            )
                                             refreshResult.bearerTokens
                                         }
 
                                         is RefreshTokenResult.Failure -> {
                                             // TODO 判断问题
+                                            println(
+                                                "Token 刷新程序发生错误: " +
+                                                        refreshResult.message
+                                            )
+                                            println(
+                                                "refreshToken: ${oldTokens?.refreshToken}" +
+                                                        refreshResult.message
+                                            )
                                             return@refreshTokens null
                                         }
 
