@@ -1,3 +1,18 @@
+/**
+ * Copyright 2026 Gurtal(Zhuangzhi Meng) And Uotan-Dev
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.gustate.uotan.uotan_multiplatform.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -6,21 +21,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.gustate.uotan.uotan_multiplatform.ui.theme.blur.BaseBlurStyles
-import com.gustate.uotan.uotan_multiplatform.ui.theme.blur.BlurStyles
-import com.gustate.uotan.uotan_multiplatform.ui.theme.blur.IosBlurStyles
-import com.gustate.uotan.uotan_multiplatform.ui.theme.blur.MaterialBlurStyles
-import com.gustate.uotan.uotan_multiplatform.ui.theme.blur.UotanBlurStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.BaseShadingStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.ShadingStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.IosShadingStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.MaterialShadingStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.UotanShadingStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.color.ColorScheme
 import com.gustate.uotan.uotan_multiplatform.ui.theme.color.rememberAnimatedColorScheme
 import com.gustate.uotan.uotan_multiplatform.ui.theme.color.uotanLightColorScheme
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
 
 // 创建 CompositionLocal 用于提供自定义 ColorScheme
 private val LocalUotanColors = staticCompositionLocalOf { uotanLightColorScheme() }
 // 创建 CompositionLocal 用于提供主题配置
 private val LocalUotanThemes = staticCompositionLocalOf { UotanThemeConfig() }
 // 创建 CompositionLocal 用于提供自定义 BlurStyle
-private val LocalUotanBlurStyles = staticCompositionLocalOf<BaseBlurStyles> { UotanBlurStyles() }
+private val LocalUotanShadingStyles = staticCompositionLocalOf<BaseShadingStyles> { UotanShadingStyles() }
+// 创建 CompositionLocal 用于提供应用程序界面的 ShadingContext
+private val LocalRootShadingContext = staticCompositionLocalOf<ShadingContext?> { null }
 
 /**
  * UOTAN Theme
@@ -41,32 +60,31 @@ fun UotanTheme(
         darkTheme = darkTheme,
         dynamicColorForce = dynamicColorForce
     )
+    // 主题颜色应用动画
+    val animatedColorScheme =
+        rememberAnimatedColorScheme(target = colorScheme)
     val themeConfig = UotanThemeConfig(
         isDark = darkTheme,
         isDynamicColor = dynamicColorForce,
         themeType = themeType
     )
-    val blurStyles = when (themeType) {
-        ThemeType.Uotan -> UotanBlurStyles()
-        ThemeType.Material -> MaterialBlurStyles()
-        ThemeType.Ios -> IosBlurStyles()
+    val shadingStyles = when (themeType) {
+        ThemeType.Uotan -> UotanShadingStyles()
+        ThemeType.Material -> MaterialShadingStyles()
+        ThemeType.Ios -> IosShadingStyles()
     }
-
-    // 在这里主题颜色应用动画 将 targetColorScheme 转换为 animatedColorScheme
-    val animatedColorScheme = rememberAnimatedColorScheme(target = colorScheme)
+    val shadingContext = rememberShadingContext()
 
     CompositionLocalProvider(
         LocalUotanColors provides animatedColorScheme,
         LocalUotanThemes provides themeConfig,
-        LocalUotanBlurStyles provides blurStyles
+        LocalUotanShadingStyles provides shadingStyles,
+        LocalRootShadingContext provides shadingContext
     ) {
-
         MaterialTheme(
             content = content
         )
-
     }
-
 }
 
 /**
@@ -143,13 +161,31 @@ val uotanThemes: UotanThemeConfig
     get() = LocalUotanThemes.current
 
 // 供外部读取模糊样式
-val uotanBlurStyles: BlurStyles
+val uotanShadingStyles: ShadingStyles
     @Composable
     @ReadOnlyComposable
-    get() = LocalUotanBlurStyles.current
+    get() = LocalUotanShadingStyles.current
+
+// 供外部读取的根采样上下文
+val rootShadingContext: ShadingContext
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalRootShadingContext.current!!
+
+// 供外部读取是否使用 Uotan 主题
+val isUotanTheme: Boolean
+    @Composable
+    @ReadOnlyComposable
+    get() = uotanThemes.themeType == ThemeType.Uotan
 
 // 供外部读取是否使用 MD3E 主题
 val isMaterialTheme: Boolean
     @Composable
     @ReadOnlyComposable
-    get() = LocalUotanThemes.current.themeType == ThemeType.Material
+    get() = uotanThemes.themeType == ThemeType.Material
+
+// 供外部读取是否使用 iOS 主题
+val isIosTheme: Boolean
+    @Composable
+    @ReadOnlyComposable
+    get() = uotanThemes.themeType == ThemeType.Ios

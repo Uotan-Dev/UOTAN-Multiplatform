@@ -50,3 +50,39 @@ fun textButtonColors() = ButtonColors(
     disabledContainerColor = uotanColors.disabledTextButton,
     disabledContentColor = uotanColors.disabledOnTextButton
 )
+
+/**
+ * 获取 Dialog 主按钮 (高强调) 的颜色配置
+ * @return Dialog Primary Button 的颜色配置
+ */
+@Composable
+fun dialogButtonPrimaryColors() = ButtonColors(
+    containerColor = uotanColors.dialogButtonPrimary,
+    contentColor = uotanColors.onDialogButtonPrimary,
+    disabledContainerColor = uotanColors.disabledDialogButtonPrimary,
+    disabledContentColor = uotanColors.disabledOnDialogButtonPrimary
+)
+
+/**
+ * 获取 Dialog 次按钮 (中强调) 的颜色配置
+ * @return Dialog Secondary Button 的颜色配置
+ */
+@Composable
+fun dialogButtonSecondaryColors() = ButtonColors(
+    containerColor = uotanColors.dialogButtonSecondary,
+    contentColor = uotanColors.onDialogButtonSecondary,
+    disabledContainerColor = uotanColors.disabledDialogButtonSecondary,
+    disabledContentColor = uotanColors.disabledOnDialogButtonSecondary
+)
+
+/**
+ * 获取 Dialog 破坏性按钮的颜色配置
+ * @return Dialog Destructive Button 的颜色配置
+ */
+@Composable
+fun dialogButtonDestructiveColors() = ButtonColors(
+    containerColor = uotanColors.dialogButtonDestructive,
+    contentColor = uotanColors.onDialogButtonDestructive,
+    disabledContainerColor = uotanColors.disabledDialogButtonDestructive,
+    disabledContentColor = uotanColors.disabledOnDialogButtonDestructive
+)
