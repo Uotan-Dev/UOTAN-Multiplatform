@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -50,7 +49,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -58,18 +56,13 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
@@ -82,19 +75,17 @@ import com.gustate.uotan.uotan_multiplatform.user.model.MineThread
 import com.gustate.uotan.uotan_multiplatform.user.model.MineUiState
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledTonalButtonColors
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopBarState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
-import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.OverscrollState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.overScrollVertical
 import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.rememberOverscrollFlingBehavior
 import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.rememberOverscrollState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
-import com.gustate.uotan.uotan_multiplatform.user.model.AvatarUrls
-import com.gustate.uotan.uotan_multiplatform.user.model.ClockInPeriod
 import com.gustate.uotan.uotan_multiplatform.user.model.ClockInStats
-import com.gustate.uotan.uotan_multiplatform.user.model.ClockInToday
 import com.gustate.uotan.uotan_multiplatform.utils.UserUtils.nameToAvatarDesc
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.forwardingPainter
@@ -109,7 +100,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
 import uotan_multiplatform.composeapp.generated.resources.authentication
-import uotan_multiplatform.composeapp.generated.resources.avatar_description
 import uotan_multiplatform.composeapp.generated.resources.collect
 import uotan_multiplatform.composeapp.generated.resources.daily_attendance
 import uotan_multiplatform.composeapp.generated.resources.first_login
@@ -369,10 +359,13 @@ private fun MineAuthedContent(
                 }
             }
     ) {
+        val contentShadingContext = rememberShadingContext()
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .hazeSource(state = hazeState)
+                .shadingSource(
+                    context = contentShadingContext
+                )
         ) {
             MineProfileHeader(
                 profile = state.profile,
@@ -506,7 +499,7 @@ private fun MineAuthedContent(
         }
         TopAppBar(
             modifier = Modifier,
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             blurBkgAlpha = profileProgress,
             topBarState = topBarState,
             title = stringResource(

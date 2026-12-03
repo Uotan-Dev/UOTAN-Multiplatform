@@ -31,6 +31,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -45,18 +48,26 @@ import kotlinx.serialization.json.longOrNull
 @Composable
 fun SearchScreen(
     navController: NavController,
-    hazeState: HazeState,
     viewModel: SearchViewModel = viewModel { SearchViewModel() },
 ) {
     val state by viewModel.uiState.collectAsState()
     Box(Modifier.fillMaxSize().background(uotanColors.background)) {
+        val contentShadingContext = rememberShadingContext()
         SearchContent(
             state = state,
+            shadingContext = contentShadingContext,
             onIntent = viewModel::onIntent,
-            onOpenThread = { navController.navigate(NavDestination.ThreadDetail(it)) },
+            onOpenThread = {
+                navController.navigate(
+                    route = NavDestination
+                        .ThreadDetail(
+                            threadId = it
+                        )
+                )
+            },
         )
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = rememberTopBarState(),
             title = "搜索",
             expandHeight = scrollableHeight,
@@ -68,14 +79,26 @@ fun SearchScreen(
 @Composable
 private fun SearchContent(
     state: SearchUiState,
+    shadingContext: ShadingContext,
     onIntent: (SearchIntent) -> Unit,
     onOpenThread: (Long) -> Unit,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 12.dp, top = scrollableHeight, end = 12.dp, bottom = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .shadingSource(
+                context = shadingContext,
+            ),
+        contentPadding = PaddingValues(
+            start = 12.dp,
+            top = scrollableHeight,
+            end = 12.dp,
+            bottom = 32.dp
+        ),
+        horizontalAlignment = Alignment
+            .CenterHorizontally,
+        verticalArrangement = Arrangement
+            .spacedBy(space = 10.dp),
     ) {
         item("input") {
             Row(modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

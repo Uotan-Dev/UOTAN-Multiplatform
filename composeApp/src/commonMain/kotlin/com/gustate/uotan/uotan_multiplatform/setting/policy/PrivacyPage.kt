@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -34,17 +36,20 @@ import uotan_multiplatform.composeapp.generated.resources.policy_browser_descrip
 @Composable
 fun PrivacyPage(
     navController: NavController,
-    hazeState: HazeState,
     privacyType: PrivacyType,
 ) {
     val topBarState = rememberTopBarState()
     Box(modifier = Modifier.fillMaxSize().background(color = uotanColors.background)) {
+        val contentShadingContext = rememberShadingContext()
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
                 .widthIn(max = 720.dp)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 12.dp)
+                .shadingSource(
+                    context = contentShadingContext
+                ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -67,7 +72,7 @@ fun PrivacyPage(
             }
         }
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = topBarState,
             title = stringResource(resource = privacyType.titleRes),
             expandHeight = scrollableHeight,

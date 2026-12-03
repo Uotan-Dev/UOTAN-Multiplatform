@@ -20,6 +20,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
 import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -40,8 +42,7 @@ import uotan_multiplatform.composeapp.generated.resources.theme
 @Composable
 fun ThemeScreen(
     settingsManager: SettingsManager,
-    navController: NavController,
-    hazeState: HazeState,
+    navController: NavController
 ) {
     val scrollState = rememberScrollState()
     val topBarState = rememberTopBarState()
@@ -50,6 +51,7 @@ fun ThemeScreen(
     val menuThemeList = ThemeType.entries.map { Menu(title = it.themeName) }
 
     Box(modifier = Modifier.fillMaxSize().background(color = uotanColors.background)) {
+        val contentShadingContext = rememberShadingContext()
         Column(
             modifier = Modifier.fillMaxSize()
                 .overScrollVertical()
@@ -57,6 +59,9 @@ fun ThemeScreen(
                 .verticalScroll(
                     state = scrollState,
                     flingBehavior = rememberOverscrollFlingBehavior { scrollState },
+                )
+                .shadingSource(
+                    context = contentShadingContext
                 ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -89,7 +94,7 @@ fun ThemeScreen(
         }
 
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = topBarState,
             title = stringResource(resource = Res.string.theme),
             expandHeight = scrollableHeight,

@@ -1,8 +1,9 @@
 package com.gustate.uotan.uotan_multiplatform.utils.nav
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -23,7 +24,6 @@ import com.gustate.uotan.uotan_multiplatform.resource.detail.ResourceDetailViewM
 import com.gustate.uotan.uotan_multiplatform.resource.publish.ResourcePublishScreen
 import com.gustate.uotan.uotan_multiplatform.resource.publish.ResourcePublishViewModel
 import com.gustate.uotan.uotan_multiplatform.search.SearchScreen
-import com.gustate.uotan.uotan_multiplatform.section.SectionPage
 import com.gustate.uotan.uotan_multiplatform.section.detail.SectionDetailScreen
 import com.gustate.uotan.uotan_multiplatform.setting.SettingScreen
 import com.gustate.uotan.uotan_multiplatform.setting.SettingType
@@ -44,53 +44,39 @@ import com.gustate.uotan.uotan_multiplatform.startup.login.LoginPage
 import com.gustate.uotan.uotan_multiplatform.startup.login.LoginViewModel
 import com.gustate.uotan.uotan_multiplatform.startup.login.TwoStepPage
 import com.gustate.uotan.uotan_multiplatform.startup.welcome.WelcomePage
-import com.kyant.backdrop.backdrops.LayerBackdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 
 @Composable
 fun NavigateHost(
+    modifier: Modifier,
     navController: NavHostController,
     startDestination: NavDestination,
-    settingsManager: SettingsManager,
-    hazeState: HazeState
+    settingsManager: SettingsManager
 ) {
-    val pageModifier = Modifier
-        .fillMaxSize()
-        .background(color = uotanColors.background)
-        .hazeSource(state = hazeState)
-        .fillMaxSize()
-        .statusBarsPadding()
     NavHost(
         navController = navController,
         startDestination = startDestination.route,
-        modifier = Modifier
-            .background(color = uotanColors.background)
-            .hazeSource(state = hazeState),
+        modifier = modifier
+            .background(color = uotanColors.background),
         // 原导航未设置转场；追加统一淡入淡出，避免设置层级切换突兀。
-        enterTransition = { androidx.compose.animation.fadeIn() },
-        exitTransition = { androidx.compose.animation.fadeOut() },
-        popEnterTransition = { androidx.compose.animation.fadeIn() },
-        popExitTransition = { androidx.compose.animation.fadeOut() },
+        enterTransition = { fadeIn() },
+        exitTransition = { fadeOut() },
+        popEnterTransition = { fadeIn() },
+        popExitTransition = { fadeOut() },
     ) {
         composable(route = NavDestination.Welcome.route) {
             val viewModel = viewModel { AppModeViewModel() }
             WelcomePage(
-                modifier = pageModifier,
+                modifier = Modifier.fillMaxSize(),
                 viewModel = viewModel,
-                navController = navController,
-                hazeState = hazeState
+                navController = navController
             )
         }
         composable(route = NavDestination.Login.route) {
             val viewModel = viewModel { LoginViewModel() }
             LoginPage(
-                modifier = pageModifier,
+                modifier = Modifier.fillMaxSize(),
                 viewModel = viewModel,
-                navController = navController,
-                hazeState = hazeState
+                navController = navController
             )
         }
         composable(route = NavDestination.LoginTwoStep.route) {
@@ -99,10 +85,9 @@ fun NavigateHost(
             }
             val viewModel: LoginViewModel = viewModel(viewModelStoreOwner = parentEntry)
             TwoStepPage(
-                modifier = pageModifier,
+                modifier = Modifier.fillMaxSize(),
                 viewModel = viewModel,
-                navController = navController,
-                hazeState = hazeState
+                navController = navController
             )
         }
 
@@ -115,28 +100,25 @@ fun NavigateHost(
             val args = backStackEntry.toRoute<NavDestination.Setting>()
             val settingType = SettingType.fromRoute(args.type) ?: return@composable
             when (settingType) {
-                SettingType.ABOUT -> AboutScreen(navController = navController, hazeState = hazeState)
+                SettingType.ABOUT -> AboutScreen(
+                    navController = navController
+                )
                 SettingType.THEME -> ThemeScreen(
                     settingsManager = settingsManager,
-                    navController = navController,
-                    hazeState = hazeState,
+                    navController = navController
                 )
                 SettingType.UPDATER -> UpdaterScreen(
                     navController = navController,
-                    hazeState = hazeState,
                     viewModel = viewModel { createUpdaterViewModel() },
                 )
                 SettingType.PRIVACY -> AgreementPolicyScreen(
                     navController = navController,
-                    hazeState = hazeState,
                 )
                 SettingType.USER -> AccountScreen(
                     navController = navController,
-                    hazeState = hazeState,
                 )
                 SettingType.DOMAIN -> DomainScreen(
                     navController = navController,
-                    hazeState = hazeState,
                 )
             }
         }
@@ -147,7 +129,6 @@ fun NavigateHost(
             val privacyType = PrivacyType.fromRoute(args.type) ?: return@composable
             PrivacyPage(
                 navController = navController,
-                hazeState = hazeState,
                 privacyType = privacyType,
             )
         }
@@ -160,7 +141,6 @@ fun NavigateHost(
             val viewModel = viewModel { PostViewModel() }
             PostScreen(
                 navController = navController,
-                hazeState = hazeState,
                 viewModel = viewModel,
             )
         }
@@ -169,7 +149,6 @@ fun NavigateHost(
             val args = backStackEntry.toRoute<NavDestination.ResourceDetail>()
             ResourceDetailScreen(
                 navController = navController,
-                hazeState = hazeState,
                 viewModel = viewModel(key = "resource-${args.resourceId}") {
                     ResourceDetailViewModel(resourceId = args.resourceId)
                 },
@@ -179,22 +158,23 @@ fun NavigateHost(
         composable(route = NavDestination.ResourcePublish.route) {
             ResourcePublishScreen(
                 navController = navController,
-                hazeState = hazeState,
                 viewModel = viewModel { ResourcePublishViewModel() },
             )
         }
         // 搜索结果现由 UotanExtra 原生 search_id 分页承接，不再打开网页搜索页。
         composable(route = NavDestination.Search.route) {
-            SearchScreen(navController = navController, hazeState = hazeState)
+            SearchScreen(navController = navController)
         }
         composable(route = NavDestination.Messages.route) {
-            MessageScreen(modifier = pageModifier, viewModel = viewModel { MessageViewModel() })
+            MessageScreen(
+                modifier = Modifier.fillMaxSize(),
+                viewModel = viewModel { MessageViewModel() }
+            )
         }
         composable<NavDestination.ThreadDetail> { backStackEntry ->
             val args = backStackEntry.toRoute<NavDestination.ThreadDetail>()
             ThreadDetailScreen(
                 navController = navController,
-                hazeState = hazeState,
                 viewModel = viewModel(key = "thread-${args.threadId}") {
                     ThreadDetailViewModel(threadId = args.threadId)
                 },
@@ -204,7 +184,6 @@ fun NavigateHost(
             val args = backStackEntry.toRoute<NavDestination.SectionDetail>()
             SectionDetailScreen(
                 navController = navController,
-                hazeState = hazeState,
                 nodeId = args.nodeId,
                 title = args.title,
                 onOpenThread = { threadId ->
@@ -214,7 +193,7 @@ fun NavigateHost(
         }
         // 管理面板是新增独立纵向功能；追加路由而不改变既有页面返回栈语义。
         composable(route = NavDestination.Admin.route) {
-            AdminScreen(navController = navController, hazeState = hazeState)
+            AdminScreen(navController = navController)
         }
     }
 }

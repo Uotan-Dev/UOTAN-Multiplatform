@@ -13,6 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -30,13 +32,17 @@ import uotan_multiplatform.composeapp.generated.resources.user_agreement_policy
 /** 迁移旧 AgreementPolicyActivity 的两组七项入口，详情统一进入类型安全路由。 */
 @Composable
 fun AgreementPolicyScreen(
-    navController: NavController,
-    hazeState: HazeState,
+    navController: NavController
 ) {
     val topBarState = rememberTopBarState()
     Box(modifier = Modifier.fillMaxSize().background(color = uotanColors.background)) {
+        val contentShadingContext = rememberShadingContext()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .shadingSource(
+                    context = contentShadingContext
+                ),
             contentPadding = PaddingValues(top = scrollableHeight, bottom = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -56,7 +62,7 @@ fun AgreementPolicyScreen(
             }
         }
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = topBarState,
             title = stringResource(resource = Res.string.user_agreement_policy),
             expandHeight = scrollableHeight,

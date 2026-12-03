@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.getAppBuildInfo
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -71,8 +73,7 @@ import uotan_multiplatform.composeapp.generated.resources.version_name
 /** 旧 AboutActivity 的版本、官网、团队、鸣谢与开源入口迁移为共享 Compose 页面。 */
 @Composable
 fun AboutScreen(
-    navController: NavController,
-    hazeState: HazeState,
+    navController: NavController
 ) {
     val topBarState = rememberTopBarState()
     val buildInfo = getAppBuildInfo()
@@ -82,13 +83,19 @@ fun AboutScreen(
             .fillMaxSize()
             .background(color = uotanColors.background),
     ) {
+        val contentShadingContext = rememberShadingContext()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .shadingSource(
+                    context = contentShadingContext
+                ),
             contentPadding = PaddingValues(
                 top = scrollableHeight,
                 bottom = 32.dp,
             ),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment
+                .CenterHorizontally,
         ) {
             item(key = "brand") {
                 Column(
@@ -174,7 +181,7 @@ fun AboutScreen(
         }
 
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = topBarState,
             title = stringResource(resource = Res.string.about),
             expandHeight = scrollableHeight,

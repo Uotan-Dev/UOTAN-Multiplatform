@@ -103,6 +103,7 @@ import androidx.compose.ui.util.fastFirst
 import androidx.window.core.layout.WindowSizeClass
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.NavigationBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.rail.NavigationRail as ThemedNavigationRail
+import com.gustate.uotan.uotan_multiplatform.ui.theme.UotanMotion
 import com.kyant.backdrop.Backdrop
 import dev.chrisbanes.haze.HazeState
 import kotlin.jvm.JvmInline
@@ -1512,8 +1513,6 @@ private fun NavigationItemIcon(
     }
 }
 
-private const val SpringDefaultSpatialDamping = 0.9f
-private const val SpringDefaultSpatialStiffness = 700.0f
 private const val NavigationSuiteLayoutIdTag = "navigationSuite"
 private const val PrimaryActionContentLayoutIdTag = "primaryActionContent"
 private const val ContentLayoutIdTag = "content"
@@ -1521,5 +1520,4 @@ private const val ContentLayoutIdTag = "content"
 private val TallNavigationBarHeight = 80.dp
 private val PrimaryActionContentPadding = 16.dp
 private val NoWindowInsets = WindowInsets(0, 0, 0, 0)
-private val AnimationSpec: SpringSpec<Float> =
-    spring(dampingRatio = SpringDefaultSpatialDamping, stiffness = SpringDefaultSpatialStiffness)
+private val AnimationSpec: SpringSpec<Float> = UotanMotion.defaultSpatial()

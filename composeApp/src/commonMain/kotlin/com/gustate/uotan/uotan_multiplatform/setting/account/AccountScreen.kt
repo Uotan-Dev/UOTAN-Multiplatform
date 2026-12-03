@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.user.model.AccountSettingsUpdate
 import com.gustate.uotan.uotan_multiplatform.user.model.ProfileUpdate
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
@@ -46,11 +49,11 @@ import dev.chrisbanes.haze.HazeState
 @Composable
 fun AccountScreen(
     navController: NavController,
-    hazeState: HazeState,
     viewModel: AccountViewModel = viewModel { AccountViewModel() },
 ) {
     val state by viewModel.uiState.collectAsState()
     val topBarState = rememberTopBarState()
+    val screenShadingContext = rememberShadingContext()
     var editor by remember { mutableStateOf<AccountEditor?>(value = null) }
 
     LaunchedEffect(key1 = viewModel) {
@@ -66,9 +69,21 @@ fun AccountScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(color = uotanColors.background)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = uotanColors.background)
+            .shadingSource(
+                context = screenShadingContext
+            )
+    ) {
+        val contentShadingContext = rememberShadingContext()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .shadingSource(
+                    context = contentShadingContext
+                ),
             contentPadding = PaddingValues(top = scrollableHeight, bottom = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -210,7 +225,7 @@ fun AccountScreen(
         }
 
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = topBarState,
             title = "账户与资料",
             expandHeight = scrollableHeight,
@@ -221,7 +236,7 @@ fun AccountScreen(
     editor?.let { value ->
         AccountEditorDialog(
             editor = value,
-            hazeState = hazeState,
+            shadingContext = screenShadingContext,
             enabled = !state.isSaving,
             onDismiss = { editor = null },
             onSave = { updated ->
@@ -281,7 +296,7 @@ private fun profileOption(
 @Composable
 private fun AccountEditorDialog(
     editor: AccountEditor,
-    hazeState: HazeState,
+    shadingContext: ShadingContext,
     enabled: Boolean,
     onDismiss: () -> Unit,
     onSave: (AccountEditor) -> Unit,
@@ -302,7 +317,7 @@ private fun AccountEditorDialog(
                 onClick = { if (enabled && canSave) onSave(current) },
             ),
         ),
-        hazeState = hazeState,
+        shadingContext = shadingContext,
         onDismissRequest = onDismiss,
     ) {
         when (val value = current) {

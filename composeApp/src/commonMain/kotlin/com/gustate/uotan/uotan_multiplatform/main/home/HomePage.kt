@@ -31,6 +31,8 @@ import androidx.paging.compose.itemKey
 import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeThread
 import com.gustate.uotan.uotan_multiplatform.main.home.ui.HomeTaskBar
 import com.gustate.uotan.uotan_multiplatform.main.home.ui.top.NormalTopBar
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.card.Thread
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -55,8 +57,7 @@ fun HomePage(
     onSearch: () -> Unit,
     onOpenThread: (Long) -> Unit,
 ) {
-    val backdrop = rememberLayerBackdrop()
-    val hazeState = rememberHazeState()
+    val shadingContext = rememberShadingContext()
     val latest = viewModel.latest.collectAsLazyPagingItems()
     val recommended = viewModel.recommended.collectAsLazyPagingItems()
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { 2 })
@@ -68,11 +69,10 @@ fun HomePage(
 
     Box(modifier = Modifier.fillMaxSize()) {
         HorizontalPager(
-            state = pagerState,
             modifier = Modifier
-                .hazeSource(state = hazeState)
-                .layerBackdrop(backdrop = backdrop)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .shadingSource(context = shadingContext),
+            state = pagerState
         ) { page ->
             HomeThreadList(
                 items = if (page == 0) latest else recommended,
@@ -87,7 +87,7 @@ fun HomePage(
         }
         NormalTopBar(
             modifier = Modifier.padding(start = startPadding),
-            hazeState = hazeState,
+            shadingContext = shadingContext,
             paddingValues = PaddingValues(top = topPadding),
             selectedTabIndex = pagerState.currentPage,
             onSearchClick = onSearch,
@@ -104,7 +104,7 @@ fun HomePage(
                     bottom = bottomPadding + 8.dp,
                 )
                 .align(Alignment.BottomCenter),
-            backdrop = backdrop,
+            backdrop = shadingContext.backdrop,
             onSearchBoxClick = onSearch,
             onPostButtonClick = onPost,
         )

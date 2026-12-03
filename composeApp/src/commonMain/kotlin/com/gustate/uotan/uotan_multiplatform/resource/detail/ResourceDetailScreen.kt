@@ -42,6 +42,8 @@ import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.resource.data.ResourceDetail
 import com.gustate.uotan.uotan_multiplatform.resource.data.ResourceReview
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -58,12 +60,12 @@ import dev.chrisbanes.haze.HazeState
 @Composable
 fun ResourceDetailScreen(
     navController: NavController,
-    hazeState: HazeState,
     viewModel: ResourceDetailViewModel,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val screenShadingContext = rememberShadingContext()
     val topBarState = rememberTopBarState()
-    LaunchedEffect(viewModel) {
+    LaunchedEffect(key1 = viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is ResourceDetailEffect.OpenUrl -> openUrl(effect.url)
@@ -72,8 +74,21 @@ fun ResourceDetailScreen(
             }
         }
     }
-    Box(modifier = Modifier.fillMaxSize().background(uotanColors.background)) {
-        AnimatedContent(targetState = state.resource to state.loadError, label = "resource-detail-state") { (resource, error) ->
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = uotanColors.background)
+            .shadingSource(context = screenShadingContext)
+    ) {
+        val contentShadingContext = rememberShadingContext()
+        AnimatedContent(
+            modifier = Modifier
+                .shadingSource(
+                    context = contentShadingContext
+                ),
+            targetState = state.resource to state.loadError,
+            label = "resource-detail-state"
+        ) { (resource, error) ->
             when {
                 resource != null -> ResourceDetailContent(state, viewModel)
                 state.isLoading -> CenterState { CircularProgressIndicator() }
@@ -86,7 +101,7 @@ fun ResourceDetailScreen(
             }
         }
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = topBarState,
             title = state.resource?.title ?: "资源详情",
             expandHeight = scrollableHeight,
@@ -106,7 +121,7 @@ fun ResourceDetailScreen(
                     onClick = viewModel::submitReview,
                 ),
             ),
-            hazeState = hazeState,
+            shadingContext = screenShadingContext,
             onDismissRequest = viewModel::closeReviewEditor,
         ) {
             ReviewEditor(state, viewModel)

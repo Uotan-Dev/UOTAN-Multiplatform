@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.resource.data.PublishResourceType
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -50,7 +52,6 @@ import dev.chrisbanes.haze.HazeState
 @Composable
 fun ResourcePublishScreen(
     navController: NavController,
-    hazeState: HazeState,
     viewModel: ResourcePublishViewModel,
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -70,8 +71,19 @@ fun ResourcePublishScreen(
             }
         }
     }
-    Box(modifier = Modifier.fillMaxSize().background(uotanColors.background)) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                color = uotanColors.background
+            )
+    ) {
+        val contentShadingContext = rememberShadingContext()
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .shadingSource(context = contentShadingContext),
+        ) {
             val wide = maxWidth >= 840.dp
             LazyColumn(
                 modifier = Modifier.fillMaxSize().imePadding(),
@@ -96,7 +108,7 @@ fun ResourcePublishScreen(
             }
         }
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = topBarState,
             title = "发布资源",
             expandHeight = scrollableHeight,

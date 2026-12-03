@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -37,20 +39,35 @@ import dev.chrisbanes.haze.HazeState
 @Composable
 fun DomainScreen(
     navController: NavController,
-    hazeState: HazeState,
     viewModel: DomainViewModel = viewModel { DomainViewModel() },
 ) {
     val state by viewModel.uiState.collectAsState()
     val topBarState = rememberTopBarState()
+    val screenShadingContext = rememberShadingContext()
     var showEditor by remember { mutableStateOf(value = false) }
-    var domainInput by remember(state.customDomain) {
+    var domainInput by remember(key1 = state.customDomain) {
         mutableStateOf(value = state.customDomain.ifBlank { Utils.baseUrl })
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(color = uotanColors.background)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = uotanColors.background)
+            .shadingSource(
+                context = screenShadingContext
+            )
+    ) {
+        val contentShadingContext = rememberShadingContext()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = scrollableHeight, bottom = 32.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .shadingSource(
+                    context = contentShadingContext
+                ),
+            contentPadding = PaddingValues(
+                top = scrollableHeight,
+                bottom = 32.dp
+            ),
         ) {
             item(key = "domain") {
                 OptionGroup(
@@ -90,7 +107,7 @@ fun DomainScreen(
             }
         }
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = topBarState,
             title = "域名与代理",
             expandHeight = scrollableHeight,
@@ -111,7 +128,7 @@ fun DomainScreen(
                     },
                 ),
             ),
-            hazeState = hazeState,
+            shadingContext = screenShadingContext,
             onDismissRequest = { showEditor = false },
         ) {
             Input(

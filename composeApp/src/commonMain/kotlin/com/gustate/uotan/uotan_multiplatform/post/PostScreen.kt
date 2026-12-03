@@ -42,6 +42,8 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionNode
 import com.gustate.uotan.uotan_multiplatform.resource.publish.rememberResourceFilePicker
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -68,12 +70,12 @@ import uotan_multiplatform.composeapp.generated.resources.select_section
 @Composable
 fun PostScreen(
     navController: NavController,
-    hazeState: HazeState,
     viewModel: PostViewModel,
 ) {
     val state by viewModel.uiState.collectAsState()
     val nodes = viewModel.nodes.collectAsLazyPagingItems()
     val topBarState = rememberTopBarState()
+    val screenShadingContext = rememberShadingContext()
     val successText = stringResource(resource = Res.string.published_successfully)
     val pickAttachment = rememberResourceFilePicker { upload -> upload?.let(viewModel::uploadAttachment) }
 
@@ -93,10 +95,17 @@ fun PostScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = uotanColors.background),
+            .background(color = uotanColors.background)
+            .shadingSource(context = screenShadingContext),
     ) {
+
+        val contentShadingContext = rememberShadingContext()
+
         LazyColumn(
-            modifier = Modifier.fillMaxSize().imePadding(),
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+                .shadingSource(context = contentShadingContext),
             contentPadding = PaddingValues(
                 start = 12.dp,
                 top = scrollableHeight,
@@ -120,7 +129,7 @@ fun PostScreen(
         }
 
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = topBarState,
             title = stringResource(resource = Res.string.post),
             expandHeight = scrollableHeight,
@@ -146,7 +155,7 @@ fun PostScreen(
                     },
                 ),
             ),
-            hazeState = hazeState,
+            shadingContext = screenShadingContext,
             onDismissRequest = viewModel::closeNodeSelector,
             forceVerticalButton = true,
         ) {

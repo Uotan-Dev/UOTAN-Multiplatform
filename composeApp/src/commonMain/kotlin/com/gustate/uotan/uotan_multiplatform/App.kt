@@ -14,6 +14,8 @@ import com.gustate.uotan.uotan_multiplatform.setting.data.SettingStorage
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
 import com.gustate.uotan.uotan_multiplatform.setting.domain.restoreConfiguredDomain
 import com.gustate.uotan.uotan_multiplatform.ui.theme.UotanTheme
+import com.gustate.uotan.uotan_multiplatform.ui.theme.rootShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.widget.toast.TextToast
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
@@ -38,8 +40,6 @@ fun App() {
     ) {
 
         val navController = rememberNavController()
-
-        val hazeState = rememberHazeState()
         val snackbarHostState = remember { SnackbarHostState() }
 
         LaunchedEffect(key1 = Unit) {
@@ -61,10 +61,14 @@ fun App() {
         ) {
             val isLargeScreen = maxWidth >= 600.dp
             NavigateHost(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .shadingSource(
+                        context = rootShadingContext
+                    ),
                 navController = navController,
                 startDestination = NavDestination.Welcome,
-                settingsManager = settingsManager,
-                hazeState = hazeState
+                settingsManager = settingsManager
             )
             SnackbarHost(
                 hostState = snackbarHostState,
@@ -82,7 +86,7 @@ fun App() {
                         ?.message
                         ?: "",
                     isLargeScreen = isLargeScreen,
-                    hazeState = hazeState
+                    shadingContext = rootShadingContext
                 )
             }
         }

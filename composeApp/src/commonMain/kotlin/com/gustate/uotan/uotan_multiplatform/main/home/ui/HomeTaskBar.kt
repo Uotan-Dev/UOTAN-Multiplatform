@@ -2,6 +2,7 @@ package com.gustate.uotan.uotan_multiplatform.main.home.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -38,13 +39,15 @@ fun HomeTaskBar(
         SearchBox(
             modifier = Modifier
                 .padding(end = 6.dp)
-                .weight(1f),
+                .weight(1f)
+                .fillMaxHeight(),
             backdrop = backdrop,
             onClick = onSearchBoxClick
         )
         PostButton(
             modifier = Modifier
-                .width(48.dp),
+                .width(48.dp)
+                .fillMaxHeight(),
             backdrop = backdrop,
             onClick = onPostButtonClick
         )

@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.getAppBuildInfo
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -57,14 +59,18 @@ import uotan_multiplatform.composeapp.generated.resources.updater
 @Composable
 fun UpdaterScreen(
     navController: NavController,
-    hazeState: HazeState,
     viewModel: UpdaterViewModel,
 ) {
     val state by viewModel.uiState.collectAsState()
     val topBarState = rememberTopBarState()
     Box(modifier = Modifier.fillMaxSize().background(color = uotanColors.background)) {
+        val contentShadingContext = rememberShadingContext()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .shadingSource(
+                    context = contentShadingContext
+                ),
             contentPadding = PaddingValues(top = scrollableHeight, bottom = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -81,7 +87,7 @@ fun UpdaterScreen(
             }
         }
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = topBarState,
             title = stringResource(resource = Res.string.updater),
             expandHeight = scrollableHeight,

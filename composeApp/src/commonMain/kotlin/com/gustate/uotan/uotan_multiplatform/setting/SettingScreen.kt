@@ -30,6 +30,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -57,7 +59,7 @@ fun SettingScreen(
     viewModel: SettingViewModel = viewModel { SettingViewModel() },
 ) {
     val state by viewModel.uiState.collectAsState()
-    val hazeState = rememberHazeState()
+    val screenShadingContext = rememberShadingContext()
     val topBarState = rememberTopBarState()
     var showLogoutConfirm by remember { mutableStateOf(value = false) }
 
@@ -76,18 +78,24 @@ fun SettingScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = uotanColors.background),
+            .background(color = uotanColors.background)
+            .shadingSource(
+                context = screenShadingContext,
+            ),
     ) {
         val wide = maxWidth >= 720.dp
         val grouped = SettingType.groupedSettings.values.toList()
+        val contentShadingContext = rememberShadingContext()
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(state = hazeState)
                 .overScrollVertical()
                 .nestedScroll(
                     connection = topBarState
                         .nestedScrollConnection
+                )
+                .shadingSource(
+                    context = contentShadingContext
                 ),
             contentPadding = PaddingValues(
                 top = topBarState.appBarHeight+ systemTopInsetDp(),
@@ -196,7 +204,7 @@ fun SettingScreen(
         }
 
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = topBarState,
             title = stringResource(resource = Res.string.settings),
             expandHeight = scrollableHeight,
@@ -218,7 +226,7 @@ fun SettingScreen(
                     },
                 ),
             ),
-            hazeState = hazeState,
+            shadingContext = screenShadingContext,
             onDismissRequest = { showLogoutConfirm = false },
         )
     }

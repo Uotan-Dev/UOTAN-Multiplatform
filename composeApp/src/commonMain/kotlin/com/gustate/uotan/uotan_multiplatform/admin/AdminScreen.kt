@@ -33,6 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -44,7 +46,6 @@ import dev.chrisbanes.haze.HazeState
 @Composable
 fun AdminScreen(
     navController: NavController,
-    hazeState: HazeState,
     viewModel: AdminViewModel = viewModel { AdminViewModel() },
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -54,7 +55,14 @@ fun AdminScreen(
         }
     }
     Box(modifier = Modifier.fillMaxSize().background(uotanColors.background)) {
-        AnimatedContent(targetState = state.access) { access ->
+        val contentShadingContext = rememberShadingContext()
+        AnimatedContent(
+            modifier = Modifier
+                .shadingSource(
+                    context = contentShadingContext
+                ),
+            targetState = state.access
+        ) { access ->
             when (access) {
                 AdminAccess.Checking -> CenteredMessage("正在检查权限…", true)
                 AdminAccess.Guest -> CenteredMessage("请先登录后使用管理员面板")
@@ -63,7 +71,7 @@ fun AdminScreen(
             }
         }
         TopAppBar(
-            hazeState = hazeState,
+            shadingContext = contentShadingContext,
             topBarState = rememberTopBarState(),
             title = "管理员面板",
             expandHeight = scrollableHeight,

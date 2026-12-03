@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
@@ -39,19 +41,43 @@ import dev.chrisbanes.haze.HazeState
 @Composable
 fun SectionDetailScreen(
     navController: NavController,
-    hazeState: HazeState,
     nodeId: Long,
     title: String,
     onOpenThread: (Long) -> Unit,
 ) {
-    val viewModel = viewModel(key = "section-$nodeId") { SectionDetailViewModel(nodeId, title) }
+    val viewModel = viewModel(
+        key = "section-$nodeId"
+    ) {
+        SectionDetailViewModel(
+            nodeId = nodeId,
+            title = title
+        )
+    }
     val state by viewModel.uiState.collectAsState()
-    Box(Modifier.fillMaxSize().background(uotanColors.background)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                color = uotanColors.background
+            )
+    ) {
+        val contentShadingContext = rememberShadingContext()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 12.dp, top = scrollableHeight, end = 12.dp, bottom = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .shadingSource(
+                    context = contentShadingContext
+                ),
+            contentPadding = PaddingValues(
+                start = 12.dp,
+                top = scrollableHeight,
+                end = 12.dp,
+                bottom = 32.dp
+            ),
+            horizontalAlignment = Alignment
+                .CenterHorizontally,
+            verticalArrangement = Arrangement
+                .spacedBy(space = 10.dp),
         ) {
             if (state.isLoading && state.threads.isEmpty()) item("loading") { CircularProgressIndicator() }
             if (!state.isLoading && state.threads.isEmpty() && state.error == null) item("empty") { Text("该版块暂无主题", color = uotanColors.onBackgroundSecondary, modifier = Modifier.padding(28.dp)) }
@@ -79,6 +105,14 @@ fun SectionDetailScreen(
                 }
             }
         }
-        TopAppBar(hazeState = hazeState, topBarState = rememberTopBarState(), title = state.title, expandHeight = scrollableHeight, onLeftIconClick = { navController.popBackStack() })
+        TopAppBar(
+            shadingContext = contentShadingContext,
+            topBarState = rememberTopBarState(),
+            title = state.title,
+            expandHeight = scrollableHeight,
+            onLeftIconClick = {
+                navController.popBackStack()
+            }
+        )
     }
 }
