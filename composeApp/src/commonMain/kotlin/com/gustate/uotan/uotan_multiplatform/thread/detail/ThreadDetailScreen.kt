@@ -1,5 +1,6 @@
 package com.gustate.uotan.uotan_multiplatform.thread.detail
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,17 +12,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -48,24 +49,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.gustate.uotan.uotan_multiplatform.resource.publish.rememberResourceFilePicker
 import com.gustate.uotan.uotan_multiplatform.thread.content.UotanContent
 import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
-import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanBlurStyles
+import com.gustate.uotan.uotan_multiplatform.ui.theme.collapsedHeaderTextStyle
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.shading
+import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanShadingStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanThemes
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
+import com.gustate.uotan.uotan_multiplatform.ui.widget.button.LiquidGlassIconButton
+import com.gustate.uotan.uotan_multiplatform.ui.widget.glass.LiquidGlassRow
+import com.gustate.uotan.uotan_multiplatform.ui.widget.text.Input
+import com.gustate.uotan.uotan_multiplatform.ui.widget.user.ContentAuthorInfo
+import com.gustate.uotan.uotan_multiplatform.ui.widget.user.UserAvatar
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
+import com.gustate.uotan.uotan_multiplatform.utils.isImeVisible
 import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.gustate.uotan.uotan_multiplatform.utils.shareText
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -76,25 +86,39 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.capsule.ContinuousRoundedRectangle
-import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
-import uotan_multiplatform.composeapp.generated.resources.mine_avatar_placeholder
+import uotan_multiplatform.composeapp.generated.resources.author
+import uotan_multiplatform.composeapp.generated.resources.back
+import uotan_multiplatform.composeapp.generated.resources.loading
+import uotan_multiplatform.composeapp.generated.resources.post_icon_bookmark_checked
+import uotan_multiplatform.composeapp.generated.resources.post_icon_bookmark_unchecked
+import uotan_multiplatform.composeapp.generated.resources.reply_hint_1
+import uotan_multiplatform.composeapp.generated.resources.send
+import uotan_multiplatform.composeapp.generated.resources.topbar_arrow_back_ios
+import uotan_multiplatform.composeapp.generated.resources.uotan_uo_logo
 
 /** 帖子详情入口：根据主题和窗口宽度切换 Gustate、iOS Liquid Glass 与 MD3E 布局。 */
 @Composable
 fun ThreadDetailScreen(
     navController: NavController,
-    hazeState: HazeState,
     viewModel: ThreadDetailViewModel,
 ) {
+    // Data State
+    // Compose State
     val state by viewModel.uiState.collectAsState()
     val theme = uotanThemes.themeType
-    val backdrop = rememberLayerBackdrop()
+    val backgroundColor = uotanColors.background
+    val backdrop = rememberLayerBackdrop{
+        drawRect(color = backgroundColor)
+        drawContent()
+    }
+    val hazeState = rememberHazeState()
     val topBarState = rememberTopBarState()
     val postsState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -110,7 +134,6 @@ fun ThreadDetailScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(uotanColors.background)
-            .hazeSource(hazeState)
             .clipToBounds(),
     ) {
         val isPad = maxWidth >= 840.dp
@@ -133,69 +156,6 @@ fun ThreadDetailScreen(
                     ),
                 )
             }
-        }
-
-        if (theme == ThemeType.Ios) {
-            // iOS 页面按用户要求使用独立胶囊，不绘制整块顶栏背景。
-            IosThreadTopControls(
-                backdrop = backdrop,
-                hazeState = hazeState,
-                username = thread?.username.orEmpty(),
-                avatarUrl = thread?.author?.avatarUrls?.o
-                    ?: thread?.author?.avatarUrls?.l,
-                isBookmarked = state.isBookmarked,
-                isBookmarkLoading = state.isUpdatingBookmark,
-                onBack = { navController.popBackStack() },
-                onAuthor = openAuthor,
-                onBookmark = { viewModel.onIntent(ThreadDetailIntent.ToggleBookmark) },
-            )
-        } else if (theme == ThemeType.Material) {
-            // MD3E 使用 Material 3 居中顶栏和标准操作按钮。
-            Md3ThreadTopBar(
-                modifier = Modifier.align(Alignment.TopCenter),
-                hazeState = hazeState,
-                title = thread?.title ?: "主题详情",
-                authorCanFollow = thread?.authorCanFollow == true,
-                isAuthorFollowed = state.isAuthorFollowed,
-                isUpdatingFollow = state.isUpdatingFollow,
-                isBookmarked = state.isBookmarked,
-                isUpdatingBookmark = state.isUpdatingBookmark,
-                onBack = { navController.popBackStack() },
-                onFollow = { viewModel.onIntent(ThreadDetailIntent.ToggleAuthorFollow) },
-                onBookmark = { viewModel.onIntent(ThreadDetailIntent.ToggleBookmark) },
-            )
-        } else {
-            TopAppBar(
-                modifier = Modifier.align(Alignment.TopCenter),
-                hazeState = hazeState,
-                topBarState = topBarState,
-                title = thread?.title ?: "主题详情",
-                expandHeight = scrollableHeight,
-                onLeftIconClick = { navController.popBackStack() },
-                rightIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(
-                            onClick = { viewModel.onIntent(ThreadDetailIntent.ToggleAuthorFollow) },
-                            enabled = !state.isUpdatingFollow && thread?.authorCanFollow == true,
-                        ) {
-                            Text(
-                                when {
-                                    state.isUpdatingFollow -> "处理中"
-                                    state.isAuthorFollowed -> "已关注"
-                                    else -> "关注"
-                                },
-                            )
-                        }
-                        TextButton(
-                            onClick = { viewModel.onIntent(ThreadDetailIntent.ToggleBookmark) },
-                            enabled = !state.isUpdatingBookmark &&
-                                (thread?.canBookmark == true || state.isBookmarked),
-                        ) {
-                            Text(if (state.isBookmarked) "已收藏" else "收藏")
-                        }
-                    }
-                },
-            )
         }
 
         if (isPad && theme == ThemeType.Uotan) {
@@ -228,14 +188,14 @@ fun ThreadDetailScreen(
             ThreadPostList(
                 modifier = Modifier
                     .fillMaxSize()
+                    .layerBackdrop(backdrop)
+                    .hazeSource(state = hazeState)
                     .then(
-                        if (theme != ThemeType.Ios) {
+                        other = if (theme != ThemeType.Ios) {
                             Modifier.nestedScroll(topBarState.nestedScrollConnection)
                         } else Modifier,
-                    )
-                    .layerBackdrop(backdrop),
+                    ),
                 state = state,
-                hazeState = hazeState,
                 listState = postsState,
                 isPad = isPad,
                 theme = theme,
@@ -260,51 +220,125 @@ fun ThreadDetailScreen(
             )
         }
 
-        if (theme == ThemeType.Uotan) {
-            GustatePhoneBottomBar(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                state = state,
-                hazeState = hazeState,
-                onReplyChange = { viewModel.onIntent(ThreadDetailIntent.UpdateReply(it)) },
-                onReply = { viewModel.onIntent(ThreadDetailIntent.Reply) },
-                onAttach = pickAttachment,
-                onLike = toggleLike,
-                onShare = shareThread,
-                onShowComments = {
-                    scope.launch {
-                        postsState.animateScrollToItem(2.coerceAtMost(state.posts.size))
-                    }
-                },
-            )
-        } else if (theme == ThemeType.Ios) {
-            IosReplyBar(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                backdrop = backdrop,
-                hazeState = hazeState,
-                state = state,
-                onReplyChange = { viewModel.onIntent(ThreadDetailIntent.UpdateReply(it)) },
-                onReply = { viewModel.onIntent(ThreadDetailIntent.Reply) },
-                onLike = toggleLike,
-                onShare = shareThread,
-                onShowComments = {
-                    scope.launch {
-                        postsState.animateScrollToItem(2.coerceAtMost(state.posts.size))
-                    }
-                },
-            )
-        } else {
-            Md3ThreadActionBar(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                hazeState = hazeState,
-                state = state,
-                onLike = toggleLike,
-                onShare = shareThread,
-                onShowComments = {
-                    scope.launch {
-                        postsState.animateScrollToItem(2.coerceAtMost(state.posts.size))
-                    }
-                },
-            )
+        when (theme) {
+            ThemeType.Ios -> {
+                // iOS 页面按用户要求使用独立胶囊，不绘制整块顶栏背景。
+                IosThreadTopBar(
+                    hazeState = hazeState,
+                    backdrop = backdrop,
+                    username = thread?.username.orEmpty(),
+                    avatarUrl = thread?.author?.avatarUrls?.o
+                        ?: thread?.author?.avatarUrls?.l,
+                    isBookmarked = state.isBookmarked,
+                    isBookmarkLoading = state.isUpdatingBookmark,
+                    onBack = { navController.popBackStack() },
+                    onAuthor = openAuthor,
+                    onBookmark = { viewModel.onIntent(ThreadDetailIntent.ToggleBookmark) },
+                )
+            }
+            ThemeType.Material -> {
+                // MD3E 使用 Material 3 居中顶栏和标准操作按钮。
+                Md3ThreadTopBar(
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    hazeState = hazeState,
+                    title = thread?.title ?: "主题详情",
+                    authorCanFollow = thread?.authorCanFollow == true,
+                    isAuthorFollowed = state.isAuthorFollowed,
+                    isUpdatingFollow = state.isUpdatingFollow,
+                    isBookmarked = state.isBookmarked,
+                    isUpdatingBookmark = state.isUpdatingBookmark,
+                    onBack = { navController.popBackStack() },
+                    onFollow = { viewModel.onIntent(ThreadDetailIntent.ToggleAuthorFollow) },
+                    onBookmark = { viewModel.onIntent(ThreadDetailIntent.ToggleBookmark) },
+                )
+            }
+            else -> {
+                TopAppBar(
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    shadingContext = rememberShadingContext(
+                        hazeState = hazeState
+                    ),
+                    topBarState = topBarState,
+                    title = thread?.title ?: "主题详情",
+                    expandHeight = scrollableHeight,
+                    onLeftIconClick = { navController.popBackStack() },
+                    rightIcon = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(
+                                onClick = { viewModel.onIntent(ThreadDetailIntent.ToggleAuthorFollow) },
+                                enabled = !state.isUpdatingFollow && thread?.authorCanFollow == true,
+                            ) {
+                                Text(
+                                    when {
+                                        state.isUpdatingFollow -> "处理中"
+                                        state.isAuthorFollowed -> "已关注"
+                                        else -> "关注"
+                                    },
+                                )
+                            }
+                            TextButton(
+                                onClick = { viewModel.onIntent(ThreadDetailIntent.ToggleBookmark) },
+                                enabled = !state.isUpdatingBookmark &&
+                                        (thread?.canBookmark == true || state.isBookmarked),
+                            ) {
+                                Text(if (state.isBookmarked) "已收藏" else "收藏")
+                            }
+                        }
+                    },
+                )
+            }
+        }
+
+        when (theme) {
+            ThemeType.Uotan -> {
+                GustatePhoneBottomBar(
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    state = state,
+                    hazeState = hazeState,
+                    onReplyChange = { viewModel.onIntent(ThreadDetailIntent.UpdateReply(it)) },
+                    onReply = { viewModel.onIntent(ThreadDetailIntent.Reply) },
+                    onAttach = pickAttachment,
+                    onLike = toggleLike,
+                    onShare = shareThread,
+                    onShowComments = {
+                        scope.launch {
+                            postsState.animateScrollToItem(2.coerceAtMost(state.posts.size))
+                        }
+                    },
+                )
+            }
+            ThemeType.Ios -> {
+                IosReplyBar(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter),
+                    backdrop = backdrop,
+                    hazeState = hazeState,
+                    state = state,
+                    onReplyChange = { viewModel.onIntent(ThreadDetailIntent.UpdateReply(it)) },
+                    onReply = { viewModel.onIntent(ThreadDetailIntent.Reply) },
+                    onLike = toggleLike,
+                    onShare = shareThread,
+                    onShowComments = {
+                        scope.launch {
+                            postsState.animateScrollToItem(2.coerceAtMost(state.posts.size))
+                        }
+                    },
+                )
+            }
+            else -> {
+                Md3ThreadActionBar(
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    hazeState = hazeState,
+                    state = state,
+                    onLike = toggleLike,
+                    onShare = shareThread,
+                    onShowComments = {
+                        scope.launch {
+                            postsState.animateScrollToItem(2.coerceAtMost(state.posts.size))
+                        }
+                    },
+                )
+            }
         }
 
         if (showReportDialog) {
@@ -331,11 +365,10 @@ fun ThreadDetailScreen(
 private fun ThreadPostList(
     modifier: Modifier,
     state: ThreadDetailUiState,
-    hazeState: HazeState,
-    listState: androidx.compose.foundation.lazy.LazyListState,
+    listState: LazyListState,
     isPad: Boolean,
     theme: ThemeType,
-    topPadding: androidx.compose.ui.unit.Dp,
+    topPadding: Dp,
     onIntent: (ThreadDetailIntent) -> Unit,
     onAuthor: () -> Unit,
     onMore: () -> Unit,
@@ -361,8 +394,7 @@ private fun ThreadPostList(
         item("thread-heading") {
             ThreadHeading(
                 thread = state.thread,
-                hazeState = hazeState,
-                theme = theme,
+                isLoading = state.isLoading,
                 onAuthor = {
                     val authorUrl = state.thread?.author?.viewUrl?.takeIf(String::isNotBlank)
                     if (authorUrl != null) openUrl(absoluteForumUrl(authorUrl)) else onAuthor()
@@ -372,7 +404,7 @@ private fun ThreadPostList(
                 onDismissMore = onDismissMore,
                 canReport = state.posts.firstOrNull()?.canReport == true,
                 onReport = { state.posts.firstOrNull()?.postId?.let(onReport) },
-                onFollow = onFollow,
+                onFollow = onFollow
             )
         }
         if (state.isLoading && state.posts.isEmpty()) {
@@ -381,8 +413,6 @@ private fun ThreadPostList(
         items(state.posts, key = ThreadPost::postId) { post ->
             PostCard(
                 post = post,
-                hazeState = hazeState,
-                theme = theme,
                 isBookmarking = post.postId in state.bookmarkingPostIds,
                 onAuthor = onAuthor,
                 onLike = {
@@ -420,7 +450,6 @@ private fun ThreadPostList(
             item("reply-composer") {
                 ReplyComposer(
                     state = state,
-                    hazeState = hazeState,
                     onIntent = onIntent,
                     onAttach = onAttach,
                 )
@@ -436,7 +465,7 @@ private fun GustatePadLayout(
     state: ThreadDetailUiState,
     hazeState: HazeState,
     backdrop: LayerBackdrop,
-    listState: androidx.compose.foundation.lazy.LazyListState,
+    listState: LazyListState,
     topBarState: com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopBarState,
     onIntent: (ThreadDetailIntent) -> Unit,
     onAuthor: () -> Unit,
@@ -451,6 +480,9 @@ private fun GustatePadLayout(
     onShowComments: () -> Unit,
 ) {
     val firstPost = state.posts.minByOrNull(ThreadPost::position)
+    val gustatePadShading = rememberShadingContext(
+        hazeState = hazeState
+    )
     Row(
         modifier = modifier.padding(top = scrollableHeight),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -459,9 +491,11 @@ private fun GustatePadLayout(
             modifier = Modifier
                 .width(72.dp)
                 .padding(vertical = 16.dp)
-                .hazeBlur(
-                    input = HazeInput.Sources(hazeState),
-                    style = uotanBlurStyles.cardBlurStyle(),
+                .shading(
+                    style = uotanShadingStyles.cardShading(
+                        context = gustatePadShading
+                    ),
+                    shape = ContinuousRoundedRectangle(size = 14.dp)
                 ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -499,8 +533,7 @@ private fun GustatePadLayout(
             item("thread-heading") {
                 ThreadHeading(
                     thread = state.thread,
-                    hazeState = hazeState,
-                    theme = ThemeType.Uotan,
+                    isLoading = state.isLoading,
                     onAuthor = onAuthor,
                     onMore = onMore,
                     isMoreMenuVisible = isMoreMenuVisible,
@@ -514,8 +547,6 @@ private fun GustatePadLayout(
                 item(key = "post-${post.postId}") {
                     PostCard(
                         post = post,
-                        hazeState = hazeState,
-                        theme = ThemeType.Uotan,
                         isBookmarking = post.postId in state.bookmarkingPostIds,
                         onAuthor = {
                             val authorUrl = post.author?.viewUrl?.takeIf(String::isNotBlank)
@@ -546,8 +577,6 @@ private fun GustatePadLayout(
                 items(state.posts.filterNot { it.position == firstPost?.position }, key = ThreadPost::postId) { post ->
                     PostCard(
                         post = post,
-                        hazeState = hazeState,
-                        theme = ThemeType.Uotan,
                         isBookmarking = post.postId in state.bookmarkingPostIds,
                         onAuthor = {
                             val authorUrl = post.author?.viewUrl?.takeIf(String::isNotBlank)
@@ -571,7 +600,6 @@ private fun GustatePadLayout(
             if (state.thread?.canReply == true) {
                 ReplyComposer(
                     state = state,
-                    hazeState = hazeState,
                     onIntent = onIntent,
                     onAttach = onAttach,
                 )
@@ -584,8 +612,7 @@ private fun GustatePadLayout(
 @Composable
 private fun ThreadHeading(
     thread: ThreadDetail?,
-    hazeState: HazeState,
-    theme: ThemeType,
+    isLoading: Boolean,
     onAuthor: () -> Unit,
     onMore: () -> Unit,
     isMoreMenuVisible: Boolean,
@@ -594,57 +621,36 @@ private fun ThreadHeading(
     onReport: () -> Unit,
     onFollow: () -> Unit,
 ) {
-    if (thread == null) return
-    val maxWidth = if (theme == ThemeType.Material) 960.dp else 1080.dp
+    val maxWidth = if (uotanThemes.themeType == ThemeType.Material) 960.dp else 1080.dp
     Column(
         modifier = Modifier
             .widthIn(max = maxWidth)
             .fillMaxWidth()
-            .hazeBlur(
-                input = HazeInput.Sources(hazeState),
-                style = uotanBlurStyles.cardBlurStyle(),
-            )
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AuthorAvatar(thread.author, 38.dp, onAuthor)
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 10.dp)
-                    .clip(CircleShape),
-            ) {
-                Text(thread.username, color = uotanColors.onBackgroundPrimary, fontWeight = FontWeight.Medium)
-                Text(
-                    "${Utils.formatTimestamp(thread.postDate)} · ${thread.viewCount} 浏览",
-                    color = uotanColors.onBackgroundSecondary,
-                    fontSize = 12.sp,
-                )
-            }
-            if (thread.authorCanFollow || thread.authorFollowed) {
-                TextButton(onClick = onFollow) {
-                    Text(if (thread.authorFollowed) "已关注" else "关注")
-                }
-            }
-            Box {
-                TextButton(onClick = onMore) { Text("•••") }
-                DropdownMenu(expanded = isMoreMenuVisible, onDismissRequest = onDismissMore) {
-                    if (canReport) DropdownMenuItem(text = { Text("举报主题") }, onClick = onReport)
-                }
-            }
+            ContentAuthorInfo(
+                modifier = Modifier.weight(1f),
+                avatarUrls = thread?.author?.avatarUrls,
+                username = thread?.username
+                    ?:stringResource(resource = Res.string.loading),
+                publishTime = thread?.postDate,
+                isLoading = isLoading,
+                onClick = onAuthor
+            )
         }
-        thread.prefix?.takeIf(String::isNotBlank)?.let {
+        thread?.prefix?.takeIf(String::isNotBlank)?.let {
             Text(it, color = uotanColors.onFilledButton, modifier = Modifier.background(uotanColors.filledButton).padding(horizontal = 8.dp, vertical = 3.dp))
         }
         Text(
-            thread.title,
+            thread?.title?:"",
             color = uotanColors.onBackgroundPrimary,
-            fontSize = if (theme == ThemeType.Ios) 23.sp else 24.sp,
+            fontSize = if (uotanThemes.themeType == ThemeType.Ios) 23.sp else 24.sp,
             fontWeight = FontWeight.Bold,
         )
         Text(
-            "${thread.replyCount} 回复 · ${thread.viewCount} 浏览",
+            "${thread?.replyCount?:0} 回复 · ${thread?.viewCount?:0} 浏览",
             color = uotanColors.onBackgroundSecondary,
             fontSize = 13.sp,
         )
@@ -655,8 +661,6 @@ private fun ThreadHeading(
 @Composable
 private fun PostCard(
     post: ThreadPost,
-    hazeState: HazeState,
-    theme: ThemeType,
     isBookmarking: Boolean,
     onAuthor: () -> Unit,
     onLike: () -> Unit,
@@ -666,34 +670,23 @@ private fun PostCard(
     Card(
         modifier = Modifier
             .widthIn(max = 1080.dp)
-            .fillMaxWidth()
-            .hazeBlur(
-                input = HazeInput.Sources(hazeState),
-                style = uotanBlurStyles.cardBlurStyle(),
-            ),
-        shape = ContinuousRoundedRectangle(size = if (theme == ThemeType.Ios) 28.dp else 14.dp),
+            .fillMaxWidth(),
+        shape = ContinuousRoundedRectangle(size = if (uotanThemes.themeType == ThemeType.Ios) 28.dp else 14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(if (theme == ThemeType.Ios) 18.dp else 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(if (uotanThemes.themeType == ThemeType.Ios) 18.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AuthorAvatar(post.author, if (theme == ThemeType.Ios) 40.dp else 34.dp, onAuthor)
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .padding(start = 9.dp)
-                        .clickable(onClick = onAuthor),
-                ) {
-                    Text(post.username, color = uotanColors.onCardPrimary, fontWeight = FontWeight.Medium)
-                    Text(
-                        "#${post.position + 1} · ${Utils.formatTimestamp(post.postDate)}",
-                        color = uotanColors.onCardSecondary,
-                        fontSize = 12.sp,
-                    )
-                }
-                if (post.isReactedTo) Text("♥", color = uotanColors.filledButton)
+                ContentAuthorInfo(
+                    modifier = Modifier.weight(1f),
+                    avatarUrls = post.author?.avatarUrls,
+                    username = post.username,
+                    publishTime = post.postDate,
+                    isLoading = false,
+                    onClick = onAuthor
+                )
             }
             UotanContent(
                 modifier = Modifier.fillMaxWidth(),
@@ -727,29 +720,6 @@ private fun PostCard(
     }
 }
 
-/** 主题作者头像组件；头像和用户名点击后进入 XenForo 用户资料。 */
-@Composable
-private fun AuthorAvatar(
-    author: ThreadAuthor?,
-    size: androidx.compose.ui.unit.Dp,
-    onClick: () -> Unit,
-) {
-    AsyncImage(
-        modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(uotanColors.card)
-            .clickable(onClick = onClick),
-        model = author?.avatarUrls?.o
-            ?: author?.avatarUrls?.l
-            ?: author?.avatarUrls?.m,
-        contentDescription = author?.username ?: "用户头像",
-        contentScale = ContentScale.Crop,
-        placeholder = painterResource(Res.drawable.mine_avatar_placeholder),
-        error = painterResource(Res.drawable.mine_avatar_placeholder),
-    )
-}
-
 /** Gustate 固定底栏：复刻回复输入区及点赞、评论、分享三个快捷操作。 */
 @Composable
 private fun GustatePhoneBottomBar(
@@ -763,13 +733,18 @@ private fun GustatePhoneBottomBar(
     onShare: () -> Unit,
     onShowComments: () -> Unit,
 ) {
+    val gustatePhoneBottomBarShading = rememberShadingContext(
+        hazeState = hazeState
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()
             .imePadding()
-            .hazeBlur(
-                input = HazeInput.Sources(hazeState),
-                style = uotanBlurStyles.bottomBarBlurStyle(),
+            .shading(
+                style = uotanShadingStyles.bottomBarShading(
+                    context = gustatePhoneBottomBarShading
+                ),
+                shape = ContinuousRoundedRectangle(size = 14.dp)
             )
             .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
     ) {
@@ -811,7 +786,6 @@ private fun GustatePhoneBottomBar(
 @Composable
 private fun ReplyComposer(
     state: ThreadDetailUiState,
-    hazeState: HazeState,
     onIntent: (ThreadDetailIntent) -> Unit,
     onAttach: () -> Unit,
 ) {
@@ -819,10 +793,6 @@ private fun ReplyComposer(
         modifier = Modifier
             .widthIn(max = 960.dp)
             .fillMaxWidth()
-            .hazeBlur(
-                input = HazeInput.Sources(hazeState),
-                style = uotanBlurStyles.cardBlurStyle(),
-            )
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -849,10 +819,8 @@ private fun ReplyComposer(
     }
 }
 
-/** iOS 顶部将返回、作者和收藏操作分拆为独立胶囊液态玻璃控件。 */
 @Composable
-private fun IosThreadTopControls(
-    backdrop: LayerBackdrop,
+private fun GustateThreadTopBar(
     hazeState: HazeState,
     username: String,
     avatarUrl: String?,
@@ -862,40 +830,111 @@ private fun IosThreadTopControls(
     onAuthor: () -> Unit,
     onBookmark: () -> Unit,
 ) {
-    Row(
+    val gustateThreadTopBarShading = rememberShadingContext(
+        hazeState = hazeState
+    )
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, top = 6.dp, end = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+            .shading(
+                style = uotanShadingStyles.topBarShading(
+                    context = gustateThreadTopBarShading
+                ),
+                shape = RectangleShape
+            )
+            .systemBarsPadding()
+            .padding(
+                start = 14.dp,
+                top = 6.dp,
+                end = 14.dp
+            )
     ) {
-        IosGlassCapsule(backdrop, hazeState, onBack) {
-            Text("‹", modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), fontSize = 28.sp)
-        }
-        IosGlassCapsule(backdrop, hazeState, onAuthor) {
-            Row(
-                modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AsyncImage(
-                    model = avatarUrl,
-                    contentDescription = null,
-                    modifier = Modifier.size(28.dp).clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                )
-                Text(username.ifBlank { "作者" }, modifier = Modifier.padding(start = 8.dp), maxLines = 1)
-            }
-        }
-        IosGlassCapsule(backdrop, hazeState, onBookmark) {
+        
+    }
+}
+
+/**
+ * iOS 顶部将返回、作者和收藏操作分拆为独立胶囊液态玻璃控件。
+ */
+@Composable
+private fun IosThreadTopBar(
+    hazeState: HazeState,
+    backdrop: LayerBackdrop,
+    username: String,
+    avatarUrl: String?,
+    isBookmarked: Boolean,
+    isBookmarkLoading: Boolean,
+    onBack: () -> Unit,
+    onAuthor: () -> Unit,
+    onBookmark: () -> Unit,
+) {
+    val iosThreadTopBarShading = rememberShadingContext(
+        hazeState = hazeState
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shading(
+                style = uotanShadingStyles.topBarShading(
+                    context = iosThreadTopBarShading
+                ),
+                shape = RectangleShape
+            )
+            .systemBarsPadding()
+            .padding(
+                start = 14.dp,
+                top = 6.dp,
+                end = 14.dp
+            )
+    ) {
+        LiquidGlassIconButton(
+            modifier = Modifier
+                .align(Alignment.CenterStart),
+            backdrop = backdrop,
+            painter = painterResource(resource = Res.drawable.topbar_arrow_back_ios),
+            contentDescription = stringResource(resource = Res.string.back),
+            iconTint = uotanColors.onCardPrimary,
+            onClick = onBack,
+        )
+        LiquidGlassRow(
+            modifier = Modifier
+                .align(Alignment.Center),
+            backdrop = backdrop,
+            verticalAlignment = Alignment.CenterVertically,
+            onClick = onAuthor,
+        ) {
+            UserAvatar(
+                modifier = Modifier
+                    .padding(all = 8.dp),
+                avatarUrl = avatarUrl,
+                username = username,
+                size = 36.dp
+            )
             Text(
-                when {
-                    isBookmarkLoading -> "…"
-                    isBookmarked -> "已存"
-                    else -> "收藏"
+                text = username.ifBlank {
+                    stringResource(resource = Res.string.author)
                 },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .padding(end = 12.dp),
+                style = collapsedHeaderTextStyle(),
+                maxLines = 1
             )
         }
+        LiquidGlassIconButton(
+            modifier = Modifier
+                .align(Alignment.CenterEnd),
+            backdrop = backdrop,
+            painter = painterResource(
+                resource = when {
+                    isBookmarkLoading -> Res.drawable.uotan_uo_logo
+                    isBookmarked -> Res.drawable.post_icon_bookmark_checked
+                    else -> Res.drawable.post_icon_bookmark_unchecked
+                }
+            ),
+            contentDescription = stringResource(resource = Res.string.back),
+            iconTint = uotanColors.onCardPrimary,
+            onClick = onBookmark,
+        )
     }
 }
 
@@ -915,12 +954,17 @@ private fun Md3ThreadTopBar(
     onFollow: () -> Unit,
     onBookmark: () -> Unit,
 ) {
+    val md3ThreadTopBarShading = rememberShadingContext(
+        hazeState = hazeState
+    )
     CenterAlignedTopAppBar(
         modifier = modifier
             .fillMaxWidth()
-            .hazeBlur(
-                input = HazeInput.Sources(hazeState),
-                style = uotanBlurStyles.topBarBlurStyle(),
+            .shading(
+                style = uotanShadingStyles.topBarShading(
+                    context = md3ThreadTopBarShading
+                ),
+                shape = RectangleShape
             ),
         navigationIcon = { TextButton(onClick = onBack) { Text("返回") } },
         title = {
@@ -956,13 +1000,18 @@ private fun Md3ThreadActionBar(
     onShowComments: () -> Unit,
 ) {
     val post = state.posts.firstOrNull()
+    val md3ThreadActionBarShading = rememberShadingContext(
+        hazeState = hazeState
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .hazeBlur(
-                input = HazeInput.Sources(hazeState),
-                style = uotanBlurStyles.bottomBarBlurStyle(),
+            .shading(
+                style = uotanShadingStyles.bottomBarShading(
+                    context = md3ThreadActionBarShading
+                ),
+                shape = ContinuousRoundedRectangle(size = 14.dp)
             )
             .padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -991,7 +1040,56 @@ private fun IosReplyBar(
     onShare: () -> Unit,
     onShowComments: () -> Unit,
 ) {
-    Column(
+    val isInputFocus by remember { mutableStateOf(value = false) }
+    val isExpanded = isInputFocus && isImeVisible()
+    val userInput by remember { mutableStateOf(value = "") }
+    val iosReplyBarShading = rememberShadingContext(
+        hazeState = hazeState
+    )
+
+    Box (
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .imePadding()
+            .navigationBarsPadding()
+            .animateContentSize()
+    ) {
+        Input(
+            modifier = Modifier
+                .padding(
+                    bottom =
+                        if (isExpanded) 60.dp
+                        else 0.dp,
+                ),
+            value = userInput,
+            onValueChange = {},
+            hint = stringResource(Res.string.reply_hint_1)
+        )
+        Row {
+            //TODO(reason = " 工具栏")
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+        ) {
+            Button(
+                modifier = Modifier
+                    .shading(
+                        style = uotanShadingStyles.filledButtonShading(
+                            context = iosReplyBarShading
+                        ),
+                        shape = ContinuousRoundedRectangle(size = 99.dp)
+                    ),
+                onClick = onReply
+            ) {
+                Text(
+                    text = stringResource(resource = Res.string.send)
+                )
+            }
+        }
+    }
+    /*Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 10.dp)
@@ -1004,34 +1102,45 @@ private fun IosReplyBar(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IosGlassCapsule(backdrop, hazeState, onLike) {
+            IosGlassCapsule(backdrop, onLike) {
                 Text(
                     "${if (state.posts.firstOrNull()?.isReactedTo == true) "♥" else "♡"} " +
                         (state.posts.firstOrNull()?.reactionScore ?: 0),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
             }
-            IosGlassCapsule(backdrop, hazeState, onShowComments) {
+            IosGlassCapsule(backdrop, onShowComments) {
                 Text("评论 ${state.thread?.replyCount ?: 0}", modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
             }
-            IosGlassCapsule(backdrop, hazeState, onShare) {
+            IosGlassCapsule(backdrop, onShare) {
                 Text("分享", modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
             }
         }
+        var isReplyFocused by remember { mutableStateOf(value = false) }
         IosGlassCapsule(
             modifier = Modifier.fillMaxWidth(),
             backdrop = backdrop,
-            hazeState = hazeState,
             onClick = {},
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 12.dp,
+                        end = 4.dp,
+                        top = 5.dp,
+                        bottom = 5.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 OutlinedTextField(
+                    modifier = Modifier
+                        .weight(weight = 1f)
+                        .onFocusChanged{ state ->
+                            isReplyFocused = state.isFocused
+                        },
                     value = state.reply,
                     onValueChange = onReplyChange,
-                    modifier = Modifier.weight(1f),
                     placeholder = { Text("回复主题") },
                     singleLine = true,
                     enabled = !state.isReplying && state.thread?.canReply == true,
@@ -1041,19 +1150,18 @@ private fun IosReplyBar(
                 }
             }
         }
-    }
+    }*/
 }
 
 /** Liquid Glass 表面同时叠加 Haze 模糊，避免背景退化为纯色块。 */
 @Composable
 private fun IosGlassCapsule(
     backdrop: LayerBackdrop,
-    hazeState: HazeState,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    androidx.compose.foundation.layout.Box(
+    Box(
         modifier = modifier
             .drawBackdrop(
                 backdrop = backdrop,
@@ -1062,19 +1170,13 @@ private fun IosGlassCapsule(
                     vibrancy()
                     blur(radius = 14.dp.toPx())
                     lens(refractionHeight = 12.dp.toPx(), refractionAmount = 14.dp.toPx())
-                },
-                onDrawSurface = { drawRect(Color.White.copy(alpha = 0.08f)) },
-            )
-            .hazeBlur(
-                input = HazeInput.Sources(hazeState),
-                style = uotanBlurStyles.filledButtonBlurStyle(),
+                }
             )
             .clip(ContinuousRoundedRectangle(size = 99.dp))
-            .clickable(onClick = onClick)
-            .background(Color.Transparent),
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.foundation.layout.Box(
+        Box(
             modifier = Modifier,
             contentAlignment = Alignment.Center,
         ) {
@@ -1101,13 +1203,18 @@ private fun ReportDialog(
     onDismiss: () -> Unit,
     onSubmit: () -> Unit,
 ) {
+    val reportDialogShading = rememberShadingContext(
+        hazeState = hazeState
+    )
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .hazeBlur(
-                    input = HazeInput.Sources(hazeState),
-                    style = uotanBlurStyles.dialogBlurStyle(),
+                .shading(
+                    style = uotanShadingStyles.dialogShading(
+                        context = reportDialogShading
+                    ),
+                    shape = ContinuousRoundedRectangle(size = 36.dp)
                 )
                 .padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

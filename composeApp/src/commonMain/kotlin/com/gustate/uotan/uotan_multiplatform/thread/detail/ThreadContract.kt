@@ -2,6 +2,7 @@ package com.gustate.uotan.uotan_multiplatform.thread.detail
 
 import com.gustate.uotan.uotan_multiplatform.content.model.ContentPageInfo
 import com.gustate.uotan.uotan_multiplatform.resource.data.ResourceUpload
+import com.gustate.uotan.uotan_multiplatform.ui.widget.user.UserAvatarUrls
 import kotlinx.serialization.Serializable
 
 /** 主题详情状态严格承载 app-thread 的 thread、posts 与 page。 */
@@ -91,17 +92,7 @@ data class ThreadAuthor(
     val username: String,
     val viewUrl: String = "",
     val userTitle: String = "",
-    val avatarUrls: ThreadAvatarUrls = ThreadAvatarUrls(),
-)
-
-/** 作者头像的多尺寸地址。 */
-@Serializable
-data class ThreadAvatarUrls(
-    val s: String? = null,
-    val m: String? = null,
-    val l: String? = null,
-    val o: String? = null,
-    val h: String? = null,
+    val avatarUrls: UserAvatarUrls = UserAvatarUrls(),
 )
 
 @Serializable
