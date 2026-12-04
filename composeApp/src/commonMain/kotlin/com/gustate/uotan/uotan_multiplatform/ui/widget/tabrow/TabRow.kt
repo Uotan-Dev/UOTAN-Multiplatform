@@ -70,7 +70,7 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.UotanMotion
 import com.gustate.uotan.uotan_multiplatform.ui.theme.isMaterialTheme
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.shading
-import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanShadingStyles
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
@@ -109,13 +109,19 @@ fun UotanTabRow(
     indicator: @Composable (TabIndicatorScope.() -> Unit)? = null,
     divider: @Composable () -> Unit = @Composable { HorizontalDivider() },
     minTabWidth: Dp = UotanTabRowDefaults.MinTabWidth,
-    actionIcon: (@Composable () -> Unit)? = null,
+    actionIcon: Painter? = null,
+    actionIconDes: String? = null,
     actionIconSize: Dp = UotanTabRowDefaults.ActionIconSize,
-    onActionClick: () -> Unit = { },
+    actionIconTint: Color = uotanColors.onFilledButton,
+    onActionClick: (() -> Unit) = { },
     tabs: @Composable () -> Unit
 ) {
     UotanTabRowImpl(
+        modifier = modifier,
         selectedTabIndex = selectedTabIndex,
+        shadingContext = shadingContext,
+        containerColor = containerColor,
+        contentColor = contentColor,
         indicator = indicator ?: {
             UotanTabRowDefaults.UotanIndicator(
                 modifier = Modifier.tabIndicatorOffset(
@@ -126,9 +132,11 @@ fun UotanTabRow(
                 shadingContext = shadingContext
             )
         },
-        modifier = modifier,
-        containerColor = containerColor,
-        contentColor = contentColor,
+        actionIcon = actionIcon,
+        actionIconDes = actionIconDes,
+        actionIconSize = actionIconSize,
+        actionIconTint = actionIconTint,
+        onActionClick = onActionClick,
         edgePadding = edgePadding,
         tabSpacing = tabSpacing,
         minTabWidth = minTabWidth,
@@ -184,9 +192,9 @@ private fun UotanTabRowImpl(
     indicator: @Composable TabIndicatorScope.() -> Unit,
     divider: @Composable () -> Unit,
     actionIcon: Painter?,
-    actionActionIconDes: String?,
-    actionActionIconTint: Color,
+    actionIconDes: String?,
     actionIconSize: Dp,
+    actionIconTint: Color,
     onActionClick: () -> Unit,
     tabs: @Composable () -> Unit
 ) {
@@ -483,9 +491,9 @@ private fun UotanTabRowImpl(
                             .size(size = actionIconSize)
                             .align(Alignment.Center),
                         painter = actionIcon,
-                        contentDescription = actionActionIconDes,
+                        contentDescription = actionIconDes,
                         colorFilter = ColorFilter.tint(
-                            color = actionActionIconTint
+                            color = actionIconTint
                         )
                     )
                 }

@@ -1,6 +1,6 @@
 package com.gustate.uotan.uotan_multiplatform.admin
 
-import com.gustate.uotan.uotan_multiplatform.content.model.ContentPageInfo
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiPageInfo
 import kotlinx.serialization.Serializable
 
 /** 管理面板状态严格区分登录、权限、队列分页与写操作。 */
@@ -57,7 +57,7 @@ data class ModerationItem(
 
 @Serializable
 data class ModerationQueueData(
-    val page: ContentPageInfo,
+    val page: ApiPageInfo,
     val items: List<ModerationItem>,
 )
 

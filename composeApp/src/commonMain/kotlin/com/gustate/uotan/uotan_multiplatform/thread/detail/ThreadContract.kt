@@ -1,6 +1,6 @@
 package com.gustate.uotan.uotan_multiplatform.thread.detail
 
-import com.gustate.uotan.uotan_multiplatform.content.model.ContentPageInfo
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiPageInfo
 import com.gustate.uotan.uotan_multiplatform.resource.data.ResourceUpload
 import com.gustate.uotan.uotan_multiplatform.ui.widget.user.UserAvatarUrls
 import kotlinx.serialization.Serializable
@@ -108,7 +108,7 @@ data class ThreadAttachment(
 data class ThreadPageData(
     val thread: ThreadDetail,
     val posts: List<ThreadPost>,
-    val page: ContentPageInfo,
+    val page: ApiPageInfo,
 )
 
 @Serializable

@@ -1,6 +1,6 @@
 package com.gustate.uotan.uotan_multiplatform.message
 
-import com.gustate.uotan.uotan_multiplatform.content.model.ContentPageInfo
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiPageInfo
 import kotlinx.serialization.Serializable
 
 /** 消息页并列展示提醒与私信会话，两条分页链路失败时互不清空。 */
@@ -55,7 +55,7 @@ data class UserAlert(
 @Serializable
 data class AlertPageData(
     val alerts: List<UserAlert>,
-    val page: ContentPageInfo,
+    val page: ApiPageInfo,
     val unreadCount: Long,
     val unviewedCount: Long,
 )
@@ -79,7 +79,7 @@ data class Conversation(
 @Serializable
 data class ConversationPageData(
     val conversations: List<Conversation>,
-    val page: ContentPageInfo,
+    val page: ApiPageInfo,
     val unreadCount: Long,
 )
 

@@ -1,11 +1,12 @@
 package com.gustate.uotan.uotan_multiplatform.content.model
 
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiPageInfo
 import kotlinx.serialization.Serializable
 
 /** 单次请求的有限页，不代表服务端全部内容。 */
 data class ContentPage<T : Any>(
     val items: List<T>,
-    val page: ContentPageInfo
+    val page: ApiPageInfo
 )
 
 /** 资源公开字段，不含受下载权限保护的文件地址。 */
@@ -37,7 +38,7 @@ data class ResourceCategory(
 
 /** 资源列表响应，仅消费文档明确提供的 camelCase 字段。 */
 @Serializable
-internal data class ResourcePageData(val page: ContentPageInfo, val resources: List<ResourceItem>)
+internal data class ResourcePageData(val page: ApiPageInfo, val resources: List<ResourceItem>)
 
 /** 分类列表响应；存储类型与分类是两个不同维度。 */
 @Serializable

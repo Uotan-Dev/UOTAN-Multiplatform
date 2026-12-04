@@ -1,6 +1,6 @@
 package com.gustate.uotan.uotan_multiplatform.search
 
-import com.gustate.uotan.uotan_multiplatform.content.model.ContentPageInfo
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiPageInfo
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -53,5 +53,5 @@ data class NativeSearchRecord(val searchId: Long, val resultCount: Int, val sear
 data class NativeSearchPageData(
     val search: NativeSearchRecord? = null,
     val results: List<NativeSearchResult>,
-    val page: ContentPageInfo,
+    val page: ApiPageInfo,
 )

@@ -1,6 +1,6 @@
 package com.gustate.uotan.uotan_multiplatform.resource.data
 
-import com.gustate.uotan.uotan_multiplatform.content.model.ContentPageInfo
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiPageInfo
 import kotlinx.serialization.Serializable
 
 /** 资源详情严格对应 ResourceDto::detail 白名单，不承载服务端未输出的附件地址。 */
@@ -99,7 +99,7 @@ data class ResourceDetailData(val resource: ResourceDetail)
 /** GET 评论分页的实际 data 包裹层。 */
 @Serializable
 data class ResourceReviewPageData(
-    val page: ContentPageInfo,
+    val page: ApiPageInfo,
     val reviews: List<ResourceReview>,
 )
 

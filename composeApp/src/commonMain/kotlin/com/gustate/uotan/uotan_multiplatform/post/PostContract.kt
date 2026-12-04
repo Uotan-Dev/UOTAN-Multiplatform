@@ -1,8 +1,8 @@
 package com.gustate.uotan.uotan_multiplatform.post
 
 import androidx.paging.PagingData
-import com.gustate.uotan.uotan_multiplatform.content.model.ContentPageInfo
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionNode
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiPageInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
@@ -106,7 +106,7 @@ data class PostAttachment(
 /** 发布选择器消费 app-threads/nodes 的单层分页响应。 */
 @Serializable
 internal data class PostNodePageData(
-    val page: ContentPageInfo,
+    val page: ApiPageInfo,
     val nodes: List<SectionNode>,
 )
 

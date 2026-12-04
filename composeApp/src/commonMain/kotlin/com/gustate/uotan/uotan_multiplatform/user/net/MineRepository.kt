@@ -1,10 +1,10 @@
 package com.gustate.uotan.uotan_multiplatform.user.net
 
-import com.gustate.uotan.uotan_multiplatform.content.model.ContentPageInfo
 import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiResponse
 import com.gustate.uotan.uotan_multiplatform.net.api.BasicStatus
 import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiErrorBody
 import com.gustate.uotan.uotan_multiplatform.net.api.ApiJson
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiPageInfo
 import com.gustate.uotan.uotan_multiplatform.user.model.AccountSettingsUpdate
 import com.gustate.uotan.uotan_multiplatform.user.model.AccountUpdatedData
 import com.gustate.uotan.uotan_multiplatform.user.model.ClockInRecord
@@ -142,13 +142,13 @@ data class MineProfileData(val profile: Mine)
 /** 帖子列表响应 data 的实际包裹层。 */
 @Serializable
 data class MineThreadsData(
-    val page: ContentPageInfo,
+    val page: ApiPageInfo,
     val threads: List<MineThread>,
 )
 
 /** 资源计数响应只解码分页信息，忽略本次不展示的单项内容。 */
 @Serializable
-private data class MineResourcesData(val page: ContentPageInfo)
+private data class MineResourcesData(val page: ApiPageInfo)
 
 /** 解包统一响应并保留服务端业务错误文案。 */
 internal inline fun <reified T> decodeMineResponse(body: String): T {

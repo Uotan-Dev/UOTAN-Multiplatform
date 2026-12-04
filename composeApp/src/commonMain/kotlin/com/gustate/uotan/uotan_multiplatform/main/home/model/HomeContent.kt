@@ -1,6 +1,6 @@
 package com.gustate.uotan.uotan_multiplatform.main.home.model
 
-import com.gustate.uotan.uotan_multiplatform.content.model.ContentPageInfo
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiPageInfo
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -33,7 +33,7 @@ internal data class LatestThreadDto(
 /** app-threads/threads 最新主题分页响应。 */
 @Serializable
 internal data class LatestThreadPageData(
-    val page: ContentPageInfo,
+    val page: ApiPageInfo,
     val threads: List<LatestThreadDto>,
 )
 
@@ -67,6 +67,6 @@ internal data class RecommendedThreadDto(
 /** app-recommend/feed 推荐主题分页响应。 */
 @Serializable
 internal data class RecommendedThreadPageData(
-    val page: ContentPageInfo,
+    val page: ApiPageInfo,
     val feed: List<RecommendedThreadDto>,
 )

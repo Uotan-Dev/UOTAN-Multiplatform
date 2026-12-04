@@ -1,6 +1,6 @@
 package com.gustate.uotan.uotan_multiplatform.section.detail
 
-import com.gustate.uotan.uotan_multiplatform.content.model.ContentPageInfo
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiPageInfo
 import kotlinx.serialization.Serializable
 
 /** 版块详情状态由 ViewModel 持有；关注结果只采用 app-forums 返回的规范化设置。 */
@@ -40,6 +40,6 @@ data class SectionThread(
 
 @Serializable
 internal data class SectionThreadPageData(
-    val page: ContentPageInfo,
+    val page: ApiPageInfo,
     val threads: List<SectionThread>,
 )
