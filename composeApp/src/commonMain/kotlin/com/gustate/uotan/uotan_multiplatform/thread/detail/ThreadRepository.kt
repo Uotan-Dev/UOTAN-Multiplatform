@@ -1,9 +1,9 @@
 package com.gustate.uotan.uotan_multiplatform.thread.detail
 
-import com.gustate.uotan.uotan_multiplatform.net.api.ApiResp
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiResponse
 import com.gustate.uotan.uotan_multiplatform.net.api.BasicStatus
-import com.gustate.uotan.uotan_multiplatform.net.api.ErrorData
-import com.gustate.uotan.uotan_multiplatform.net.api.json
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiErrorBody
+import com.gustate.uotan.uotan_multiplatform.net.api.ApiJson
 import com.gustate.uotan.uotan_multiplatform.resource.data.ResourceUpload
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.net.BearerTokensStorage
@@ -100,12 +100,12 @@ class ThreadRepository(
 class ThreadApiException(val errorCode: String, override val message: String) : Exception(message)
 
 internal inline fun <reified T> decodeThreadData(body: String): T {
-    val envelope = json.decodeFromString<ApiResp<JsonElement>>(body)
+    val envelope = ApiJson.decodeFromString<ApiResponse<JsonElement>>(body)
     if (envelope.status != BasicStatus.SUCCESS) {
-        val error = runCatching { json.decodeFromJsonElement<ErrorData>(envelope.data) }.getOrNull()
+        val error = runCatching { ApiJson.decodeFromJsonElement<ApiErrorBody>(envelope.data) }.getOrNull()
         throw ThreadApiException(error?.errorCode ?: "unknown_error", error?.message ?: "主题接口返回失败")
     }
-    return json.decodeFromJsonElement(envelope.data)
+    return ApiJson.decodeFromJsonElement(envelope.data)
 }
 
 /** 根据公开读取/鉴权写入语义选择客户端，不把 Cookie 当 JWT。 */

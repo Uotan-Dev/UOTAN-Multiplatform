@@ -1,9 +1,9 @@
 package com.gustate.uotan.uotan_multiplatform.search
 
-import com.gustate.uotan.uotan_multiplatform.net.api.ApiResp
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiResponse
 import com.gustate.uotan.uotan_multiplatform.net.api.BasicStatus
-import com.gustate.uotan.uotan_multiplatform.net.api.ErrorData
-import com.gustate.uotan.uotan_multiplatform.net.api.json
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiErrorBody
+import com.gustate.uotan.uotan_multiplatform.net.api.ApiJson
 import com.gustate.uotan.uotan_multiplatform.utils.Utils.baseApiUrl
 import com.gustate.uotan.uotan_multiplatform.utils.net.KtorClient
 import io.ktor.client.request.forms.submitForm
@@ -45,12 +45,12 @@ class SearchRepository(
         request(userId, "page/$searchId", mapOf("page" to page.toString(), "per_page" to perPage.toString())),
     )
 
-    private inline fun <reified T> decode(body: String): T = json.decodeFromJsonElement(decodeEnvelope(body))
+    private inline fun <reified T> decode(body: String): T = ApiJson.decodeFromJsonElement(decodeEnvelope(body))
 
     private fun decodeEnvelope(body: String): JsonElement {
-        val envelope = json.decodeFromString<ApiResp<JsonElement>>(body)
+        val envelope = ApiJson.decodeFromString<ApiResponse<JsonElement>>(body)
         if (envelope.status != BasicStatus.SUCCESS) {
-            val error = runCatching { json.decodeFromJsonElement<ErrorData>(envelope.data) }.getOrNull()
+            val error = runCatching { ApiJson.decodeFromJsonElement<ApiErrorBody>(envelope.data) }.getOrNull()
             throw SearchApiException(error?.errorCode ?: "unknown_error", error?.message ?: "搜索接口返回失败")
         }
         return envelope.data

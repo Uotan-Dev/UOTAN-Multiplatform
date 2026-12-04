@@ -9,9 +9,9 @@ import com.gustate.uotan.uotan_multiplatform.utils.Utils.baseApiUrl
 import com.gustate.uotan.uotan_multiplatform.utils.getDeviceId
 import com.gustate.uotan.uotan_multiplatform.utils.getDeviceName
 import com.gustate.uotan.uotan_multiplatform.utils.getDeviceOS
-import com.gustate.uotan.uotan_multiplatform.net.api.ApiResp
-import com.gustate.uotan.uotan_multiplatform.net.api.ErrorData
-import com.gustate.uotan.uotan_multiplatform.net.api.json
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiResponse
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiErrorBody
+import com.gustate.uotan.uotan_multiplatform.net.api.ApiJson
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.RefreshTokenResult
 import com.gustate.uotan.uotan_multiplatform.startup.login.net.api.AuthTokenData
 import com.gustate.uotan.uotan_multiplatform.startup.login.net.api.TfaData
@@ -61,14 +61,14 @@ object AuthRepo {
 
             // 解析响应体
             response.bodyAsText().let { responseBody ->
-                val respJson = json
-                    .decodeFromString<ApiResp<JsonObject>>(
+                val respJson = ApiJson
+                    .decodeFromString<ApiResponse<JsonObject>>(
                         string = responseBody
                     )
                 val respData = respJson.data
                 when (respJson.status) {
                     BasicStatus.SUCCESS -> {
-                        val success = json
+                        val success = ApiJson
                             .decodeFromJsonElement<AuthTokenData>(
                                 json = respData
                             )
@@ -84,7 +84,7 @@ object AuthRepo {
                         return LoginResult.Success
                     }
                     AuthStatus.TFA_REQUIRED -> {
-                        val tfa = json
+                        val tfa = ApiJson
                             .decodeFromJsonElement<TfaData>(
                                 json = respData
                             )
@@ -98,7 +98,7 @@ object AuthRepo {
                     }
                     BasicStatus.ERROR -> {
                         val error =
-                            json.decodeFromJsonElement<ErrorData>(
+                            ApiJson.decodeFromJsonElement<ApiErrorBody>(
                                 json = respData
                             )
                         return LoginResult.Failure(
@@ -161,14 +161,14 @@ object AuthRepo {
             // 解析响应
             response.bodyAsText().let { responseBody ->
                 // 解析响应
-                val respJson = json
-                    .decodeFromString<ApiResp<JsonObject>>(
+                val respJson = ApiJson
+                    .decodeFromString<ApiResponse<JsonObject>>(
                         string = responseBody
                     )
                 val respData = respJson.data
                 when (respJson.status) {
                     BasicStatus.SUCCESS -> {
-                        val success = json
+                        val success = ApiJson
                             .decodeFromJsonElement<AuthTokenData>(
                                 json = respData
                             )
@@ -185,7 +185,7 @@ object AuthRepo {
                     }
                     BasicStatus.ERROR -> {
                         val error =
-                            json.decodeFromJsonElement<ErrorData>(
+                            ApiJson.decodeFromJsonElement<ApiErrorBody>(
                                 json = respData
                             )
                         return TwoFactorResult.Failure(
@@ -216,14 +216,14 @@ object AuthRepo {
             // 解析响应
             response.bodyAsText().let { responseBody ->
                 // 解析响应
-                val respJson = json
-                    .decodeFromString<ApiResp<JsonObject>>(
+                val respJson = ApiJson
+                    .decodeFromString<ApiResponse<JsonObject>>(
                         string = responseBody
                     )
                 val respData = respJson.data
                 when (respJson.status) {
                     BasicStatus.SUCCESS -> {
-                        val success = json
+                        val success = ApiJson
                             .decodeFromJsonElement<AuthTokenData>(
                                 json = respData
                             )
@@ -241,7 +241,7 @@ object AuthRepo {
                     }
                     BasicStatus.ERROR -> {
                         val error =
-                            json.decodeFromJsonElement<ErrorData>(
+                            ApiJson.decodeFromJsonElement<ApiErrorBody>(
                                 json = respData
                             )
                         return RefreshTokenResult.Failure(

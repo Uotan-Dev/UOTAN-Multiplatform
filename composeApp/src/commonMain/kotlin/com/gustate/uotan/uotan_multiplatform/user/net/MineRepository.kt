@@ -1,10 +1,10 @@
 package com.gustate.uotan.uotan_multiplatform.user.net
 
 import com.gustate.uotan.uotan_multiplatform.content.model.ContentPageInfo
-import com.gustate.uotan.uotan_multiplatform.net.api.ApiResp
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiResponse
 import com.gustate.uotan.uotan_multiplatform.net.api.BasicStatus
-import com.gustate.uotan.uotan_multiplatform.net.api.ErrorData
-import com.gustate.uotan.uotan_multiplatform.net.api.json
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiErrorBody
+import com.gustate.uotan.uotan_multiplatform.net.api.ApiJson
 import com.gustate.uotan.uotan_multiplatform.user.model.AccountSettingsUpdate
 import com.gustate.uotan.uotan_multiplatform.user.model.AccountUpdatedData
 import com.gustate.uotan.uotan_multiplatform.user.model.ClockInRecord
@@ -40,14 +40,14 @@ class MineRepository(
 
     /** 按用户域真实响应解码，允许本人接口返回 user、兼容迁移期 profile 夹具。 */
     private fun decodeMineProfile(body: String): MineProfileData {
-        val envelope = json.decodeFromString<ApiResp<JsonElement>>(string = body)
+        val envelope = ApiJson.decodeFromString<ApiResponse<JsonElement>>(string = body)
         if (envelope.status != BasicStatus.SUCCESS) {
-            val error = runCatching { json.decodeFromJsonElement<ErrorData>(json = envelope.data) }.getOrNull()
+            val error = runCatching { ApiJson.decodeFromJsonElement<ApiErrorBody>(json = envelope.data) }.getOrNull()
             throw MineApiException(error?.errorCode ?: "unknown_error", error?.message ?: "用户接口返回失败")
         }
         val data = envelope.data.jsonObject
         val user = data["user"] ?: data["profile"] ?: envelope.data
-        return MineProfileData(json.decodeFromJsonElement(user))
+        return MineProfileData(ApiJson.decodeFromJsonElement(user))
     }
 
     /** 按用户 ID 分页读取主题，保持旧个人页“我的帖子”语义。 */
@@ -152,17 +152,17 @@ private data class MineResourcesData(val page: ContentPageInfo)
 
 /** 解包统一响应并保留服务端业务错误文案。 */
 internal inline fun <reified T> decodeMineResponse(body: String): T {
-    val envelope = json.decodeFromString<ApiResp<JsonElement>>(string = body)
+    val envelope = ApiJson.decodeFromString<ApiResponse<JsonElement>>(string = body)
     if (envelope.status != BasicStatus.SUCCESS) {
         val error = runCatching {
-            json.decodeFromJsonElement<ErrorData>(json = envelope.data)
+            ApiJson.decodeFromJsonElement<ApiErrorBody>(json = envelope.data)
         }.getOrNull()
         throw MineApiException(
             errorCode = error?.errorCode ?: "unknown_error",
             message = error?.message ?: "个人信息接口返回失败",
         )
     }
-    return json.decodeFromJsonElement<T>(json = envelope.data)
+    return ApiJson.decodeFromJsonElement<T>(json = envelope.data)
 }
 
 /** 业务错误携带稳定错误码，界面只消费可展示信息。 */

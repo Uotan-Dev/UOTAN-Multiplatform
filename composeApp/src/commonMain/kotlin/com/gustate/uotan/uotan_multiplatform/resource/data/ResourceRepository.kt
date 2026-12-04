@@ -1,9 +1,9 @@
 package com.gustate.uotan.uotan_multiplatform.resource.data
 
-import com.gustate.uotan.uotan_multiplatform.net.api.ApiResp
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiResponse
 import com.gustate.uotan.uotan_multiplatform.net.api.BasicStatus
-import com.gustate.uotan.uotan_multiplatform.net.api.ErrorData
-import com.gustate.uotan.uotan_multiplatform.net.api.json
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiErrorBody
+import com.gustate.uotan.uotan_multiplatform.net.api.ApiJson
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.net.BearerTokensStorage
 import com.gustate.uotan.uotan_multiplatform.utils.net.KtorClient
@@ -114,16 +114,16 @@ class ResourceApiException(
 
 /** 解码 AbstractUotanController 的 status/userId/data 响应。 */
 internal inline fun <reified T> decodeResourceData(body: String): T {
-    val envelope = json.decodeFromString<ApiResp<JsonElement>>(string = body)
+    val envelope = ApiJson.decodeFromString<ApiResponse<JsonElement>>(string = body)
     if (envelope.status != BasicStatus.SUCCESS) {
-        val error = runCatching { json.decodeFromJsonElement<ErrorData>(json = envelope.data) }.getOrNull()
+        val error = runCatching { ApiJson.decodeFromJsonElement<ApiErrorBody>(json = envelope.data) }.getOrNull()
         throw ResourceApiException(
             errorCode = error?.errorCode ?: "unknown_error",
             httpCode = error?.httpCode,
             message = error?.message ?: "资源接口返回失败",
         )
     }
-    return json.decodeFromJsonElement(json = envelope.data)
+    return ApiJson.decodeFromJsonElement(json = envelope.data)
 }
 
 /** 读取请求在游客与登录客户端间切换，不用 Cookie 代替 JWT。 */

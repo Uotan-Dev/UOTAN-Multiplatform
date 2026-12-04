@@ -19,3 +19,4 @@ captures
 node_modules/
 app_settings.properties
 **/release/
+.workbuddy/

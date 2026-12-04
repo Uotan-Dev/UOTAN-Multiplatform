@@ -2,19 +2,11 @@ package com.gustate.uotan.uotan_multiplatform.content.model
 
 import kotlinx.serialization.Serializable
 
-/** UotanExtra 返回的分页元数据；页大小必须在同一 PagingSource 中保持不变。 */
-@Serializable
-data class ContentPageInfo(
-    val currentPage: Int,
-    val lastPage: Int,
-    val perPage: Int,
-    val shown: Int,
-    val total: Int,
-    val hasMore: Boolean
-)
-
 /** 单次请求的有限页，不代表服务端全部内容。 */
-data class ContentPage<T : Any>(val items: List<T>, val page: ContentPageInfo)
+data class ContentPage<T : Any>(
+    val items: List<T>,
+    val page: ContentPageInfo
+)
 
 /** 资源公开字段，不含受下载权限保护的文件地址。 */
 @Serializable

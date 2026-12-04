@@ -1,9 +1,9 @@
 package com.gustate.uotan.uotan_multiplatform.message
 
-import com.gustate.uotan.uotan_multiplatform.net.api.ApiResp
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiResponse
 import com.gustate.uotan.uotan_multiplatform.net.api.BasicStatus
-import com.gustate.uotan.uotan_multiplatform.net.api.ErrorData
-import com.gustate.uotan.uotan_multiplatform.net.api.json
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiErrorBody
+import com.gustate.uotan.uotan_multiplatform.net.api.ApiJson
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.net.KtorClient
 import io.ktor.client.request.forms.submitForm
@@ -37,12 +37,12 @@ class MessageRepository(
 
 class MessageApiException(val errorCode: String, override val message: String) : Exception(message)
 
-internal inline fun <reified T> decodeMessageData(body: String): T = json.decodeFromJsonElement(decodeMessageEnvelope(body))
+internal inline fun <reified T> decodeMessageData(body: String): T = ApiJson.decodeFromJsonElement(decodeMessageEnvelope(body))
 
 private fun decodeMessageEnvelope(body: String): JsonElement {
-    val envelope = json.decodeFromString<ApiResp<JsonElement>>(body)
+    val envelope = ApiJson.decodeFromString<ApiResponse<JsonElement>>(body)
     if (envelope.status != BasicStatus.SUCCESS) {
-        val error = runCatching { json.decodeFromJsonElement<ErrorData>(envelope.data) }.getOrNull()
+        val error = runCatching { ApiJson.decodeFromJsonElement<ApiErrorBody>(envelope.data) }.getOrNull()
         throw MessageApiException(error?.errorCode ?: "unknown_error", error?.message ?: "消息接口返回失败")
     }
     return envelope.data

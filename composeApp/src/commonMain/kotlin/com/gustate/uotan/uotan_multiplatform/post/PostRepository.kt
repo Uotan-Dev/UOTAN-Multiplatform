@@ -6,10 +6,10 @@ import com.gustate.uotan.uotan_multiplatform.content.model.ContentPage
 import com.gustate.uotan.uotan_multiplatform.content.net.decodeContentResponse
 import com.gustate.uotan.uotan_multiplatform.content.paging.ContentPagingSource
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionNode
-import com.gustate.uotan.uotan_multiplatform.net.api.ApiResp
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiResponse
 import com.gustate.uotan.uotan_multiplatform.net.api.BasicStatus
-import com.gustate.uotan.uotan_multiplatform.net.api.ErrorData
-import com.gustate.uotan.uotan_multiplatform.net.api.json
+import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiErrorBody
+import com.gustate.uotan.uotan_multiplatform.net.api.ApiJson
 import com.gustate.uotan.uotan_multiplatform.resource.data.ResourceUpload
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingStorage
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
@@ -108,15 +108,15 @@ class PostApiException(
 internal fun decodeCreateThreadResponse(body: String): CreateThreadData = decodePostData(body)
 
 internal inline fun <reified T> decodePostData(body: String): T {
-    val envelope = json.decodeFromString<ApiResp<JsonElement>>(string = body)
+    val envelope = ApiJson.decodeFromString<ApiResponse<JsonElement>>(string = body)
     if (envelope.status != BasicStatus.SUCCESS) {
-        val error = runCatching { json.decodeFromJsonElement<ErrorData>(json = envelope.data) }.getOrNull()
+        val error = runCatching { ApiJson.decodeFromJsonElement<ApiErrorBody>(json = envelope.data) }.getOrNull()
         throw PostApiException(
             errorCode = error?.errorCode ?: "unknown_error",
             message = error?.message ?: "发布接口返回失败",
         )
     }
-    return json.decodeFromJsonElement(json = envelope.data)
+    return ApiJson.decodeFromJsonElement(json = envelope.data)
 }
 
 /** 节点读取允许游客响应，但登录用户仍复用带 Token 的客户端。 */
