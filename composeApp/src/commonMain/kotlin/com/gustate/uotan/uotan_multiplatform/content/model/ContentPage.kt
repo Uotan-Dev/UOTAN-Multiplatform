@@ -43,7 +43,7 @@ internal data class ResourcePageData(val page: ApiPageInfo, val resources: List<
 /** 分类列表响应；存储类型与分类是两个不同维度。 */
 @Serializable
 internal data class ResourceCategoryPageData(
-    val page: ContentPageInfo,
+    val page: ApiPageInfo,
     val categories: List<ResourceCategory>,
     val types: List<String>
 )
