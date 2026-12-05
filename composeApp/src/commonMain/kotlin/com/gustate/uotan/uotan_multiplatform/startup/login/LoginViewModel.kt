@@ -40,13 +40,13 @@ class LoginViewModel: ViewModel() {
             )
             when (result) {
                 is LoginResult.Success -> {
-                    loadUserInfo(
-                        onSuccess = {
+                    /*loadUserInfo(
+                        onSuccess = {*/
                             resetState()
                             viewModelScope.launch {
                                 _effect.emit(value = LoginEffect.NavigateToHome)
                             }
-                        },
+                        /*},
                         onException = { e ->
                             resetState()
                             _uiState.update {
@@ -58,7 +58,7 @@ class LoginViewModel: ViewModel() {
                                 )
                             }
                         }
-                    )
+                    )*/
                 }
                 is LoginResult.TwoFactor -> {
                     val tfaInfo = result.info
