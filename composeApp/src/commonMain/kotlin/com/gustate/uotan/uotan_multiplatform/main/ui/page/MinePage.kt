@@ -92,8 +92,6 @@ import com.gustate.uotan.uotan_multiplatform.utils.forwardingPainter
 import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
 import com.kyant.capsule.ContinuousRoundedRectangle
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.painterResource
@@ -262,7 +260,6 @@ private fun MineAuthedContent(
     //
     val density = LocalDensity.current
 
-    val hazeState = rememberHazeState()
     val listState = rememberLazyListState()
     val topBarState = rememberTopBarState()
     val overscrollState = rememberOverscrollState()

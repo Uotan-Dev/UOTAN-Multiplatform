@@ -18,6 +18,7 @@ package com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -85,7 +86,8 @@ sealed interface Shading {
 @Composable
 fun Modifier.shading(
     style: Shading,
-    shape: Shape? = null
+    shape: Shape? = null,
+    alpha: Float = 1f
 ): Modifier = when (style) {
     is Shading.Blur -> this
         .clip(
@@ -97,7 +99,11 @@ fun Modifier.shading(
             input = HazeInput.Sources(
                 state = style.context.hazeState
             ),
-            style = style.style
+            style = style
+                .style
+                .then {
+                    alpha(alpha = alpha)
+                }
         )
 
     is Shading.Liquid -> this
@@ -117,6 +123,7 @@ fun Modifier.shading(
             highlight = style.style.highlight,
             onDrawSurface = style.style.onDrawSurface
         )
+        .alpha(alpha = alpha)
 
     is Shading.Normal -> this
         .clip(
@@ -125,4 +132,5 @@ fun Modifier.shading(
                 ?: RectangleShape
         )
         .background(color =  style.color)
+        .alpha(alpha = alpha)
 }

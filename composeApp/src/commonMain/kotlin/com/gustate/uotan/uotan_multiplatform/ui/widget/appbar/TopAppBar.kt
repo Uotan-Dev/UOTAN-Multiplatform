@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.painter.Painter
@@ -50,18 +49,18 @@ import uotan_multiplatform.composeapp.generated.resources.topbar_icon_back
 import kotlin.math.roundToInt
 
 /**
- * 可滚动折叠的 TopAppBar，支持背景图、模糊效果、标题位置与字号随滚动平滑变化
+ * 可滚动折叠的 TopAppBar, 支持背景图、模糊效果、标题位置与字号随滚动平滑变化
  *
- * AppBar 在展开与折叠状态之间，根据 toolbarOffsetPx 自动插值：
+ * AppBar 在展开与折叠状态之间, 根据 toolbarOffsetPx 自动插值：
  * - 高度在 [expandHeight] 与 [collapseHeight] 之间变化
  * - 标题在左下展开态与居中折叠态之间移动
  * - 标题字号在 [expandTitleSize] 与 [collapseTitleSize] 之间缩放
  *
- * @param modifier 外部修饰符，用于设置布局、点击、动画等
- * @param hazeState 模糊效果状态，由外部统一管理 (如页面级 hazeState)
+ * @param modifier 外部修饰符, 用于设置布局、点击、动画等
+ * @param shadingContext 模糊效果状态
  * @param topBarState 顶栏状态
  * @param title AppBar 标题文本
- * @param backgroundPainter 可选背景图 Painter，仅在展开区域可见
+ * @param backgroundPainter 可选背景图 Painter, 仅在展开区域可见
  * @param expandHeight 展开状态下 AppBar 的总高度 (包含工具栏)
  * @param expandTitleSize 展开状态下标题字号
  * @param expandTitleMarginStart 展开状态下标题距左边缘的起始边距
@@ -69,11 +68,11 @@ import kotlin.math.roundToInt
  * @param collapseHeight 折叠状态下工具栏高度
  * @param collapseTitleSize 折叠状态下标题字号
  * @param iconMargin 导航图标与 AppBar 边缘的水平间距
- * @param iconPadding 导航图标内部留白，用于控制可点击区域大小
+ * @param iconPadding 导航图标内部留白, 用于控制可点击区域大小
  * @param rightIcon 右侧操作区内容插槽 (如更多按钮、菜单)
  * @param onLeftIconClick 左侧按钮点击回调
  * @param onRightIconClick 左侧按钮点击回调
- * @param leftIcon 左侧导航图标插槽，默认显示返回箭头
+ * @param leftIcon 左侧导航图标插槽, 默认显示返回箭头
  */
 @Composable
 fun TopAppBar(
@@ -174,9 +173,9 @@ fun TopAppBar(
                     .topBarShading(
                         context = shadingContext
                     ),
-                shape = RectangleShape
+                shape = RectangleShape,
+                alpha = blurBkgAlpha
             )
-            .alpha(alpha = blurBkgAlpha)
     ) {
         Box(
             modifier = Modifier
