@@ -1,4 +1,4 @@
-package com.gustate.uotan.uotan_multiplatform.main.home.net
+package com.gustate.uotan.uotan_multiplatform.main.home.data
 
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -91,6 +91,50 @@ class HomeRepository(
                 )
             },
             page = data.page,
+        )
+    }
+
+    /**
+     * 获取指定版块的主题分页流
+     * @param nodeId 版块节点 ID
+     * @return [Pager] 主题分页器
+     */
+    fun forumThreads(nodeId: Long): Pager<Int, HomeThread> = Pager(
+        config = pagingConfig(),
+        pagingSourceFactory = { forumThreadsPagingSource(nodeId = nodeId) }
+    )
+
+    /**
+     * 构造指定版块的主题分页源
+     * @param nodeId 版块节点 ID
+     * @return [ContentPagingSource] 分页数据源
+     */
+    internal fun forumThreadsPagingSource(nodeId: Long) = ContentPagingSource { page, perPage ->
+        val data = json.decodeFromJsonElement(
+            deserializer = LatestThreadPageData.serializer(),
+            element = request(
+                "app-threads/threads",
+                mapOf(
+                    "node_id" to nodeId.toString(),
+                    "page" to page.toString(),
+                    "per_page" to perPage.toString(),
+                    "sort" to "latest"
+                )
+            )
+        )
+        ContentPage(
+            items = data.threads.map { item ->
+                HomeThread(
+                    threadId = item.threadId,
+                    title = item.title,
+                    author = item.username,
+                    timestamp = item.postDate,
+                    viewCount = item.viewCount,
+                    replyCount = item.replyCount,
+                    url = item.url
+                )
+            },
+            page = data.page
         )
     }
 

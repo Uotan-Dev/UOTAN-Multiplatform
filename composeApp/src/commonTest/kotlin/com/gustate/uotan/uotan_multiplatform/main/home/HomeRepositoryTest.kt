@@ -2,7 +2,7 @@ package com.gustate.uotan.uotan_multiplatform.main.home
 
 import androidx.paging.PagingSource
 import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeThread
-import com.gustate.uotan.uotan_multiplatform.main.home.net.HomeRepository
+import com.gustate.uotan.uotan_multiplatform.main.home.data.HomeRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test

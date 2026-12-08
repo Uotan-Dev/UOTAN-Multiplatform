@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeTab
 import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.shading
@@ -62,13 +63,13 @@ fun NormalTopBar(
     modifier: Modifier = Modifier,
     shadingContext: ShadingContext,
     paddingValues: PaddingValues,
+    tabs: List<HomeTab>,
     searchContent: String = "",
     selectedTabIndex: Int = 0,
     onSearchClick: () -> Unit = {},
     onNewPostClick: () -> Unit = {},
     onTabChange: (Int) -> Unit = {},
 ) {
-    val labels = listOf(Res.string.latest, Res.string.recommend)
     Box(
         modifier = modifier
             .background(color = uotanColors.background)
@@ -154,14 +155,28 @@ fun NormalTopBar(
             UotanTabRow(
                 modifier = Modifier,
                 selectedTabIndex = selectedTabIndex
-                    .coerceIn(range = labels.indices),
+                    .coerceIn(range = tabs.indices),
                 containerColor = Color.Transparent,
                 edgePadding = 0.dp,
                 minTabWidth = 0.dp,
-                shadingContext = shadingContext
+                shadingContext = shadingContext,
+                actionIcon = painterResource(
+                    resource = Res.drawable.home_edit_icon
+                ),
+                actionIconDes = stringResource(
+                    resource = Res.string.edit
+                ),
+                actionIconSize = UotanTabRowDefaults.ActionIconSize
             ) {
-                labels.forEachIndexed { index, label ->
+                tabs.forEachIndexed { index, tab ->
                     val isSelected = index == selectedTabIndex
+                    val title = when (tab) {
+                        HomeTab.Latest ->
+                            stringResource(resource = Res.string.latest)
+                        HomeTab.Recommended ->
+                            stringResource(resource = Res.string.recommend)
+                        is HomeTab.PinnedForum -> tab.forum.title
+                    }
                     Text(
                         modifier = Modifier
                             .clip(
@@ -187,7 +202,7 @@ fun NormalTopBar(
                                     is ThemeType.Material -> 4.dp
                                 }
                             ),
-                        text = stringResource(resource = label),
+                        text = title,
                         fontSize = 18.sp,
                         color = if (isSelected) {
                             uotanColors.onBackgroundPrimary

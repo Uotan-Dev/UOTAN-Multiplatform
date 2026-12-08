@@ -19,6 +19,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +32,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeTab
 import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeThread
 import com.gustate.uotan.uotan_multiplatform.main.home.ui.HomeTaskBar
 import com.gustate.uotan.uotan_multiplatform.main.home.ui.top.NormalTopBar
@@ -58,6 +63,7 @@ fun HomePage(
     onOpenThread: (Long) -> Unit,
 ) {
     val shadingContext = rememberShadingContext()
+    val tabs by viewModel.tabs.collectAsState()
     val latest = viewModel.latest.collectAsLazyPagingItems()
     val recommended = viewModel.recommended.collectAsLazyPagingItems()
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { 2 })
@@ -67,33 +73,74 @@ fun HomePage(
     val bottomPadding = contentPadding.calculateBottomPadding()
     val startPadding = contentPadding.calculateStartPadding(layoutDirection)
 
+    // 取消固定导致 Tab 数量减少时
+    // 将越界的 currentPage 拉到最后一页
+    LaunchedEffect(key1 = tabs.size) {
+        if (tabs.isNotEmpty() && pagerState.currentPage >= tabs.size) {
+            pagerState.scrollToPage(page = tabs.lastIndex)
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
+        // 绑定每页身份, 防止增删固定版块时错页复用状态1
         HorizontalPager(
             modifier = Modifier
                 .fillMaxSize()
                 .shadingSource(context = shadingContext),
-            state = pagerState
+            state = pagerState,
+            key = { index ->
+                when (val tab = tabs.getOrNull(index = index)) {
+                    HomeTab.Latest -> "latest"
+                    HomeTab.Recommended -> "recommended"
+                    is HomeTab.PinnedForum -> "forum_${tab.forum.nodeId}"
+                    null -> "empty_$index"
+                }
+            }
         ) { page ->
-            HomeThreadList(
-                items = if (page == 0) latest else recommended,
-                contentPadding = PaddingValues(
-                    top = topPadding + 98.dp,
-                    bottom = bottomPadding + 72.dp,
-                    start = startPadding,
-                ),
-                modifier = Modifier.fillMaxSize(),
-                onOpenThread = onOpenThread,
+            val listPadding = PaddingValues(
+                top = topPadding + 98.dp,
+                bottom = bottomPadding + 72.dp,
+                start = startPadding
             )
+            when (val tab = tabs.getOrNull(index = page)) {
+                HomeTab.Latest -> HomeThreadList(
+                    items = latest,
+                    contentPadding = listPadding,
+                    modifier = Modifier.fillMaxSize(),
+                    onOpenThread = onOpenThread
+                )
+                HomeTab.Recommended -> HomeThreadList(
+                    items = recommended,
+                    contentPadding = listPadding,
+                    modifier = Modifier.fillMaxSize(),
+                    onOpenThread = onOpenThread
+                )
+                is HomeTab.PinnedForum -> {
+                    val forumItems = remember(key1 = tab.forum.nodeId) {
+                        viewModel.pinnedForumThreads(nodeId = tab.forum.nodeId)
+                    }.collectAsLazyPagingItems()
+                    HomeThreadList(
+                        items = forumItems,
+                        contentPadding = listPadding,
+                        modifier = Modifier.fillMaxSize(),
+                        onOpenThread = onOpenThread
+                    )
+                }
+                null -> Unit
+            }
         }
         NormalTopBar(
             modifier = Modifier.padding(start = startPadding),
             shadingContext = shadingContext,
             paddingValues = PaddingValues(top = topPadding),
+            tabs = tabs,
             selectedTabIndex = pagerState.currentPage,
             onSearchClick = onSearch,
             onNewPostClick = onPost,
             onTabChange = { index ->
-                scope.launch { pagerState.animateScrollToPage(page = index) }
+                scope.launch {
+                    pagerState.animateScrollToPage(page = index)
+                }
             },
         )
         HomeTaskBar(
