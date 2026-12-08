@@ -27,6 +27,9 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 object PinnedForumStore {
 
+    /** 服务端允许单个用户固定的版块数量上限 (与 ForumService.php 保持一致) */
+    const val MAX_PINNED_FORUMS = 10
+
     private val _pinnedForums = MutableStateFlow<List<Forum>>(value = emptyList())
 
     /** 当前用户的固定版块热流 */
@@ -49,6 +52,17 @@ object PinnedForumStore {
             repository.getPinnedForums(userId = userId)
         }.onSuccess { forums ->
             _pinnedForums.value = forums
+        }
+    }
+
+    /**
+     * 乐观更新本地固定版块顺序并规范化 displayOrder (从 0 递增)
+     * @param forums 新的有序固定版块列表
+     */
+    fun updateLocal(forums: List<Forum>) {
+        _pinnedForums.value = forums.mapIndexed { index, forum ->
+            if (forum.displayOrder == index) forum
+            else forum.copy(displayOrder = index)
         }
     }
 

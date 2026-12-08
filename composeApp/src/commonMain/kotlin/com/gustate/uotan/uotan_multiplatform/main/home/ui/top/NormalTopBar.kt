@@ -69,6 +69,7 @@ fun NormalTopBar(
     onSearchClick: () -> Unit = {},
     onNewPostClick: () -> Unit = {},
     onTabChange: (Int) -> Unit = {},
+    onEditPinnedClick: () -> Unit = {},
 ) {
     Box(
         modifier = modifier
@@ -166,7 +167,8 @@ fun NormalTopBar(
                 actionIconDes = stringResource(
                     resource = Res.string.edit
                 ),
-                actionIconSize = UotanTabRowDefaults.ActionIconSize
+                actionIconSize = UotanTabRowDefaults.ActionIconSize,
+                onActionClick = onEditPinnedClick
             ) {
                 tabs.forEachIndexed { index, tab ->
                     val isSelected = index == selectedTabIndex

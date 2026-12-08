@@ -80,6 +80,7 @@ import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMapIndexed
 import com.gustate.uotan.uotan_multiplatform.ui.theme.UotanMotion
+import com.gustate.uotan.uotan_multiplatform.ui.theme.isIosTheme
 import com.gustate.uotan.uotan_multiplatform.ui.theme.isMaterialTheme
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.Shading
@@ -137,7 +138,7 @@ fun UotanTabRow(
     actionIconDes: String? = null,
     actionButtonSize: Dp = UotanTabRowDefaults.ActionButtonSize,
     actionIconSize: Dp = UotanTabRowDefaults.ActionIconSize,
-    actionIconTint: Color = uotanColors.onFilledButton,
+    actionIconTint: Color = if (isIosTheme) uotanColors.onFilledButton else uotanColors.onBackgroundPrimary,
     onActionClick: (() -> Unit) = { },
     tabs: @Composable () -> Unit
 ) {

@@ -110,6 +110,17 @@ data class ForumWatchResult(
 )
 
 /**
+ * 分区及其下属版块聚合模型
+ * 用于固定版块编辑弹窗等按分区展示版块列表的场景
+ * @property category 分区信息 (nodeId == 0 表示根目录无分区版块)
+ * @property forums 该分区下的可见版块列表
+ */
+data class ForumCategorySection(
+    val category: Category,
+    val forums: List<Forum>
+)
+
+/**
  * 版块关注通知类型枚举
  * @property value 提交给后端的 notify 字符串值
  */

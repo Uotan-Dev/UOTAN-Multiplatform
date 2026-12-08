@@ -20,6 +20,7 @@ import androidx.paging.PagingConfig
 import com.gustate.uotan.uotan_multiplatform.forum.model.Category
 import com.gustate.uotan.uotan_multiplatform.forum.model.Forum
 import com.gustate.uotan.uotan_multiplatform.forum.model.ForumBody
+import com.gustate.uotan.uotan_multiplatform.forum.model.ForumCategorySection
 import com.gustate.uotan.uotan_multiplatform.forum.model.ForumDetail
 import com.gustate.uotan.uotan_multiplatform.forum.model.ForumDetailBody
 import com.gustate.uotan.uotan_multiplatform.forum.model.ForumWatchNotify
@@ -39,6 +40,9 @@ import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.http.Parameters
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /**
  * 版块域数据仓库
@@ -56,6 +60,132 @@ class ForumRepository(
         private const val DEFAULT_PREFETCH_DISTANCE = 5
         // 内存中最多保留的页数
         private const val MAX_CACHED_PAGES = 5
+        // 目录批量拉取时的单页条数 (服务端上限 100)
+        private const val DIRECTORY_BATCH_PAGE_SIZE = 100
+    }
+
+    /**
+     * 聚合拉取当前用户可见的全部「分区 -> 版块列表」目录结构
+     * 会并行拉取各根分区下的直属版块及嵌套子分区版块, 并补充根目录无分区版块
+     * @param userId 用户 ID (游客传 0)
+     * @return 按分区展示顺序排列的非空 [ForumCategorySection] 列表
+     */
+    suspend fun getAllForumSections(userId: UserId): List<ForumCategorySection> = coroutineScope {
+        val rootCategoriesDeferred = async {
+            fetchAllPages { page ->
+                getCategoriesWithPage(
+                    userId = userId,
+                    parentCategoryId = 0L,
+                    page = page,
+                    perPage = DIRECTORY_BATCH_PAGE_SIZE
+                )
+            }
+        }
+        val rootForumsDeferred = async {
+            fetchAllPages { page ->
+                getChildForumsWithPage(
+                    userId = userId,
+                    categoryNodeId = 0L,
+                    page = page,
+                    perPage = DIRECTORY_BATCH_PAGE_SIZE
+                )
+            }
+        }
+
+        val rootCategories = rootCategoriesDeferred.await()
+        val rootForums = rootForumsDeferred.await()
+
+        val categorySections = rootCategories.map { category ->
+            async {
+                val forums = collectForumsUnderCategory(
+                    userId = userId,
+                    categoryId = category.nodeId
+                )
+                if (forums.isEmpty()) null
+                else ForumCategorySection(category = category, forums = forums)
+            }
+        }.awaitAll().filterNotNull()
+
+        buildList {
+            if (rootForums.isNotEmpty()) {
+                add(
+                    element = ForumCategorySection(
+                        category = Category(
+                            nodeId = 0L,
+                            parentId = 0L,
+                            title = "",
+                            description = "",
+                            displayOrder = -1
+                        ),
+                        forums = rootForums
+                    )
+                )
+            }
+            addAll(elements = categorySections)
+        }
+    }
+
+    /**
+     * 递归收集指定分区下的全部直属与子分区可见版块
+     * @param userId 用户 ID
+     * @param categoryId 分区节点 ID
+     * @return 去重且保持展示顺序的 [Forum] 列表
+     */
+    private suspend fun collectForumsUnderCategory(
+        userId: UserId,
+        categoryId: Long
+    ): List<Forum> = coroutineScope {
+        val directForumsDeferred = async {
+            fetchAllPages { page ->
+                getChildForumsWithPage(
+                    userId = userId,
+                    categoryNodeId = categoryId,
+                    page = page,
+                    perPage = DIRECTORY_BATCH_PAGE_SIZE
+                )
+            }
+        }
+        val subCategoriesDeferred = async {
+            fetchAllPages { page ->
+                getCategoriesWithPage(
+                    userId = userId,
+                    parentCategoryId = categoryId,
+                    page = page,
+                    perPage = DIRECTORY_BATCH_PAGE_SIZE
+                )
+            }
+        }
+
+        val directForums = directForumsDeferred.await()
+        val subCategories = subCategoriesDeferred.await()
+        val nestedForums = subCategories.map { subCategory ->
+            async {
+                collectForumsUnderCategory(
+                    userId = userId,
+                    categoryId = subCategory.nodeId
+                )
+            }
+        }.awaitAll().flatten()
+
+        (directForums + nestedForums).distinctBy { it.nodeId }
+    }
+
+    /**
+     * 循环拉取某一目录接口的全部页面并合并节点列表
+     * @param fetchPage 按页码拉取单页 [ForumBody] 的挂起函数
+     * @return 合并后的完整节点列表
+     */
+    private suspend fun <T : ForumsNode> fetchAllPages(
+        fetchPage: suspend (page: Int) -> ForumBody<T>
+    ): List<T> {
+        val first = fetchPage(1)
+        if (first.page.lastPage <= 1) return first.nodes
+        return buildList {
+            addAll(elements = first.nodes)
+            for (page in 2..first.page.lastPage) {
+                addAll(elements = fetchPage(page).nodes)
+            }
+        }
     }
 
     /**

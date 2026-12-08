@@ -22,8 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -35,6 +37,7 @@ import androidx.paging.compose.itemKey
 import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeTab
 import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeThread
 import com.gustate.uotan.uotan_multiplatform.main.home.ui.HomeTaskBar
+import com.gustate.uotan.uotan_multiplatform.main.home.ui.sheet.PinnedForumsEditSheet
 import com.gustate.uotan.uotan_multiplatform.main.home.ui.top.NormalTopBar
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
@@ -64,9 +67,15 @@ fun HomePage(
 ) {
     val shadingContext = rememberShadingContext()
     val tabs by viewModel.tabs.collectAsState()
+    val pinnedForums by viewModel.pinnedForums.collectAsState()
+    val editorUiState by viewModel.editorUiState.collectAsState()
     val latest = viewModel.latest.collectAsLazyPagingItems()
     val recommended = viewModel.recommended.collectAsLazyPagingItems()
-    val pagerState = rememberPagerState(initialPage = 1, pageCount = { 2 })
+    val pagerState = rememberPagerState(
+        initialPage = 1,
+        pageCount = { tabs.size.coerceAtLeast(minimumValue = 1) }
+    )
+    var showEditPinnedSheet by remember { mutableStateOf(value = false) }
     val scope = rememberCoroutineScope()
     val layoutDirection = LocalLayoutDirection.current
     val topPadding = contentPadding.calculateTopPadding()
@@ -142,6 +151,11 @@ fun HomePage(
                     pagerState.animateScrollToPage(page = index)
                 }
             },
+            onEditPinnedClick = {
+                viewModel.refreshPinnedForums()
+                viewModel.loadForumDirectory()
+                showEditPinnedSheet = true
+            }
         )
         HomeTaskBar(
             modifier = Modifier
@@ -155,6 +169,20 @@ fun HomePage(
             onSearchBoxClick = onSearch,
             onPostButtonClick = onPost,
         )
+
+        if (showEditPinnedSheet) {
+            PinnedForumsEditSheet(
+                shadingContext = shadingContext,
+                pinnedForums = pinnedForums,
+                editorUiState = editorUiState,
+                onDismissRequest = { showEditPinnedSheet = false },
+                onRetryLoadCatalog = { viewModel.loadForumDirectory(forceRefresh = true) },
+                onPinForumAt = viewModel::pinForumAt,
+                onMovePinnedForum = viewModel::movePinnedForum,
+                onUnpinForum = viewModel::unpinForum,
+                onClearNotice = viewModel::clearEditorNotice
+            )
+        }
     }
 }
 
