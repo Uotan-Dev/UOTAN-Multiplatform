@@ -178,19 +178,6 @@ fun NormalTopBar(
                                     MutableInteractionSource()
                                 }
                             )
-                            .shading(
-                                style = if (isSelected) {
-                                    uotanShadingStyles
-                                        .tabIndicatorShadingSelected(
-                                            context = shadingContext
-                                        )
-                                } else {
-                                    uotanShadingStyles
-                                        .tabIndicatorShadingUnselected(
-                                            context = shadingContext
-                                        )
-                                }
-                            )
                             .padding(
                                 horizontal = UotanTabRowDefaults
                                     .HorizontalTextPadding,
