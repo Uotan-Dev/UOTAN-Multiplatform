@@ -27,7 +27,7 @@ object Utils {
     const val TIMEOUT_MS = 300000
     var userId: UserId = -1
     val isLogin: Boolean
-        get() = userId == -1
+        get() = userId > 0
 
     val formatter = LocalDateTime.Format {
         year(); char(value = '/')

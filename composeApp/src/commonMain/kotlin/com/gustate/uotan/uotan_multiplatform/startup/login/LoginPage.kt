@@ -481,7 +481,10 @@ fun HandleLoginEffect(
             when (effect) {
                 is LoginEffect.NavigateToHome -> {
                     SnackbarManager.show(message = "success")
-                    navController.navigate(route = NavDestination.Home.route)
+                    navController.navigate(route = NavDestination.Home.route) {
+                        popUpTo(id = navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
                 }
                 is LoginEffect.NavigateToTwoStep -> {
                     SnackbarManager.show(message = "两步验证")

@@ -2,6 +2,7 @@ package com.gustate.uotan.uotan_multiplatform.setting
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gustate.uotan.uotan_multiplatform.forum.data.PinnedForumStore
 import com.gustate.uotan.uotan_multiplatform.user.data.UserDataStorage
 import com.gustate.uotan.uotan_multiplatform.user.model.Mine
 import com.gustate.uotan.uotan_multiplatform.user.net.MineRepository
@@ -73,6 +74,7 @@ class SettingViewModel(
             KtorClient.close(accountId = userId)
             BearerTokensStorage.removeUserTokens(userId = userId)
             storage.clearMineData(userId = userId)
+            PinnedForumStore.clear()
             Utils.userId = -1
             _uiState.value = SettingUiState(isCheckingAccount = false)
             _effect.emit(value = SettingEffect.LoggedOut)

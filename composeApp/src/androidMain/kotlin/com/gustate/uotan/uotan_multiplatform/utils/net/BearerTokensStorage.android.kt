@@ -131,8 +131,7 @@ actual object BearerTokensStorage {
             ?: ""
         val userIds = idsString
             .split(",")
-            .filter { it.isNotEmpty() }
-            .map { it.toInt() }
+            .mapNotNull { it.toIntOrNull() }
         // 整合并返回
         return userIds.mapNotNull { userId ->
             val tokens = getUserTokens(userId)
@@ -146,7 +145,7 @@ actual object BearerTokensStorage {
      * @see UserId 用户 ID 的类型别名
      */
     actual suspend fun getCurrentUserId(): UserId? =
-        getUserIdListPrefs().getString(PREFS_CURRENT_USER_ID, null)?.toInt()
+        getUserIdListPrefs().getString(PREFS_CURRENT_USER_ID, null)?.toIntOrNull()
 
     /**
      * 设置当前用户 ID

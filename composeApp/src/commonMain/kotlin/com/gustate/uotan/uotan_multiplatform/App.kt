@@ -1,5 +1,7 @@
 package com.gustate.uotan.uotan_multiplatform
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHost
@@ -16,11 +18,12 @@ import com.gustate.uotan.uotan_multiplatform.setting.domain.restoreConfiguredDom
 import com.gustate.uotan.uotan_multiplatform.ui.theme.UotanTheme
 import com.gustate.uotan.uotan_multiplatform.ui.theme.rootShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.toast.TextToast
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavigateHost
-import dev.chrisbanes.haze.rememberHazeState
+import com.gustate.uotan.uotan_multiplatform.utils.net.AuthSessionResolver
 
 @Composable
 fun App() {
@@ -41,6 +44,17 @@ fun App() {
 
         val navController = rememberNavController()
         val snackbarHostState = remember { SnackbarHostState() }
+        // 启动前异步检测本地登录态, 解析完成前保持纯背景避免欢迎页闪烁
+        var startDestination by remember { mutableStateOf<NavDestination?>(value = null) }
+
+        LaunchedEffect(key1 = Unit) {
+            val loggedInUserId = AuthSessionResolver.resolveLoggedInUserId()
+            startDestination = if (loggedInUserId != null) {
+                NavDestination.Home
+            } else {
+                NavDestination.Welcome
+            }
+        }
 
         LaunchedEffect(key1 = Unit) {
             SnackbarManager.messagesFlow().collect { msg ->
@@ -60,16 +74,25 @@ fun App() {
                 .fillMaxSize()
         ) {
             val isLargeScreen = maxWidth >= 600.dp
-            NavigateHost(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .shadingSource(
-                        context = rootShadingContext
-                    ),
-                navController = navController,
-                startDestination = NavDestination.Welcome,
-                settingsManager = settingsManager
-            )
+            val resolvedStartDestination = startDestination
+            if (resolvedStartDestination == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(color = uotanColors.background)
+                )
+            } else {
+                NavigateHost(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .shadingSource(
+                            context = rootShadingContext
+                        ),
+                    navController = navController,
+                    startDestination = resolvedStartDestination,
+                    settingsManager = settingsManager
+                )
+            }
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier

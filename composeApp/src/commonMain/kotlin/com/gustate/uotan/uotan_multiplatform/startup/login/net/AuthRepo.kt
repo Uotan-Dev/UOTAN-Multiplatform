@@ -5,6 +5,7 @@ import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginResult
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.TwoFactorInfo
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.TwoFactorResult
 import com.gustate.uotan.uotan_multiplatform.startup.login.net.api.AuthStatus
+import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.Utils.baseApiUrl
 import com.gustate.uotan.uotan_multiplatform.utils.getDeviceId
 import com.gustate.uotan.uotan_multiplatform.utils.getDeviceName
@@ -81,6 +82,7 @@ object AuthRepo {
                             bearerTokens = bearerTokens
                         )
                         BearerTokensStorage.setCurrentUserId(userId = respJson.userId)
+                        Utils.userId = respJson.userId
                         return LoginResult.Success
                     }
                     AuthStatus.TFA_REQUIRED -> {
@@ -181,6 +183,7 @@ object AuthRepo {
                             bearerTokens = bearerTokens
                         )
                         BearerTokensStorage.setCurrentUserId(userId = respJson.userId)
+                        Utils.userId = respJson.userId
                         return TwoFactorResult.Success
                     }
                     BasicStatus.ERROR -> {
