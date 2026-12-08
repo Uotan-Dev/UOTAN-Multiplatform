@@ -36,7 +36,10 @@ object UotanTabRowDefaults {
     val EdgePadding = 52.dp
 
     /** [UotanTabRow] 右侧操作按钮的直径 */
-    val ActionIconSize = 40.dp
+    val ActionButtonSize = 40.dp
+
+    /** [UotanTabRow] 右侧操作按钮内部图标的默认尺寸 */
+    val ActionIconSize = 20.dp
 
     /** [UotanTabRow] 默认容器背景颜色 */
     val primaryContainerColor: Color

@@ -47,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
@@ -54,6 +55,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -84,6 +86,10 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.Shading
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.shading
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanShadingStyles
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -106,6 +112,12 @@ import kotlinx.coroutines.launch
  *     并通过 tabIndicatorOffset 修饰符动画其位置
  * @param divider 展示于选项卡行底部的分隔线 用于分隔选项卡行与其下方内容
  * @param minTabWidth 无论内容大小 此选项卡行中 Tab 的最小宽度
+ * @param actionIcon 右侧悬浮操作按钮的图标, 为 null 时不展示
+ * @param actionIconDes 右侧悬浮操作按钮的无障碍描述
+ * @param actionButtonSize 右侧悬浮操作按钮容器的直径
+ * @param actionIconSize 右侧悬浮操作按钮内部图标的尺寸
+ * @param actionIconTint 右侧悬浮操作按钮内部图标的着色
+ * @param onActionClick 右侧悬浮操作按钮点击回调
  * @param tabs 选项卡行内部的选项卡 通常为多个 Tab
  */
 @Composable
@@ -123,6 +135,7 @@ fun UotanTabRow(
     minTabWidth: Dp = UotanTabRowDefaults.MinTabWidth,
     actionIcon: Painter? = null,
     actionIconDes: String? = null,
+    actionButtonSize: Dp = UotanTabRowDefaults.ActionButtonSize,
     actionIconSize: Dp = UotanTabRowDefaults.ActionIconSize,
     actionIconTint: Color = uotanColors.onFilledButton,
     onActionClick: (() -> Unit) = { },
@@ -146,6 +159,7 @@ fun UotanTabRow(
         },
         actionIcon = actionIcon,
         actionIconDes = actionIconDes,
+        actionButtonSize = actionButtonSize,
         actionIconSize = actionIconSize,
         actionIconTint = actionIconTint,
         onActionClick = onActionClick,
@@ -205,6 +219,7 @@ private fun UotanTabRowImpl(
     divider: @Composable () -> Unit,
     actionIcon: Painter?,
     actionIconDes: String?,
+    actionButtonSize: Dp,
     actionIconSize: Dp,
     actionIconTint: Color,
     onActionClick: () -> Unit,
@@ -265,8 +280,15 @@ private fun UotanTabRowImpl(
             }
         }
 
+        val tabsBackdrop = rememberLayerBackdrop()
+        val actionStyle = if (actionIcon != null) {
+            uotanShadingStyles.tabActionShading(context = shadingContext)
+        } else null
+        val needsTabsBackdrop = actionStyle is Shading.Liquid
+
         BoxWithConstraints(
-            contentAlignment = Alignment.BottomStart
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.CenterStart
         ) {
             // 在滚动容器外先取可视宽度
             val viewportWidth = if (constraints.hasBoundedWidth) {
@@ -275,12 +297,22 @@ private fun UotanTabRowImpl(
 
             val isMaterialTheme = isMaterialTheme
             // divider 理论上只有 Material 主题显示
-            if (isMaterialTheme) divider()
+            if (isMaterialTheme) {
+                Box(modifier = Modifier.align(Alignment.BottomStart)) {
+                    divider()
+                }
+            }
 
             // 使用自定义 Layout 按三层管理未选中背景、飞行指示器与前景 Tab
+            // 铺满可视宽度以允许 Tab 从右侧悬浮操作按钮下方滑过, 同时捕获图层供操作按钮模糊采样
             Layout(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (needsTabsBackdrop) {
+                            Modifier.layerBackdrop(backdrop = tabsBackdrop)
+                        } else Modifier
+                    )
                     .wrapContentSize(align = Alignment.CenterStart)
                     .horizontalScroll(state = scrollState)
                     .selectableGroup()
@@ -298,8 +330,13 @@ private fun UotanTabRowImpl(
                 )
             ) { (tabMeasurables, indicatorMeasurables, backgroundMeasurables), constraints ->
                 /** 初始化布局参数 */
-                val padding = edgePadding.roundToPx()
+                val startPaddingPx = edgePadding.roundToPx()
                 val spacingPx = tabSpacing.roundToPx()
+                // 存在右侧操作按钮时自动预留尾部避让边距 (按钮直径 + 间距), 不截断横向滚动区域
+                val actionReservePx = if (actionIcon != null) {
+                    actionButtonSize.roundToPx() + spacingPx
+                } else 0
+                val endPaddingPx = startPaddingPx + actionReservePx
                 val minTabWidthPx = minTabWidth.roundToPx()
                 val tabCount = tabMeasurables.size
                 // 获取所有 Tab 的最大固有高度 (保证所有 Tab 使用一致的高度)
@@ -312,8 +349,8 @@ private fun UotanTabRowImpl(
                             )
                         )
                     }
-                // 初始化 TabRow 的总宽度 (初始计算左右两侧的 EdgePadding)
-                var layoutWidth = padding * 2
+                // 初始化 TabRow 的总宽度 (包含左侧起始边距与右侧避让边距)
+                var layoutWidth = startPaddingPx + endPaddingPx
                 // 创建 Tab 的测量约束
                 val tabConstraints = constraints.copy(
                     // 每个 Tab 至少具有 minTabWidth 的宽度
@@ -345,13 +382,13 @@ private fun UotanTabRowImpl(
                 }
                 // 所有 Tab 间距的总宽度
                 val spacingTotal = spacingPx * (tabCount - 1).coerceAtLeast(minimumValue = 0)
-                // TabRow 按自然宽度排列时所需的总宽度 包含左右边距和 Tab 间距
-                val naturalTotal = padding * 2 + naturalWidths.sum() + spacingTotal
+                // TabRow 按自然宽度排列时所需的总宽度 包含左右边距 (含右侧按钮避让) 和 Tab 间距
+                val naturalTotal = startPaddingPx + endPaddingPx + naturalWidths.sum() + spacingTotal
                 // null 表示不填充 (视口宽度无界或自然宽度已超出可用空间)
                 val fillWidths: IntArray? =
                     if (tabCount > 0 && viewportWidth != Constraints.Infinity && naturalTotal <= viewportWidth) {
-                        // 扣除左右边距和 Tab 间距后 可分配给所有 Tab 的总宽度
-                        val available = viewportWidth - padding * 2 - spacingTotal
+                        // 扣除左右边距 (含右侧按钮避让) 和 Tab 间距后 可分配给所有 Tab 的总宽度
+                        val available = viewportWidth - startPaddingPx - endPaddingPx - spacingTotal
                         val equal = available / tabCount
                         if (equal >= naturalWidths.max()) {
                             // 等宽分配后能够容纳最宽的 Tab，所有 Tab 完全等宽
@@ -506,24 +543,41 @@ private fun UotanTabRowImpl(
                     // 更新滚动状态
                     scrollableTabData.onLaidOut(
                         density = this@Layout,
-                        edgeOffset = padding,
+                        endEdgeOffset = endPaddingPx,
+                        actionReservePx = actionReservePx,
                         tabPositions = positions,
                         selectedTab = selectedTabIndex
                     )
                 }
             }
-            // 操作按钮 叠在 Tab 之上 不参与滚动
-            if (actionIcon != null) {
+            // 操作按钮 叠在 Tab 右侧之上 不参与滚动
+            if (actionIcon != null && actionStyle != null) {
+                val actionShadingModifier = when (actionStyle) {
+                    is Shading.Liquid -> {
+                        val actionShape = actionStyle.shape ?: RectangleShape
+                        Modifier
+                            .clip(shape = actionShape)
+                            .drawBackdrop(
+                                // 合并页面背景与横向滚动的 Tab 图层, 使按钮同时折射模糊页面与下方滑过的 Tab
+                                backdrop = rememberCombinedBackdrop(
+                                    shadingContext.backdrop,
+                                    tabsBackdrop
+                                ),
+                                shape = { actionShape },
+                                effects = actionStyle.style.effects,
+                                highlight = actionStyle.style.highlight,
+                                onDrawSurface = actionStyle.style.onDrawSurface
+                            )
+                    }
+
+                    else -> Modifier.shading(style = actionStyle)
+                }
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .padding(end = UotanTabRowDefaults.EdgePadding)
-                        .shading(
-                            style = uotanShadingStyles
-                                .tabActionShading(
-                                    context = shadingContext
-                                )
-                        )
+                        .padding(end = edgePadding)
+                        .size(size = actionButtonSize)
+                        .then(other = actionShadingModifier)
                         .clickable(onClick = onActionClick)
                 ) {
                     Image(
@@ -846,15 +900,17 @@ private class ScrollableTabData(
      * 当 [selectedTab] 与上一次记录的选中项不同时会更新内部选中状态
      * 并根据目标选项卡在 [tabPositions] 中的位置计算滚动偏移量
      * 若当前滚动位置与计算出的偏移量不一致 则通过 [coroutineScope] 启动动画
-     * 将 [scrollState] 平滑滚动到目标位置 使选中的选项卡尽可能居中显示
+     * 将 [scrollState] 平滑滚动到目标位置 使选中的选项卡在可视无遮挡区域内尽可能居中显示
      * @param density 当前布局的密度信息 用于计算选项卡偏移量
-     * @param edgeOffset 边缘偏移量 用于在计算选项卡滚动位置时预留两侧空间
+     * @param endEdgeOffset 右侧总边缘偏移量 (含右侧操作按钮预留宽度)
+     * @param actionReservePx 右侧操作按钮占用的避让宽度 (px)
      * @param tabPositions 所有选项卡的位置信息列表 用于定位目标选项卡
      * @param selectedTab 当前被选中的选项卡索引
      */
     fun onLaidOut(
         density: Density,
-        edgeOffset: Int,
+        endEdgeOffset: Int,
+        actionReservePx: Int,
         tabPositions: List<TabPosition>,
         selectedTab: Int
     ) {
@@ -863,7 +919,8 @@ private class ScrollableTabData(
             tabPositions.getOrNull(selectedTab)?.let {
                 val calculatedOffset = it.calculateTabOffset(
                     density = density,
-                    edgeOffset = edgeOffset,
+                    endEdgeOffset = endEdgeOffset,
+                    actionReservePx = actionReservePx,
                     tabPositions = tabPositions
                 )
                 if (scrollState.value != calculatedOffset) {
@@ -881,20 +938,23 @@ private class ScrollableTabData(
     /**
      * 计算将当前选项卡 (接收者 [TabPosition]) 水平居中所需的滚动偏移量
      * @param density 当前布局的密度信息 用于将像素值转换为实际像素 [Density.roundToPx]
-     * @param edgeOffset 边缘偏移量 用于在总宽度计算时预留两侧空间
+     * @param endEdgeOffset 右侧总边缘偏移量 用于准确还原 TabRow 总宽度
+     * @param actionReservePx 右侧操作按钮占用的避让宽度 用于在无遮挡区域内居中定位
      * @param tabPositions 所有选项卡的位置信息列表 用于获取最后一个选项卡的右边界以计算总宽度
      * @return 使该选项卡水平居中所需的滚动偏移量 (px) 已钳制在合法滚动范围内
      */
     private fun TabPosition.calculateTabOffset(
         density: Density,
-        edgeOffset: Int,
+        endEdgeOffset: Int,
+        actionReservePx: Int,
         tabPositions: List<TabPosition>
     ): Int {
         with(receiver = density) {
-            val totalTabRowWidth = tabPositions.last().right.roundToPx() + edgeOffset
+            val totalTabRowWidth = tabPositions.last().right.roundToPx() + endEdgeOffset
             val visibleWidth = totalTabRowWidth - scrollState.maxValue
+            val unobstructedWidth = (visibleWidth - actionReservePx).coerceAtLeast(0)
             val tabOffset = left.roundToPx()
-            val scrollerCenter = visibleWidth / 2
+            val scrollerCenter = unobstructedWidth / 2
             val tabWidth = width.roundToPx()
             val centeredTabOffset = tabOffset - (scrollerCenter - tabWidth / 2)
             val availableSpace = (totalTabRowWidth - visibleWidth).coerceAtLeast(0)
