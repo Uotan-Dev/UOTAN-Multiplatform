@@ -323,4 +323,27 @@
     <string name="no_resources_in_category">该分类暂无资源</string>
     <string name="no_categories">暂无分类</string>
     <string name="download_and_rating">下载 %1$d · 评分 %2$.1f</string>
+
+    <!-- 两步验证方式选择 -->
+    <string name="tfa_select_method">验证方式</string>
+    <string name="tfa_provider_totp_title">身份验证器应用</string>
+    <string name="tfa_provider_totp_desc">输入验证器生成的 6 位动态密码</string>
+    <string name="tfa_provider_email_title">邮箱验证码</string>
+    <string name="tfa_provider_email_desc">向绑定邮箱发送 6 位一次性代码</string>
+    <string name="tfa_provider_backup_title">一次性备份代码</string>
+    <string name="tfa_provider_backup_desc">使用预生成的 9 位一次性备份代码</string>
+    <string name="tfa_provider_current">当前使用</string>
+
+    <!-- 首页固定版块编辑 -->
+    <string name="edit_pinned_forums">编辑固定版块</string>
+    <string name="pinned_forums_section_title">已固定版块</string>
+    <string name="pinned_forums_empty_hint">长按下方版块拖到此处固定，拖动可调整顺序</string>
+    <string name="pinned_forums_drag_hint">长按版块拖入上方固定并排序</string>
+    <string name="pinned_forums_drop_here">松手固定到此处</string>
+    <string name="pinned_forums_limit_reached">最多固定 %1$d 个版块</string>
+    <string name="pinned_forums_login_required">请先登录后再编辑固定版块</string>
+    <string name="pinned_forums_other_category">其他版块</string>
+    <string name="pinned_forums_load_failed">版块列表加载失败</string>
+    <string name="pinned_forums_empty_directory">暂无可固定的版块</string>
+    <string name="done">完成</string>
 </resources>

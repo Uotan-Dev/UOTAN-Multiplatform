@@ -341,4 +341,27 @@
     <string name="no_resources_in_category">No resources in this category</string>
     <string name="no_categories">No categories</string>
     <string name="download_and_rating">%1$d downloads · %2$.1f rating</string>
+
+    <!-- Two-factor method sheet -->
+    <string name="tfa_select_method">Verification method</string>
+    <string name="tfa_provider_totp_title">Authenticator app</string>
+    <string name="tfa_provider_totp_desc">Enter the 6-digit code from your authenticator app</string>
+    <string name="tfa_provider_email_title">Email confirmation</string>
+    <string name="tfa_provider_email_desc">Send a 6-digit one-time code to your email</string>
+    <string name="tfa_provider_backup_title">Backup code</string>
+    <string name="tfa_provider_backup_desc">Use one of your pre-generated 9-digit backup codes</string>
+    <string name="tfa_provider_current">Current</string>
+
+    <!-- Pinned forums editor -->
+    <string name="edit_pinned_forums">Edit pinned sections</string>
+    <string name="pinned_forums_section_title">Pinned sections</string>
+    <string name="pinned_forums_empty_hint">Long-press a section below and drag here to pin</string>
+    <string name="pinned_forums_drag_hint">Long-press a section to drag above and reorder</string>
+    <string name="pinned_forums_drop_here">Drop to pin here</string>
+    <string name="pinned_forums_limit_reached">You can pin up to %1$d sections</string>
+    <string name="pinned_forums_login_required">Please log in to edit pinned sections</string>
+    <string name="pinned_forums_other_category">Other sections</string>
+    <string name="pinned_forums_load_failed">Failed to load sections</string>
+    <string name="pinned_forums_empty_directory">No sections available</string>
+    <string name="done">Done</string>
 </resources>

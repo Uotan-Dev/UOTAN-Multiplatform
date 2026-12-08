@@ -324,4 +324,27 @@
     <string name="no_resources_in_category">このカテゴリにリソースはありません</string>
     <string name="no_categories">カテゴリはありません</string>
     <string name="download_and_rating">ダウンロード %1$d・評価 %2$.1f</string>
+
+    <!-- 2段階認証方式選択 -->
+    <string name="tfa_select_method">認証方法</string>
+    <string name="tfa_provider_totp_title">認証アプリ</string>
+    <string name="tfa_provider_totp_desc">認証アプリで生成された6桁のコードを入力</string>
+    <string name="tfa_provider_email_title">メール認証</string>
+    <string name="tfa_provider_email_desc">登録メールに6桁のワンタイムコードを送信</string>
+    <string name="tfa_provider_backup_title">バックアップコード</string>
+    <string name="tfa_provider_backup_desc">事前生成された9桁のバックアップコードを使用</string>
+    <string name="tfa_provider_current">使用中</string>
+
+    <!-- 固定セクション編集 -->
+    <string name="edit_pinned_forums">固定セクションを編集</string>
+    <string name="pinned_forums_section_title">固定済みセクション</string>
+    <string name="pinned_forums_empty_hint">下のセクションを長押ししてここへドラッグすると固定できます</string>
+    <string name="pinned_forums_drag_hint">長押しで上にドラッグして固定・並び替え</string>
+    <string name="pinned_forums_drop_here">離してここに固定</string>
+    <string name="pinned_forums_limit_reached">固定できるセクションは最大 %1$d 件です</string>
+    <string name="pinned_forums_login_required">固定セクションを編集するにはログインしてください</string>
+    <string name="pinned_forums_other_category">その他のセクション</string>
+    <string name="pinned_forums_load_failed">セクション一覧の読み込みに失敗しました</string>
+    <string name="pinned_forums_empty_directory">固定できるセクションがありません</string>
+    <string name="done">完了</string>
 </resources>
