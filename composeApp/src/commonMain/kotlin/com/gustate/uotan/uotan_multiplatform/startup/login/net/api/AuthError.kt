@@ -41,4 +41,12 @@ object AuthError {
     // 缺少 Authy 验证所需的 UUID 参数
     const val MISSING_AUTHY_UUID = "missing_authy_uuid"
     // 缺少设备信息错误代码 missing_device_info 已在「登录」中定义，TFA 阶段直接复用
+
+    // Access Token 访问管线
+    // 缺少 Access Token 错误代码
+    const val TOKEN_REQUIRED = "token_required"
+    // Access Token 无效、过期或类型错误代码
+    const val TOKEN_INVALID = "token_invalid"
+    // 账号不可用错误代码 (封禁、未激活等)
+    const val ACCOUNT_UNAVAILABLE = "account_unavailable"
 }

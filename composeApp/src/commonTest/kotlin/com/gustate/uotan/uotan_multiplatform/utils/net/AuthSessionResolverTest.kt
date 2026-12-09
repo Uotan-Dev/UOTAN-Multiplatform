@@ -15,20 +15,24 @@
  */
 package com.gustate.uotan.uotan_multiplatform.utils.net
 
+import com.gustate.uotan.uotan_multiplatform.startup.login.net.StartupSessionCheckResult
+import com.gustate.uotan.uotan_multiplatform.startup.login.net.api.AuthBootstrapData
+import com.gustate.uotan.uotan_multiplatform.startup.login.net.api.AuthError
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
- * [AuthSessionResolver] 启动期登录态检测单元测试
+ * [AuthSessionResolver] 启动期登录态与远端 Token 校验单元测试
  */
 class AuthSessionResolverTest {
 
-    /** 当前活跃用户存在有效 Token 时直接返回该用户并同步全局 userId */
+    /** 当前活跃用户远端校验通过时直接返回该用户并同步全局 userId */
     @Test
-    fun resolvesCurrentUserWhenTokenIsValid() = runTest {
+    fun resolvesCurrentUserWhenRemoteValidationSucceeds() = runTest {
         var syncedUserId = -1
         var updatedCurrentUserId: UserId? = null
 
@@ -39,6 +43,14 @@ class AuthSessionResolverTest {
             },
             getAllTokens = { emptyList() },
             setCurrentUserId = { updatedCurrentUserId = it },
+            removeUserTokens = {},
+            closeClient = {},
+            verifyRemoteSession = {
+                StartupSessionCheckResult.Valid(
+                    data = AuthBootstrapData(tokenValid = true, accessExpires = 9999999999L)
+                )
+            },
+            onClearSessionCaches = {},
             onResolvedUserId = { syncedUserId = it }
         )
 
@@ -47,47 +59,95 @@ class AuthSessionResolverTest {
         assertNull(actual = updatedCurrentUserId)
     }
 
-    /** 当前活跃用户指针缺失时自动回退至本地已存储的有效账号并修复指针 */
+    /** 当前活跃用户远端判定 Token 无效时清理本地令牌并回退至另一有效账号 */
     @Test
-    fun fallsBackToStoredAccountWhenCurrentUserIdIsMissing() = runTest {
+    fun clearsInvalidCurrentAccountAndFallsBackToNextValidAccount() = runTest {
         var syncedUserId = -1
         var updatedCurrentUserId: UserId? = null
+        val removedUsers = mutableListOf<UserId>()
+        val closedClients = mutableListOf<UserId>()
+        var cacheCleared = false
 
         val result = AuthSessionResolver.resolveLoggedInUserId(
-            getCurrentUserId = { null },
-            getUserTokens = { null },
+            getCurrentUserId = { 42 },
+            getUserTokens = { userId ->
+                if (userId == 42) BearerTokens(accessToken = "expired", refreshToken = "expired") else null
+            },
             getAllTokens = {
                 listOf(
+                    mapOf(42 to BearerTokens(accessToken = "expired", refreshToken = "expired")),
                     mapOf(99 to BearerTokens(accessToken = "acc_99", refreshToken = "ref_99"))
                 )
             },
             setCurrentUserId = { updatedCurrentUserId = it },
+            removeUserTokens = { removedUsers.add(it) },
+            closeClient = { closedClients.add(it) },
+            verifyRemoteSession = { userId ->
+                if (userId == 42) {
+                    StartupSessionCheckResult.Invalid(reason = AuthError.TOKEN_INVALID)
+                } else {
+                    StartupSessionCheckResult.Valid(data = AuthBootstrapData(tokenValid = true))
+                }
+            },
+            onClearSessionCaches = { cacheCleared = true },
             onResolvedUserId = { syncedUserId = it }
         )
 
         assertEquals(expected = 99, actual = result)
         assertEquals(expected = 99, actual = syncedUserId)
         assertEquals(expected = 99, actual = updatedCurrentUserId)
+        assertEquals(expected = listOf(42), actual = removedUsers)
+        assertEquals(expected = listOf(42), actual = closedClients)
+        assertTrue(actual = cacheCleared)
     }
 
-    /** 本地无可用 Token 或 Token 均为空白时返回 null 并复位游客态 */
+    /** 全部账号远端均判定无效时清空令牌并返回 null 复位游客态 */
     @Test
-    fun returnsNullAndResetsGuestWhenNoValidTokensExist() = runTest {
-        var syncedUserId = 100
+    fun returnsNullAndClearsTokensWhenRemoteRejectsAllAccounts() = runTest {
+        var syncedUserId = 42
+        val removedUsers = mutableListOf<UserId>()
 
         val result = AuthSessionResolver.resolveLoggedInUserId(
-            getCurrentUserId = { 100 },
-            getUserTokens = { BearerTokens(accessToken = "   ", refreshToken = "") },
-            getAllTokens = {
-                listOf(
-                    mapOf(100 to BearerTokens(accessToken = " ", refreshToken = null))
-                )
-            },
+            getCurrentUserId = { 42 },
+            getUserTokens = { BearerTokens(accessToken = "bad", refreshToken = "bad") },
+            getAllTokens = { emptyList() },
             setCurrentUserId = {},
+            removeUserTokens = { removedUsers.add(it) },
+            closeClient = {},
+            verifyRemoteSession = {
+                StartupSessionCheckResult.Invalid(reason = AuthError.TOKEN_INVALID)
+            },
+            onClearSessionCaches = {},
             onResolvedUserId = { syncedUserId = it }
         )
 
         assertNull(actual = result)
         assertEquals(expected = -1, actual = syncedUserId)
+        assertEquals(expected = listOf(42), actual = removedUsers)
+    }
+
+    /** 网络离线或超时时不误清理本地凭证, 保持离线恢复会话 */
+    @Test
+    fun preservesLocalSessionWhenNetworkIsUnavailable() = runTest {
+        var syncedUserId = -1
+        val removedUsers = mutableListOf<UserId>()
+
+        val result = AuthSessionResolver.resolveLoggedInUserId(
+            getCurrentUserId = { 77 },
+            getUserTokens = { BearerTokens(accessToken = "acc_77", refreshToken = "ref_77") },
+            getAllTokens = { emptyList() },
+            setCurrentUserId = {},
+            removeUserTokens = { removedUsers.add(it) },
+            closeClient = {},
+            verifyRemoteSession = {
+                StartupSessionCheckResult.NetworkOrUnavailable(throwable = null)
+            },
+            onClearSessionCaches = {},
+            onResolvedUserId = { syncedUserId = it }
+        )
+
+        assertEquals(expected = 77, actual = result)
+        assertEquals(expected = 77, actual = syncedUserId)
+        assertTrue(actual = removedUsers.isEmpty())
     }
 }
