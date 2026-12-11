@@ -12,8 +12,13 @@ const commonSidebarOptions = {
   excludeFiles: ['index.md']
 }
 
+// 自动适配本地预览、GitHub Pages 默认路径与自定义域名
+const rawBase = process.env.VITEPRESS_BASE || '/'
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
+
 // https://vitepress.dev/reference/site-config
 const vitePressOptions = {
+  base,
   cleanUrls: true,
   themeConfig: {
     socialLinks: [

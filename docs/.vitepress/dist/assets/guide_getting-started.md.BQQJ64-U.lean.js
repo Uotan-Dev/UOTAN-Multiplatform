@@ -1,1 +1,0 @@
-import{U as e,nt as t,t as n}from"./chunks/framework.CDMmx2ED.js";var r=JSON.parse(`{"title":"","description":"","frontmatter":{},"headers":[],"relativePath":"guide/getting-started.md","filePath":"guide/getting-started.md"}`),i={name:`guide/getting-started.md`};function a(n,r,i,a,o,s){return t(),e(`div`)}var o=n(i,[[`render`,a]]);export{r as __pageData,o as default};
