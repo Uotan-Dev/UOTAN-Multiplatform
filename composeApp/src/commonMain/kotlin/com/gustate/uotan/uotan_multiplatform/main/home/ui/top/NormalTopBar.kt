@@ -1,6 +1,5 @@
 package com.gustate.uotan.uotan_multiplatform.main.home.ui.top
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,16 +29,12 @@ import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeTab
 import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.shading
-import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
-import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanShadingStyles
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanThemes
 import com.gustate.uotan.uotan_multiplatform.ui.widget.tabrow.UotanTabRow
 import com.gustate.uotan.uotan_multiplatform.ui.widget.tabrow.UotanTabRowDefaults
 import com.kyant.capsule.ContinuousRoundedRectangle
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -48,7 +42,6 @@ import uotan_multiplatform.composeapp.generated.resources.edit
 import uotan_multiplatform.composeapp.generated.resources.home_edit_icon
 import uotan_multiplatform.composeapp.generated.resources.home_new_post
 import uotan_multiplatform.composeapp.generated.resources.latest
-import uotan_multiplatform.composeapp.generated.resources.mine_icon_settings
 import uotan_multiplatform.composeapp.generated.resources.post
 import uotan_multiplatform.composeapp.generated.resources.recommend
 import uotan_multiplatform.composeapp.generated.resources.search
@@ -56,7 +49,9 @@ import uotan_multiplatform.composeapp.generated.resources.search_all
 import uotan_multiplatform.composeapp.generated.resources.search_bar_icon
 
 /**
- * 首页标准顶栏；标签严格对应当前可渲染的最新与推荐两页。
+ * 首页顶部栏实现
+ * 在 [UotanTabRow]
+ *
  */
 @Composable
 fun NormalTopBar(
