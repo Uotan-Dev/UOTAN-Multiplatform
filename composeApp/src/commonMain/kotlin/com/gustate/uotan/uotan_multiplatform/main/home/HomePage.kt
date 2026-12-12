@@ -38,16 +38,11 @@ import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeTab
 import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeThread
 import com.gustate.uotan.uotan_multiplatform.main.home.ui.HomeTaskBar
 import com.gustate.uotan.uotan_multiplatform.main.home.ui.sheet.PinnedForumsEditSheet
-import com.gustate.uotan.uotan_multiplatform.main.home.ui.top.NormalTopBar
+import com.gustate.uotan.uotan_multiplatform.main.home.ui.top.HomeTopBar
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.card.Thread
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -138,7 +133,7 @@ fun HomePage(
                 null -> Unit
             }
         }
-        NormalTopBar(
+        HomeTopBar(
             modifier = Modifier.padding(start = startPadding),
             shadingContext = shadingContext,
             paddingValues = PaddingValues(top = topPadding),
@@ -222,12 +217,13 @@ private fun HomeThreadList(
                     title = item.title,
                     description = item.description,
                     coverUrl = item.coverUrl,
+                    images = item.images,
+                    imageTotal = item.imageTotal,
                     author = item.author,
                     avatarUrl = item.avatarUrl.orEmpty(),
                     timestamp = item.timestamp,
                     viewCount = item.viewCount.toString(),
                     replyCount = item.replyCount.toString(),
-                    // 旧首页主题卡片打开 canonical 网页；改用稳定 threadId 进入原生详情。
                     onThreadClick = { onOpenThread(item.threadId) },
                 )
             }

@@ -77,11 +77,16 @@ class HomeRepository(
         )
         ContentPage(
             items = data.feed.map { item ->
+                // 瀑布流内所有大封面模式 (cover_inline、cover_hero) 均复用同一套 cover 展示, 仅 grid 模式走多图
+                val hasExplicitCover = !item.cover.isNullOrBlank() && item.imageMode != "grid"
+                val gridImages = if (hasExplicitCover) emptyList() else item.images
                 HomeThread(
                     threadId = item.threadId,
                     title = item.title,
                     description = item.excerpt.takeIf(String::isNotBlank),
-                    coverUrl = item.cover,
+                    coverUrl = if (hasExplicitCover) item.cover else null,
+                    images = gridImages,
+                    imageTotal = if (hasExplicitCover) 0 else item.imageTotal.coerceAtLeast(gridImages.size),
                     author = item.author.username,
                     avatarUrl = item.author.avatar,
                     timestamp = item.date,
