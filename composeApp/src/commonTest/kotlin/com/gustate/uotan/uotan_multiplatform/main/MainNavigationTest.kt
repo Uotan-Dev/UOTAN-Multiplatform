@@ -3,6 +3,10 @@ package com.gustate.uotan.uotan_multiplatform.main
 import androidx.compose.material3.adaptive.Posture
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.window.core.layout.WindowSizeClass
+import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.NavigationSuiteScaffoldDefaults
+import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.NavigationSuiteScaffoldStateImpl
+import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.NavigationSuiteScaffoldValue
+import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.NavigationSuiteType
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals

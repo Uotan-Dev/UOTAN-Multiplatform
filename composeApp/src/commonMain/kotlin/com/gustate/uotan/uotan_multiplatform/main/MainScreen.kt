@@ -27,11 +27,13 @@ import com.gustate.uotan.uotan_multiplatform.main.ui.page.SectionPage
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.NavigationItem
+import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.NavigationScaffold
+import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.NavigationSuiteScaffoldDefaults
+import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.rememberNavigationSuiteScaffoldState
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,7 +61,7 @@ fun MainScreen(
         drawRect(containerColor)
         drawContent()
     }
-    MainNavigationScaffold(
+    NavigationScaffold(
         containerColor = containerColor,
         navigationSuiteType = navigationSuiteType,
         navigationItems = {
@@ -125,6 +127,7 @@ fun MainScreen(
                     modifier = Modifier.padding(paddingValues = contentPadding),
                     viewModel = messageViewModel,
                 )
+
                 RES -> ResourcePage(
                     modifier = Modifier.padding(paddingValues = contentPadding),
                     // 旧逻辑由 ResourcePage 内部 openUrl 打开网页；改为上提导航事件以接入原生详情与发布页。
@@ -135,6 +138,7 @@ fun MainScreen(
                         navController.navigate(route = NavDestination.ResourcePublish.route)
                     },
                 )
+
                 ME -> MinePage(
                     modifier = Modifier,
                     navController = navController,

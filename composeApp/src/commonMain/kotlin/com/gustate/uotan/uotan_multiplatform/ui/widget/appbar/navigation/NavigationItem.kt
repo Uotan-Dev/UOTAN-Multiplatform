@@ -6,7 +6,7 @@ import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.WideNavigationRailItemDefaults
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
-import com.gustate.uotan.uotan_multiplatform.main.NavigationSuiteType
+import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.NavigationSuiteType
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.rail.NavigationRailItem
 import androidx.compose.runtime.Composable

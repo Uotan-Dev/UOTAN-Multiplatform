@@ -103,7 +103,9 @@ import uotan_multiplatform.composeapp.generated.resources.send
 import uotan_multiplatform.composeapp.generated.resources.topbar_arrow_back_ios
 import uotan_multiplatform.composeapp.generated.resources.uotan_uo_logo
 
-/** 帖子详情入口：根据主题和窗口宽度切换 Gustate、iOS Liquid Glass 与 MD3E 布局。 */
+/**
+ * 帖子详情入口：根据主题和窗口宽度切换 Gustate、iOS Liquid Glass 与 MD3E 布局。
+ */
 @Composable
 fun ThreadDetailScreen(
     navController: NavController,

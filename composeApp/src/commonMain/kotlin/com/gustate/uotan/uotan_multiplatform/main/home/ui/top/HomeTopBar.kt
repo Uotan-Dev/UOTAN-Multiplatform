@@ -49,17 +49,30 @@ import uotan_multiplatform.composeapp.generated.resources.search_all
 import uotan_multiplatform.composeapp.generated.resources.search_bar_icon
 
 /**
- * 首页顶部栏实现
- * 在 [UotanTabRow]
- *
+ * 首页顶栏可组函数实现
+ * 在此处的搜索框实际上承担 Button 而非 Input 的功能
+ * 分主题实现, 下述注释中搜索框与发帖按钮统称为主要工具
+ * - [ThemeType.Uotan] - 顶部包含主要工具与标签页
+ * - [ThemeType.Material] - 顶部包含主要工具与标签页
+ * - [ThemeType.Ios] - 顶部包含标准标题栏包裹标签页
+ * @param modifier 针对首页顶栏根可组函数的修饰符
+ * @param shadingContext 光影效果的上下文
+ * @param paddingValues 针对首页顶栏根可组函数的 [PaddingValues]
+ * @param searchHint 搜索框提示词
+ * @param tabs 标签页中所包含的项目, [HomeTab] 实例 [List]
+ * @param selectedTabIndex 被选中的标签项
+ * @param onSearchClick 当搜索框被点击时触发的回调函数
+ * @param onNewPostClick 当发布按钮被点击时触发的回调函数
+ * @param onTabChange 当标签页所选中标签发生变化时触发的回调函数
+ * @param onEditPinnedClick 当标签页的编辑按钮被点击时触发的回调函数
  */
 @Composable
-fun NormalTopBar(
+fun HomeTopBar(
     modifier: Modifier = Modifier,
     shadingContext: ShadingContext,
     paddingValues: PaddingValues,
+    searchHint: String = "",
     tabs: List<HomeTab>,
-    searchContent: String = "",
     selectedTabIndex: Int = 0,
     onSearchClick: () -> Unit = {},
     onNewPostClick: () -> Unit = {},
@@ -108,11 +121,11 @@ fun NormalTopBar(
                         tint = uotanColors.onBackgroundSecondary,
                     )
                     Text(
-                        text = searchContent.ifEmpty {
+                        text = searchHint.ifEmpty {
                             stringResource(resource = Res.string.search_all)
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        color = if (searchContent.isNotEmpty()) {
+                        color = if (searchHint.isNotEmpty()) {
                             uotanColors.onBackgroundPrimary
                         } else {
                             uotanColors.onBackgroundSecondary
