@@ -1,6 +1,7 @@
 package com.gustate.uotan.uotan_multiplatform.main.home.model
 
 import com.gustate.uotan.uotan_multiplatform.net.api.model.ApiPageInfo
+import com.gustate.uotan.uotan_multiplatform.ui.widget.user.UserAvatarUrls
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -13,7 +14,7 @@ import kotlinx.serialization.Serializable
  * @property images 未设大封面时的首楼全部可预览图片列表, 卡片网格最多展示前 9 张
  * @property imageTotal 首楼真实图片总数, 用于网格超出展示数量时的角标提示
  * @property author 作者用户名
- * @property avatarUrl 作者头像链接
+ * @property avatarUrls 作者多尺寸头像地址组, 供 [com.gustate.uotan.uotan_multiplatform.ui.widget.user.UserAvatar] 按屏幕密度自动选档
  * @property timestamp 发布秒级时间戳
  * @property viewCount 浏览量
  * @property replyCount 回复数
@@ -27,7 +28,7 @@ data class HomeThread(
     val images: List<String> = emptyList(),
     val imageTotal: Int = 0,
     val author: String,
-    val avatarUrl: String? = null,
+    val avatarUrls: UserAvatarUrls? = null,
     val timestamp: Long,
     val viewCount: Long,
     val replyCount: Long,
@@ -53,11 +54,11 @@ internal data class LatestThreadPageData(
     val threads: List<LatestThreadDto>,
 )
 
-/** 推荐流作者字段, 头像由后端按当前访客权限生成 */
+/** 推荐流作者字段, 统一消费走 /api/app-users/{id}/avatar 出口的多尺寸 avatar_urls */
 @Serializable
 internal data class RecommendedAuthorDto(
     val username: String,
-    val avatar: String? = null,
+    @SerialName("avatar_urls") val avatarUrls: UserAvatarUrls? = null,
 )
 
 /** 推荐流统计字段 */
