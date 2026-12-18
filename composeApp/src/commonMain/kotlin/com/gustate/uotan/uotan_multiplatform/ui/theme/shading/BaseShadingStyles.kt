@@ -62,16 +62,20 @@ abstract class BaseShadingStyles : ShadingStyles {
         progressive: HazeProgressive.LinearGradient? = null
     ): HazeBlurStyle {
         val dark = forceDarkMode || isSystemInDarkTheme()
-        val tint = HazeColorEffect.tint(
-            color = containerColor.copy(
-                alpha = if (dark) darkAlpha else lightAlpha
+        val colorEffects = if (containerColor.alpha > 0) {
+            listOf(
+                HazeColorEffect.tint(
+                    color = containerColor.copy(
+                        alpha = if (dark) darkAlpha else lightAlpha
+                    )
+                )
             )
-        )
+        } else emptyList()
         return HazeBlurStyle(
             block = {
                 blurRadius(radius = blurRadius)
                 backgroundColor(color = containerColor)
-                colorEffects(effects = listOf(tint))
+                colorEffects(effects = colorEffects)
                 progressive?.let { progressive(it) }
             }
         )
