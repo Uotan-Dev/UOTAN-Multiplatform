@@ -25,10 +25,12 @@ import dev.chrisbanes.haze.hazeSource
  * 注意：Haze 与 Backdrop 的 source API 不同, 这里同时挂两个 source
  * 若只存在一种消费侧，可按需只挂一个以避免重复采样
  * @param context 采样上下文
+ * @param zIndex 采样层级
  * @return [Modifier] 修饰符
  */
 fun Modifier.shadingSource(
-    context: ShadingContext
+    context: ShadingContext,
+    zIndex: Float = 0f
 ): Modifier = this
-    .hazeSource(state = context.hazeState)
+    .hazeSource(state = context.hazeState, zIndex = zIndex)
     .layerBackdrop(backdrop = context.backdrop)
