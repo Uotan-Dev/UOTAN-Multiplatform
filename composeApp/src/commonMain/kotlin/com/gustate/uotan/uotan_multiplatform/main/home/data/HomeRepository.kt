@@ -88,7 +88,7 @@ class HomeRepository(
                     images = gridImages,
                     imageTotal = if (hasExplicitCover) 0 else item.imageTotal.coerceAtLeast(gridImages.size),
                     author = item.author.username,
-                    avatarUrl = item.author.avatar,
+                    avatarUrls = item.author.avatarUrls,
                     timestamp = item.date,
                     viewCount = item.stats.views,
                     replyCount = item.stats.replies,
