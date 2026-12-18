@@ -62,13 +62,14 @@ kotlin {
             // TODO("下3个引用仅用作查看实现，记得删，记得删，记得删")
             implementation(libs.material3.adaptive.navigation.suite)
             implementation(libs.adaptive.layout)
-            implementation(libs.adaptive.navigation)
+            implementation(libs.adaptive.navigation3)
             implementation(libs.ui)
             implementation(libs.components.resources)
             implementation(libs.ui.tooling.preview)
-            implementation(libs.navigation.compose)
+            implementation(libs.navigation3.ui)
             // AndroidX/Lifecycle Apache 2.0 https://developer.android.com/jetpack/androidx/releases/lifecycle
             implementation(libs.androidx.lifecycle.viewmodelCompose)
+            implementation(libs.androidx.lifecycle.viewmodelNavigation3)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             // Kotlin/kotlinx.serialization Apache-2.0 https://github.com/Kotlin/kotlinx.serialization
             implementation(libs.kotlinx.serialization.json)
