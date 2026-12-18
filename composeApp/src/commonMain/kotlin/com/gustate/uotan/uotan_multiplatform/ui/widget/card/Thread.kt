@@ -22,13 +22,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.user.UserAvatar
+import com.gustate.uotan.uotan_multiplatform.ui.widget.user.UserAvatarUrls
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.kyant.capsule.ContinuousRoundedRectangle
 import org.jetbrains.compose.resources.painterResource
@@ -42,7 +45,7 @@ import uotan_multiplatform.composeapp.generated.resources.view_count
 /**
  * 信息流主题卡片组件, 支持顶部大封面模式与简介下方的自适应多图九宫格回退模式
  *
- * - 当 [coverUrl] 非空时按大封面模式在卡片顶部展示单张封面图
+ * - 当 [coverUrl] 非空时按大封面模式在卡片最顶部 (用户信息之上) 展示单张封面图
  * - 当 [coverUrl] 为空且 [images] 非空时, 在简介下方、浏览信息上方按 1/2/3/4/6/9 档展示网格
  * - 网格最多渲染 9 张图, 通过 [onImageClick] 回传完整 [images] 列表与索引供大图画廊预览全部图片
  *
@@ -53,7 +56,7 @@ import uotan_multiplatform.composeapp.generated.resources.view_count
  * @param images 未设大封面时的首楼全部可预览图片列表
  * @param imageTotal 首楼真实图片总数, 大于网格展示数量时在末格显示 +N 角标
  * @param author 作者用户名
- * @param avatarUrl 作者头像链接
+ * @param avatarUrls 作者多尺寸头像地址组, 交由 [UserAvatar] 按屏幕密度自动选档
  * @param timestamp 发布秒级时间戳
  * @param topic 主题话题或前缀标签, 为空时不展示
  * @param viewCount 浏览量展示文本
@@ -70,7 +73,7 @@ fun Thread(
     images: List<String> = emptyList(),
     imageTotal: Int = images.size,
     author: String,
-    avatarUrl: String,
+    avatarUrls: UserAvatarUrls? = null,
     timestamp: Long,
     topic: String? = null,
     viewCount: String,
@@ -111,7 +114,7 @@ fun Thread(
             ) {
                 UserAvatar(
                     modifier = Modifier,
-                    avatarUrl = avatarUrl,
+                    avatarUrls = avatarUrls,
                     username = author,
                     size = 30.dp,
                 )
@@ -155,6 +158,8 @@ fun Thread(
                     lineHeight = 18.sp,
                     fontWeight = FontWeight.Normal,
                     color = uotanColors.onCardSecondary,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (coverUrl.isNullOrBlank() && images.isNotEmpty()) {
@@ -253,15 +258,18 @@ private fun ThreadImageGrid(
     val visibleImages = images.take(n = displayCount)
     val effectiveTotal = imageTotal.coerceAtLeast(minimumValue = images.size)
     val overflowCount = (effectiveTotal - displayCount).coerceAtLeast(minimumValue = 0)
-    val gridShape = ContinuousRoundedRectangle(size = 10.dp)
+    // 外层给大圆角兜底, 多图内格再套一层 4.dp 精致小圆角, 告别生硬直角割手感
+    val outerGridShape = ContinuousRoundedRectangle(size = 12.dp)
+    val innerTileShape = ContinuousRoundedRectangle(size = 4.dp)
 
     if (columns == 1) {
+        // 单张正文附图不撑满整行, 手机端占 62% 宽、宽屏封顶约 260.dp, 守住与通栏大封面的次元壁
         ThreadGridTile(
             modifier = modifier
-                .widthIn(max = 540.dp)
-                .fillMaxWidth()
-                .height(height = 160.dp)
-                .clip(shape = gridShape),
+                .widthIn(max = 420.dp)
+                .fillMaxWidth(fraction = 0.62f)
+                .aspectRatio(ratio = 4f / 3f),
+            shape = ContinuousRoundedRectangle(size = 10.dp),
             imageUrl = visibleImages.first(),
             overflowCount = overflowCount,
             onClick = onImageClick?.let { callback -> { callback(images, 0) } },
@@ -275,7 +283,7 @@ private fun ThreadImageGrid(
         modifier = modifier
             .widthIn(max = 540.dp)
             .fillMaxWidth()
-            .clip(shape = gridShape),
+            .clip(shape = outerGridShape),
         verticalArrangement = Arrangement.spacedBy(space = tileSpacing),
     ) {
         visibleImages.chunked(size = columns).forEachIndexed { rowIndex, rowImages ->
@@ -290,6 +298,7 @@ private fun ThreadImageGrid(
                         modifier = Modifier
                             .weight(weight = 1f)
                             .aspectRatio(ratio = 1f),
+                        shape = innerTileShape,
                         imageUrl = imageUrl,
                         overflowCount = if (isLastTile) overflowCount else 0,
                         onClick = onImageClick?.let { callback -> { callback(images, globalIndex) } },
@@ -301,8 +310,9 @@ private fun ThreadImageGrid(
 }
 
 /**
- * 多图网格中的单个图片单元, 末格存在未展示图片时叠加 +N 半透明角标
+ * 多图网格中的单个图片单元, 自带小圆角裁切, 末格存在未展示图片时叠加 +N 半透明角标
  * @param modifier 单元修饰符
+ * @param shape 单元裁切圆角形状
  * @param imageUrl 图片链接
  * @param overflowCount 剩余未展示图片数量, 大于 0 时展示 +N 遮罩
  * @param onClick 可选点击回调, 为空时不拦截外层卡片点击
@@ -310,14 +320,16 @@ private fun ThreadImageGrid(
 @Composable
 private fun ThreadGridTile(
     modifier: Modifier,
+    shape: Shape,
     imageUrl: String,
     overflowCount: Int,
     onClick: (() -> Unit)?,
 ) {
+    val clippedModifier = modifier.clip(shape = shape)
     val clickableModifier = if (onClick != null) {
-        modifier.clickable(onClick = onClick)
+        clippedModifier.clickable(onClick = onClick)
     } else {
-        modifier
+        clippedModifier
     }
     Box(
         modifier = clickableModifier
