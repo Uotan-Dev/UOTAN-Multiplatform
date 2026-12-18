@@ -220,7 +220,7 @@ private fun HomeThreadList(
                     images = item.images,
                     imageTotal = item.imageTotal,
                     author = item.author,
-                    avatarUrl = item.avatarUrl.orEmpty(),
+                    avatarUrls = item.avatarUrls,
                     timestamp = item.timestamp,
                     viewCount = item.viewCount.toString(),
                     replyCount = item.replyCount.toString(),
