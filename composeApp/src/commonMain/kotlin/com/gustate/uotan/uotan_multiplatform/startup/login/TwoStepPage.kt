@@ -26,7 +26,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,6 +55,7 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.UotanLogo
 import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.overScrollVertical
 import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.rememberOverscrollFlingBehavior
 import com.gustate.uotan.uotan_multiplatform.ui.widget.sheet.UotanModalBottomSheet
+import com.gustate.uotan.uotan_multiplatform.ui.widget.sheet.rememberUotanSheetState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.text.Input
 import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlinx.coroutines.launch
@@ -245,7 +245,7 @@ fun TfaProviderDialog(
     val loginState by viewModel.uiState.collectAsState()
     if (loginState.overlay != LoginOverlay.SelectProviderSheet) return
 
-    val sheetUiState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetUiState = rememberUotanSheetState()
     val coroutineScope = rememberCoroutineScope()
     val providers = loginState.tfaInfo?.tfaProviders.orEmpty()
     val navBottomPadding = WindowInsets.navigationBars
@@ -265,7 +265,10 @@ fun TfaProviderDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .overScrollVertical()
-                .shadingSource(context = contentShadingContext),
+                .shadingSource(
+                    context = contentShadingContext,
+                    zIndex = 1f
+                ),
             state = scrollState,
             contentPadding = PaddingValues(
                 start = 16.dp,

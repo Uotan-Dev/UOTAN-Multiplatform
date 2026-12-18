@@ -46,10 +46,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -93,6 +91,8 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.overScrollVertical
 import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.rememberOverscrollFlingBehavior
 import com.gustate.uotan.uotan_multiplatform.ui.widget.sheet.UotanModalBottomSheet
+import com.gustate.uotan.uotan_multiplatform.ui.widget.sheet.UotanSheetIconButton
+import com.gustate.uotan.uotan_multiplatform.ui.widget.sheet.rememberUotanSheetState
 import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -147,7 +147,6 @@ private data class ActiveForumDrag(
  * @param onUnpinForum 取消固定指定版块的回调
  * @param onClearNotice 清空一次性提示消息的回调
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PinnedForumsEditSheet(
     shadingContext: ShadingContext,
@@ -160,7 +159,7 @@ fun PinnedForumsEditSheet(
     onUnpinForum: (Forum) -> Unit,
     onClearNotice: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberUotanSheetState()
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
@@ -254,22 +253,16 @@ fun PinnedForumsEditSheet(
         sheetGesturesEnabled = activeDrag == null,
         heightFraction = 0.88f,
         headerTrailing = {
-            Text(
-                modifier = Modifier
-                    .align(alignment = Alignment.CenterEnd)
-                    .clip(shape = ContinuousRoundedRectangle(size = 99.dp))
-                    .background(color = uotanColors.filledButton.copy(alpha = 0.14f))
-                    .clickable {
-                        coroutineScope.launch {
-                            sheetState.hide()
-                            onDismissRequest()
-                        }
+            UotanSheetIconButton(
+                painter = painterResource(resource = Res.drawable.check),
+                contentDescription = stringResource(resource = Res.string.done),
+                emphasized = true,
+                onClick = {
+                    coroutineScope.launch {
+                        sheetState.hide()
+                        onDismissRequest()
                     }
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                text = stringResource(resource = Res.string.done),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = uotanColors.filledButton
+                }
             )
         },
         stickyHeaderContent = {
@@ -391,7 +384,10 @@ fun PinnedForumsEditSheet(
             modifier = Modifier
                 .fillMaxSize()
                 .overScrollVertical()
-                .shadingSource(context = contentShadingContext),
+                .shadingSource(
+                    context = contentShadingContext,
+                    zIndex = 1f
+                ),
             state = directoryListState,
             contentPadding = PaddingValues(
                 start = 16.dp,
