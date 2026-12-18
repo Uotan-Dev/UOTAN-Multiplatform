@@ -39,12 +39,13 @@ class UotanShadingStyles : BaseShadingStyles() {
     @Composable
     @ReadOnlyComposable
     override fun topBarShading(
-        context: ShadingContext
+        context: ShadingContext,
+        containerColor: Color
     ) = Shading.Blur(
         context = context,
         style = hazeStyle(
             blurRadius = 24.dp,
-            containerColor = uotanColors.background,
+            containerColor = containerColor,
             lightAlpha = 0.84f,
             darkAlpha = 0.62f,
             progressive = hazeProgressive(

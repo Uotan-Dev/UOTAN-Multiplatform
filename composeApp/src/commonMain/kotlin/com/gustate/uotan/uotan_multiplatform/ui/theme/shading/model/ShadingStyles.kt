@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import com.gustate.uotan.uotan_multiplatform.ui.theme.UotanTheme
 import com.gustate.uotan.uotan_multiplatform.ui.theme.rootShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
+import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 
 /**
  * BlurStyles 接口类
@@ -38,7 +39,9 @@ interface ShadingStyles {
     @Composable
     fun topBarShading(
         context: ShadingContext =
-            rootShadingContext
+            rootShadingContext,
+        containerColor: Color =
+            uotanColors.background
     ): Shading
 
     /**
