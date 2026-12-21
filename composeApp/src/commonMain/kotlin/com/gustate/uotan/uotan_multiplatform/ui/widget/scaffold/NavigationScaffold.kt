@@ -1429,7 +1429,8 @@ private fun Modifier.navigationSuiteScaffoldConsumeWindowInsets(
         }
     )
 
-private val NavigationSuiteType.isNavigationBar
+/** 当前导航布局类型是否为底部导航栏形态 */
+val NavigationSuiteType.isNavigationBar: Boolean
     get() =
         this == NavigationSuiteType.ShortNavigationBarCompact ||
                 this == NavigationSuiteType.ShortNavigationBarMedium ||

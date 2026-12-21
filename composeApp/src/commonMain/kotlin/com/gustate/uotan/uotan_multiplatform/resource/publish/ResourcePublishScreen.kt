@@ -45,7 +45,7 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
 import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
 import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDestination
 import com.gustate.uotan.uotan_multiplatform.utils.nav.addSingleTop
-import com.gustate.uotan.uotan_multiplatform.utils.nav.navigateAndPopUpTo
+import com.gustate.uotan.uotan_multiplatform.utils.nav.addAndPopUpTo
 import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
 import com.kyant.capsule.ContinuousRoundedRectangle
 
@@ -66,7 +66,7 @@ fun ResourcePublishScreen(
                 ResourcePublishEffect.RequireLogin -> navBackStack.addSingleTop(UotanNavDestination.Login)
                 is ResourcePublishEffect.Published -> {
                     SnackbarManager.show(if (effect.state == "visible") "资源发布成功" else "资源已提交，等待审核")
-                    navBackStack.navigateAndPopUpTo(
+                    navBackStack.addAndPopUpTo(
                         destination = UotanNavDestination.ResourceDetail(effect.resourceId),
                         popUpTo = UotanNavDestination.ResourcePublish,
                         inclusive = true
