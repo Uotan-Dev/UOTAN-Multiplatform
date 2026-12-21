@@ -11,10 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.compose.rememberNavController
-import coil3.ImageLoader
-import coil3.compose.setSingletonImageLoaderFactory
-import coil3.network.ktor3.KtorNetworkFetcherFactory
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingStorage
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
 import com.gustate.uotan.uotan_multiplatform.setting.domain.restoreConfiguredDomain
@@ -24,10 +20,10 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.toast.TextToast
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
-import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
-import com.gustate.uotan.uotan_multiplatform.utils.nav.NavigateHost
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDisplay
+import com.gustate.uotan.uotan_multiplatform.utils.nav.rememberUotanNavBackStack
 import com.gustate.uotan.uotan_multiplatform.utils.net.AuthSessionResolver
-import com.gustate.uotan.uotan_multiplatform.utils.net.KtorClient
 
 @Composable
 fun App() {
@@ -45,18 +41,16 @@ fun App() {
         themeType = currentTheme,
         dynamicColorForce = currentMonet
     ) {
-
-        val navController = rememberNavController()
         val snackbarHostState = remember { SnackbarHostState() }
         // 启动前异步检测本地登录态, 解析完成前保持纯背景避免欢迎页闪烁
-        var startDestination by remember { mutableStateOf<NavDestination?>(value = null) }
+        var startDestination by remember { mutableStateOf<UotanNavDestination?>(value = null) }
 
         LaunchedEffect(key1 = Unit) {
             val loggedInUserId = AuthSessionResolver.resolveLoggedInUserId()
             startDestination = if (loggedInUserId != null) {
-                NavDestination.Home
+                UotanNavDestination.Home
             } else {
-                NavDestination.Welcome
+                UotanNavDestination.Welcome
             }
         }
 
@@ -86,15 +80,14 @@ fun App() {
                         .background(color = uotanColors.background)
                 )
             } else {
-                NavigateHost(
+                UotanNavDisplay(
                     modifier = Modifier
                         .fillMaxSize()
-                        .shadingSource(
-                            context = rootShadingContext
-                        ),
-                    navController = navController,
-                    startDestination = resolvedStartDestination,
-                    settingsManager = settingsManager
+                        .shadingSource(context = rootShadingContext),
+                    settingsManager = settingsManager,
+                    navBackStack = rememberUotanNavBackStack(
+                        resolvedStartDestination
+                    )
                 )
             }
             SnackbarHost(

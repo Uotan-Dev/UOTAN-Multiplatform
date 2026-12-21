@@ -4,17 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,8 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
@@ -41,11 +36,12 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.DialogButtonConfig
 import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.overScrollVertical
 import com.gustate.uotan.uotan_multiplatform.ui.widget.option.OptionGroup
 import com.gustate.uotan.uotan_multiplatform.ui.widget.option.RichOption
-import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.addSingleTop
+import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.replaceRoot
 import com.gustate.uotan.uotan_multiplatform.utils.systemTopInsetDp
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -55,8 +51,9 @@ import uotan_multiplatform.composeapp.generated.resources.settings
 /** 设置根页沿用 ThemeScreen 的折叠顶栏与 Option 分组，并补齐账户状态和退出闭环。 */
 @Composable
 fun SettingScreen(
-    navController: NavController,
-    viewModel: SettingViewModel = viewModel { SettingViewModel() },
+    modifier: Modifier = Modifier,
+    viewModel: SettingViewModel,
+    navBackStack: UotanNavBackStack
 ) {
     val state by viewModel.uiState.collectAsState()
     val screenShadingContext = rememberShadingContext()
@@ -67,9 +64,9 @@ fun SettingScreen(
         viewModel.effect.collect { effect ->
             when (effect) {
                 SettingEffect.LoggedOut -> {
-                    navController.navigate(route = NavDestination.Login.route) {
-                        popUpTo(route = NavDestination.Settings.route) { inclusive = true }
-                    }
+                    navBackStack.replaceRoot(
+                        destination = UotanNavDestination.Login
+                    )
                 }
             }
         }
@@ -120,11 +117,11 @@ fun SettingScreen(
                                 enabled = !state.isCheckingAccount,
                                 isNavigation = true,
                                 onClick = {
-                                    navController.navigate(
-                                        route = if (state.userId == null) {
-                                            NavDestination.Login.route
+                                    navBackStack.addSingleTop(
+                                        destination = if (state.userId == null) {
+                                            UotanNavDestination.Login
                                         } else {
-                                            NavDestination.Setting(SettingType.USER.route)
+                                            UotanNavDestination.Setting(type = SettingType.USER)
                                         },
                                     )
                                 },
@@ -143,14 +140,14 @@ fun SettingScreen(
                         SettingGroup(
                             modifier = Modifier.weight(weight = 1f),
                             entries = grouped[row * 2],
-                            navController = navController,
+                            navBackStack = navBackStack,
                         )
                         val second = grouped.getOrNull(row * 2 + 1)
                         if (second != null) {
                             SettingGroup(
                                 modifier = Modifier.weight(weight = 1f),
                                 entries = second,
-                                navController = navController,
+                                navBackStack = navBackStack,
                             )
                         } else {
                             Box(modifier = Modifier.weight(weight = 1f))
@@ -163,7 +160,7 @@ fun SettingScreen(
                         SettingGroup(
                             modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth(),
                             entries = entries,
-                            navController = navController,
+                            navBackStack = navBackStack,
                         )
                     }
                 }
@@ -208,7 +205,7 @@ fun SettingScreen(
             topBarState = topBarState,
             title = stringResource(resource = Res.string.settings),
             expandHeight = scrollableHeight,
-            onLeftIconClick = { navController.popBackStack() },
+            onLeftIconClick = { navBackStack.popBack() },
         )
     }
 
@@ -237,7 +234,7 @@ fun SettingScreen(
 private fun SettingGroup(
     modifier: Modifier,
     entries: List<SettingType>,
-    navController: NavController,
+    navBackStack: UotanNavBackStack,
 ) {
     OptionGroup(
         modifier = modifier,
@@ -248,7 +245,7 @@ private fun SettingGroup(
                     title = stringResource(resource = entry.title),
                     isNavigation = true,
                     onClick = {
-                        navController.navigate(route = NavDestination.Setting(entry.route))
+                        navBackStack.addSingleTop(destination = UotanNavDestination.Setting(type = entry))
                     },
                 )
             }

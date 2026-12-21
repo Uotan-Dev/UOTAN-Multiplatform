@@ -31,8 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
@@ -40,21 +38,27 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
-import dev.chrisbanes.haze.HazeState
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
 
 /** 原生管理员面板；界面仅分发意图，不直接执行任何网络请求。 */
 @Composable
 fun AdminScreen(
-    navController: NavController,
-    viewModel: AdminViewModel = viewModel { AdminViewModel() },
+    modifier: Modifier = Modifier,
+    viewModel: AdminViewModel,
+    navBackStack: UotanNavBackStack
 ) {
     val state by viewModel.uiState.collectAsState()
-    LaunchedEffect(viewModel) {
+    LaunchedEffect(key1 = viewModel) {
         viewModel.effects.collect { effect ->
             if (effect is AdminEffect.Message) SnackbarManager.show(effect.text)
         }
     }
-    Box(modifier = Modifier.fillMaxSize().background(uotanColors.background)) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(color = uotanColors.background)
+    ) {
         val contentShadingContext = rememberShadingContext()
         AnimatedContent(
             modifier = Modifier
@@ -75,7 +79,9 @@ fun AdminScreen(
             topBarState = rememberTopBarState(),
             title = "管理员面板",
             expandHeight = scrollableHeight,
-            onLeftIconClick = { navController.popBackStack() },
+            onLeftIconClick = {
+                navBackStack.popBack()
+            }
         )
     }
 }
@@ -90,7 +96,7 @@ private fun AdminContent(state: AdminUiState, canBan: Boolean, onIntent: (AdminI
     ) {
         item("filters") {
             Row(modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("" to "全部", "thread" to "主题", "resource" to "资源").forEach { (type, label) ->
+                listOf("" to "全部", "thread" to "主题", "resource" to "资源").forEach { [type, label] ->
                     FilterChip(selected = state.selectedType == type, onClick = { onIntent(AdminIntent.SelectType(type)) }, label = { Text(label) })
                 }
             }

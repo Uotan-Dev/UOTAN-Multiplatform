@@ -34,12 +34,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.navigation.NavController
 import androidx.paging.compose.itemKey
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionNode
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionViewModel
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
-import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.addSingleTop
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
 import uotan_multiplatform.composeapp.generated.resources.loading
@@ -56,7 +57,7 @@ import uotan_multiplatform.composeapp.generated.resources.section
 fun SectionPage(
     modifier: Modifier,
     viewModel: SectionViewModel,
-    navController: NavController,
+    navBackStack: UotanNavBackStack,
 ) {
     val state by viewModel.uiState.collectAsState()
     val children = viewModel.children.collectAsLazyPagingItems()
@@ -140,9 +141,15 @@ fun SectionPage(
                                 node = node,
                                 onClick = {
                                     if (node.type.equals("Forum", ignoreCase = true)) {
-                                        navController.navigate(NavDestination.SectionDetail(node.nodeId, node.title))
+                                        navBackStack.addSingleTop(
+                                            destination = UotanNavDestination
+                                                .SectionDetail(
+                                                    nodeId = node.nodeId,
+                                                    title = node.title
+                                                )
+                                        )
                                     }
-                                },
+                                }
                             )
                         }
                     }

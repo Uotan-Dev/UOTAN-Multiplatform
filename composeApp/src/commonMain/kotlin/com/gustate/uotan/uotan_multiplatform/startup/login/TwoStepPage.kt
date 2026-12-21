@@ -39,7 +39,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginOverlay
 import com.gustate.uotan.uotan_multiplatform.ui.theme.buttonBasicTextStyle
 import com.gustate.uotan.uotan_multiplatform.ui.theme.describeTextStyle
@@ -57,6 +56,7 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.modifier.rememberOverscro
 import com.gustate.uotan.uotan_multiplatform.ui.widget.sheet.UotanModalBottomSheet
 import com.gustate.uotan.uotan_multiplatform.ui.widget.sheet.rememberUotanSheetState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.text.Input
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
 import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
@@ -88,20 +88,14 @@ import uotan_multiplatform.composeapp.generated.resources.verify_other
 fun TwoStepPage(
     modifier: Modifier = Modifier,
     viewModel: LoginViewModel,
-    navController: NavController
+    navBackStack: UotanNavBackStack
 ) {
     val loginState by viewModel.uiState.collectAsState()
     val shadingContext = rememberShadingContext()
-    val providers = loginState.tfaInfo?.tfaProviders
     val provider = loginState.tfaProvider
-        /*BaseDialog(
-            title = "Two-Factor",
-            description = stringResource(resource = Res.string.intent_error_dialog),
-            hazeState = hazeState
-        )*/
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(color = uotanColors.background)
             .shadingSource(
@@ -155,7 +149,7 @@ fun TwoStepPage(
     )
     HandleLoginEffect(
         viewModel = viewModel,
-        navController = navController
+        navBackStack = navBackStack
     )
     LoginOverlayHost(
         uiState = loginState,

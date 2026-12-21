@@ -1,6 +1,8 @@
 package com.gustate.uotan.uotan_multiplatform.utils.nav
 
 import androidx.navigation3.runtime.NavKey
+import com.gustate.uotan.uotan_multiplatform.setting.SettingType
+import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyType
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -21,7 +23,7 @@ sealed interface UotanNavDestination: NavKey {
     data object LoginTwoStep: UotanNavDestination
 
     @Serializable
-    data class Privacy(val type: String): UotanNavDestination
+    data class Privacy(val type: PrivacyType): UotanNavDestination
 
     @Serializable
     data object Home: UotanNavDestination
@@ -60,5 +62,5 @@ sealed interface UotanNavDestination: NavKey {
     data object Settings: UotanNavDestination
 
     @Serializable
-    data class Setting(val type: String): UotanNavDestination
+    data class Setting(val type: SettingType): UotanNavDestination
 }

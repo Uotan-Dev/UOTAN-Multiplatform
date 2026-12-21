@@ -10,12 +10,12 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import androidx.navigation3.runtime.NavBackStack
 import com.gustate.uotan.uotan_multiplatform.AppModeViewModel
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
-import dev.chrisbanes.haze.HazeState
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDestination
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
 import uotan_multiplatform.composeapp.generated.resources.agreement_notice
@@ -27,7 +27,7 @@ import uotan_multiplatform.composeapp.generated.resources.user_agreement
 fun WelcomePage(
     modifier: Modifier = Modifier,
     viewModel: AppModeViewModel,
-    navController: NavController
+    navBackStack: NavBackStack<UotanNavDestination>
 ) {
     val shadingContext = rememberShadingContext()
     val agreement = buildAgreementText()
@@ -43,7 +43,7 @@ fun WelcomePage(
         )
         InitButton(
             modifier = Modifier.padding(bottom = 36.dp),
-            navController = navController,
+            navBackStack = navBackStack,
             viewModel = viewModel
         )
     }

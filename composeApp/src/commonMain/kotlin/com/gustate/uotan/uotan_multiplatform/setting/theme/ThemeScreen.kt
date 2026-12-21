@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.setting.data.SettingsManager
 import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
@@ -32,6 +31,8 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.option.Menu
 import com.gustate.uotan.uotan_multiplatform.ui.widget.option.MenuOption
 import com.gustate.uotan.uotan_multiplatform.ui.widget.option.OptionGroup
 import com.gustate.uotan.uotan_multiplatform.ui.widget.option.SwitchOption
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
 import dev.chrisbanes.haze.HazeState
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -42,7 +43,7 @@ import uotan_multiplatform.composeapp.generated.resources.theme
 @Composable
 fun ThemeScreen(
     settingsManager: SettingsManager,
-    navController: NavController
+    navBackStack: UotanNavBackStack
 ) {
     val scrollState = rememberScrollState()
     val topBarState = rememberTopBarState()
@@ -98,7 +99,7 @@ fun ThemeScreen(
             topBarState = topBarState,
             title = stringResource(resource = Res.string.theme),
             expandHeight = scrollableHeight,
-            onLeftIconClick = { navController.popBackStack() },
+            onLeftIconClick = { navBackStack.popBack() },
         )
     }
 }

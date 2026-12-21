@@ -63,8 +63,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.gustate.uotan.uotan_multiplatform.user.MineViewModel
 import com.gustate.uotan.uotan_multiplatform.user.model.Mine
@@ -74,6 +72,7 @@ import com.gustate.uotan.uotan_multiplatform.user.model.MineLoginState
 import com.gustate.uotan.uotan_multiplatform.user.model.MineThread
 import com.gustate.uotan.uotan_multiplatform.user.model.MineUiState
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
+import com.gustate.uotan.uotan_multiplatform.setting.SettingType
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledTonalButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
@@ -89,8 +88,10 @@ import com.gustate.uotan.uotan_multiplatform.user.model.ClockInStats
 import com.gustate.uotan.uotan_multiplatform.utils.UserUtils.nameToAvatarDesc
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.forwardingPainter
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
 import com.gustate.uotan.uotan_multiplatform.utils.openUrl
-import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.addSingleTop
 import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -130,9 +131,9 @@ import kotlin.String
 @Composable
 fun MinePage(
     modifier: Modifier = Modifier,
-    navController: NavController,
+    viewModel: MineViewModel,
     contentPadding: PaddingValues,
-    viewModel: MineViewModel = viewModel { MineViewModel() },
+    navBackStack: UotanNavBackStack,
 ) {
     val state by viewModel.uiState.collectAsState()
     val signInSuccessful = stringResource(resource = Res.string.sign_in_successful)
@@ -149,19 +150,54 @@ fun MinePage(
         state = state,
         contentPadding = contentPadding,
         onIntent = viewModel::onIntent,
-        onLogin = { navController.navigate(route = NavDestination.Login.route) },
-        onSettings = { navController.navigate(route = NavDestination.Settings.route) },
-        onEditProfile = {
-            navController.navigate(route = NavDestination.Setting(type = "user"))
+        onLogin = {
+            navBackStack.addSingleTop(
+                destination = UotanNavDestination.Login
+            )
         },
-        onBookmarks = { openUrl(url = "${Utils.baseUrl}/account/bookmarks/") },
-        onResources = { openUrl(url = "${Utils.baseUrl}/resources/") },
-        // 旧“我的”页服务入口直接打开网页；现在进入 app-messages 原生列表页面。
-        onAlerts = { navController.navigate(route = NavDestination.Messages.route) },
-        onConversations = { navController.navigate(route = NavDestination.Messages.route) },
-        onAdmin = { navController.navigate(route = NavDestination.Admin.route) },
+        onSettings = {
+            navBackStack.addSingleTop(
+                destination = UotanNavDestination.Settings
+            )
+        },
+        onEditProfile = {
+            navBackStack.addSingleTop(
+                destination = UotanNavDestination
+                    .Setting(type = SettingType.USER)
+            )
+        },
+        onBookmarks = {
+            openUrl(
+                url = "${Utils.baseUrl}/account/bookmarks/"
+            )
+        },
+        onResources = {
+            openUrl(
+                url = "${Utils.baseUrl}/resources/"
+            )
+        },
+        onAlerts = {
+            navBackStack.addSingleTop(
+                destination = UotanNavDestination.Messages
+            )
+        },
+        onConversations = {
+            navBackStack.addSingleTop(
+                destination = UotanNavDestination.Messages
+            )
+        },
+        onAdmin = {
+            navBackStack.addSingleTop(
+                destination = UotanNavDestination.Admin
+            )
+        },
         onThread = { thread ->
-            navController.navigate(route = NavDestination.ThreadDetail(threadId = thread.threadId))
+            navBackStack.addSingleTop(
+                destination = UotanNavDestination
+                    .ThreadDetail(
+                        threadId = thread.threadId
+                    )
+            )
         },
     )
 }

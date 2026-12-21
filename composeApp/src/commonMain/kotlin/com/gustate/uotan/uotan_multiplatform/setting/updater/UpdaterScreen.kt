@@ -28,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.getAppBuildInfo
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
@@ -37,6 +36,8 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
 import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.kyant.capsule.ContinuousRoundedRectangle
 import dev.chrisbanes.haze.HazeState
@@ -58,7 +59,7 @@ import uotan_multiplatform.composeapp.generated.resources.updater
 /** 迁移旧 UpdaterActivity：展示真实构建版本、远端版本与更新日志，不在共享层下载 APK。 */
 @Composable
 fun UpdaterScreen(
-    navController: NavController,
+    navBackStack: UotanNavBackStack,
     viewModel: UpdaterViewModel,
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -91,7 +92,7 @@ fun UpdaterScreen(
             topBarState = topBarState,
             title = stringResource(resource = Res.string.updater),
             expandHeight = scrollableHeight,
-            onLeftIconClick = { navController.popBackStack() },
+            onLeftIconClick = { navBackStack.popBack() },
         )
     }
 }

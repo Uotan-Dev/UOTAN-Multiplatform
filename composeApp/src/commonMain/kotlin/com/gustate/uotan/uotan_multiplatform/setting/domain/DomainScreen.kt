@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
@@ -33,12 +32,14 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.option.RichOption
 import com.gustate.uotan.uotan_multiplatform.ui.widget.option.SwitchOption
 import com.gustate.uotan.uotan_multiplatform.ui.widget.text.Input
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
 import dev.chrisbanes.haze.HazeState
 
 /** 域名设置页；保留旧页自定义域名意图，不迁移不安全的 SSL 校验禁用开关。 */
 @Composable
 fun DomainScreen(
-    navController: NavController,
+    navBackStack: UotanNavBackStack,
     viewModel: DomainViewModel = viewModel { DomainViewModel() },
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -111,7 +112,7 @@ fun DomainScreen(
             topBarState = topBarState,
             title = "域名与代理",
             expandHeight = scrollableHeight,
-            onLeftIconClick = { navController.popBackStack() },
+            onLeftIconClick = { navBackStack.popBack() },
         )
     }
 

@@ -9,22 +9,17 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -36,9 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.resource.data.ResourceDetail
 import com.gustate.uotan.uotan_multiplatform.resource.data.ResourceReview
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
@@ -51,16 +44,19 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.BaseDialog
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.DialogButtonConfig
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
-import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.addSingleTop
+import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
 import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.kyant.capsule.ContinuousRoundedRectangle
-import dev.chrisbanes.haze.HazeState
 
 /** 资源详情页覆盖加载、失败、内容、评论空态和宽屏双栏。 */
 @Composable
 fun ResourceDetailScreen(
-    navController: NavController,
+    modifier: Modifier = Modifier,
     viewModel: ResourceDetailViewModel,
+    navBackStack: UotanNavBackStack
 ) {
     val state by viewModel.uiState.collectAsState()
     val screenShadingContext = rememberShadingContext()
@@ -68,14 +64,20 @@ fun ResourceDetailScreen(
     LaunchedEffect(key1 = viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                is ResourceDetailEffect.OpenUrl -> openUrl(effect.url)
-                ResourceDetailEffect.RequireLogin -> navController.navigate(NavDestination.Login.route)
-                is ResourceDetailEffect.Message -> SnackbarManager.show(effect.text)
+                is ResourceDetailEffect.OpenUrl ->
+                    openUrl(effect.url)
+                is ResourceDetailEffect.RequireLogin ->
+                    navBackStack.addSingleTop(
+                        destination = UotanNavDestination.Login
+                    )
+                is ResourceDetailEffect.Message ->
+                    SnackbarManager
+                        .show(message = effect.text)
             }
         }
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(color = uotanColors.background)
             .shadingSource(context = screenShadingContext)
@@ -88,7 +90,7 @@ fun ResourceDetailScreen(
                 ),
             targetState = state.resource to state.loadError,
             label = "resource-detail-state"
-        ) { (resource, error) ->
+        ) { [resource, error] ->
             when {
                 resource != null -> ResourceDetailContent(state, viewModel)
                 state.isLoading -> CenterState { CircularProgressIndicator() }
@@ -105,7 +107,7 @@ fun ResourceDetailScreen(
             topBarState = topBarState,
             title = state.resource?.title ?: "资源详情",
             expandHeight = scrollableHeight,
-            onLeftIconClick = { navController.popBackStack() },
+            onLeftIconClick = { navBackStack.popBack() },
         )
     }
     if (state.isReviewEditorVisible) {

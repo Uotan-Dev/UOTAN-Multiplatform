@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.resource.publish.rememberResourceFilePicker
 import com.gustate.uotan.uotan_multiplatform.thread.content.UotanContent
 import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
@@ -76,6 +75,8 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.user.ContentAuthorInfo
 import com.gustate.uotan.uotan_multiplatform.ui.widget.user.UserAvatar
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
 import com.gustate.uotan.uotan_multiplatform.utils.isImeVisible
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
 import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.gustate.uotan.uotan_multiplatform.utils.shareText
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -108,8 +109,9 @@ import uotan_multiplatform.composeapp.generated.resources.uotan_uo_logo
  */
 @Composable
 fun ThreadDetailScreen(
-    navController: NavController,
+    modifier: Modifier = Modifier,
     viewModel: ThreadDetailViewModel,
+    navBackStack: UotanNavBackStack,
 ) {
     // Data State
     // Compose State
@@ -133,7 +135,7 @@ fun ThreadDetailScreen(
     }
 
     BoxWithConstraints(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(uotanColors.background)
             .clipToBounds(),
@@ -233,7 +235,7 @@ fun ThreadDetailScreen(
                         ?: thread?.author?.avatarUrls?.l,
                     isBookmarked = state.isBookmarked,
                     isBookmarkLoading = state.isUpdatingBookmark,
-                    onBack = { navController.popBackStack() },
+                    onBack = { navBackStack.popBack() },
                     onAuthor = openAuthor,
                     onBookmark = { viewModel.onIntent(ThreadDetailIntent.ToggleBookmark) },
                 )
@@ -249,7 +251,7 @@ fun ThreadDetailScreen(
                     isUpdatingFollow = state.isUpdatingFollow,
                     isBookmarked = state.isBookmarked,
                     isUpdatingBookmark = state.isUpdatingBookmark,
-                    onBack = { navController.popBackStack() },
+                    onBack = { navBackStack.popBack() },
                     onFollow = { viewModel.onIntent(ThreadDetailIntent.ToggleAuthorFollow) },
                     onBookmark = { viewModel.onIntent(ThreadDetailIntent.ToggleBookmark) },
                 )
@@ -263,7 +265,7 @@ fun ThreadDetailScreen(
                     topBarState = topBarState,
                     title = thread?.title ?: "主题详情",
                     expandHeight = scrollableHeight,
-                    onLeftIconClick = { navController.popBackStack() },
+                    onLeftIconClick = { navBackStack.popBack() },
                     rightIcon = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(

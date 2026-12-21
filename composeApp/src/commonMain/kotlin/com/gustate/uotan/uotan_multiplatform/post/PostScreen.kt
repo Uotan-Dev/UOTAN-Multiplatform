@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.gustate.uotan.uotan_multiplatform.main.section.SectionNode
@@ -51,6 +50,8 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.BaseDialog
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.DialogButtonConfig
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
 import com.kyant.capsule.ContinuousRoundedRectangle
 import dev.chrisbanes.haze.HazeState
 import org.jetbrains.compose.resources.stringResource
@@ -69,8 +70,9 @@ import uotan_multiplatform.composeapp.generated.resources.select_section
 /** KMP 原生发布主题页：表单只发送意图，ViewModel 负责草稿、校验和真实 API 写操作。 */
 @Composable
 fun PostScreen(
-    navController: NavController,
+    modifier: Modifier = Modifier,
     viewModel: PostViewModel,
+    navBackStack: UotanNavBackStack
 ) {
     val state by viewModel.uiState.collectAsState()
     val nodes = viewModel.nodes.collectAsLazyPagingItems()
@@ -86,14 +88,14 @@ fun PostScreen(
                     SnackbarManager.show(
                         message = if (effect.state == "visible") successText else "$successText（等待审核）",
                     )
-                    navController.popBackStack()
+                    navBackStack.popBack()
                 }
             }
         }
     }
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(color = uotanColors.background)
             .shadingSource(context = screenShadingContext),
@@ -133,7 +135,9 @@ fun PostScreen(
             topBarState = topBarState,
             title = stringResource(resource = Res.string.post),
             expandHeight = scrollableHeight,
-            onLeftIconClick = { navController.popBackStack() },
+            onLeftIconClick = {
+                navBackStack.popBack()
+            },
         )
     }
 

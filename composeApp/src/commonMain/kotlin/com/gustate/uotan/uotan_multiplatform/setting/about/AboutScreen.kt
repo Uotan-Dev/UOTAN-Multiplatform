@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.getAppBuildInfo
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
@@ -31,6 +30,8 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
 import com.gustate.uotan.uotan_multiplatform.ui.widget.option.OptionGroup
 import com.gustate.uotan.uotan_multiplatform.ui.widget.option.RichOption
 import com.gustate.uotan.uotan_multiplatform.utils.Utils
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
 import com.gustate.uotan.uotan_multiplatform.utils.openUrl
 import com.kyant.capsule.ContinuousRoundedRectangle
 import dev.chrisbanes.haze.HazeState
@@ -73,7 +74,7 @@ import uotan_multiplatform.composeapp.generated.resources.version_name
 /** 旧 AboutActivity 的版本、官网、团队、鸣谢与开源入口迁移为共享 Compose 页面。 */
 @Composable
 fun AboutScreen(
-    navController: NavController
+    navBackStack: UotanNavBackStack
 ) {
     val topBarState = rememberTopBarState()
     val buildInfo = getAppBuildInfo()
@@ -185,7 +186,7 @@ fun AboutScreen(
             topBarState = topBarState,
             title = stringResource(resource = Res.string.about),
             expandHeight = scrollableHeight,
-            onLeftIconClick = { navController.popBackStack() },
+            onLeftIconClick = { navBackStack.popBack() },
         )
     }
 }

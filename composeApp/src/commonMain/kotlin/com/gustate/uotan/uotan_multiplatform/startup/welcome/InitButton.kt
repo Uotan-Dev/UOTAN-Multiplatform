@@ -10,14 +10,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.AppModeViewModel
 import com.gustate.uotan.uotan_multiplatform.setting.model.SettingKey
-import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDestination
 import com.gustate.uotan.uotan_multiplatform.ui.theme.buttonBasicTextStyle
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledTonalButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.textButtonColors
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.addSingleTop
 import com.kyant.capsule.ContinuousRoundedRectangle
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -28,7 +29,7 @@ import uotan_multiplatform.composeapp.generated.resources.no_login
 @Composable
 fun InitButton(
     modifier: Modifier,
-    navController: NavController,
+    navBackStack: UotanNavBackStack,
     viewModel: AppModeViewModel
 ) {
     Column(
@@ -59,7 +60,9 @@ fun InitButton(
             shape = ContinuousRoundedRectangle(16.dp),
             colors = filledTonalButtonColors(),
             onClick = {
-                navController.navigate(NavDestination.Login.route)
+                navBackStack.addSingleTop(
+                    destination = UotanNavDestination.Login
+                )
             }
         ) {
             Text(
@@ -74,11 +77,19 @@ fun InitButton(
             shape = ContinuousRoundedRectangle(16.dp),
             colors = textButtonColors(),
             onClick = {
-                viewModel.updateAppMode(appMode = SettingKey.AppMode.LOOK_FIRST)
-                navController.navigate(NavDestination.Home.route)
+                viewModel.updateAppMode(
+                    appMode = SettingKey.AppMode.LOOK_FIRST
+                )
+                navBackStack.addSingleTop(
+                    destination = UotanNavDestination.Home
+                )
             }
         ) {
-            Text(text = stringResource(resource = Res.string.no_login))
+            Text(
+                text = stringResource(
+                    resource = Res.string.no_login
+                )
+            )
         }
     }
 }

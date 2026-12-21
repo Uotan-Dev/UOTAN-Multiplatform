@@ -29,8 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
@@ -38,8 +36,10 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
-import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
-import dev.chrisbanes.haze.HazeState
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.addSingleTop
+import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.longOrNull
@@ -47,8 +47,9 @@ import kotlinx.serialization.json.longOrNull
 /** 旧搜索页提交后打开官方网页；现由 app-search/results 与 search_id 原生分页替换。 */
 @Composable
 fun SearchScreen(
-    navController: NavController,
-    viewModel: SearchViewModel = viewModel { SearchViewModel() },
+    modifier: Modifier = Modifier,
+    viewModel: SearchViewModel,
+    navBackStack: UotanNavBackStack
 ) {
     val state by viewModel.uiState.collectAsState()
     Box(Modifier.fillMaxSize().background(uotanColors.background)) {
@@ -58,8 +59,8 @@ fun SearchScreen(
             shadingContext = contentShadingContext,
             onIntent = viewModel::onIntent,
             onOpenThread = {
-                navController.navigate(
-                    route = NavDestination
+                navBackStack.addSingleTop(
+                    destination = UotanNavDestination
                         .ThreadDetail(
                             threadId = it
                         )
@@ -71,7 +72,9 @@ fun SearchScreen(
             topBarState = rememberTopBarState(),
             title = "搜索",
             expandHeight = scrollableHeight,
-            onLeftIconClick = { navController.popBackStack() },
+            onLeftIconClick = {
+                navBackStack.popBack()
+            },
         )
     }
 }

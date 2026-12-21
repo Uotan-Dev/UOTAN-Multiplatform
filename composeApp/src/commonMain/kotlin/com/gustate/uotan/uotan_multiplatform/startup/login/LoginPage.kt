@@ -21,7 +21,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key.Companion.R
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.AnnotatedString
@@ -34,7 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
+import com.gustate.uotan.uotan_multiplatform.setting.policy.PrivacyType
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginEffect
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginOverlay
 import com.gustate.uotan.uotan_multiplatform.startup.login.model.LoginUiState
@@ -42,7 +41,6 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.buttonBasicTextStyle
 import com.gustate.uotan.uotan_multiplatform.ui.theme.describeTextStyle
 import com.gustate.uotan.uotan_multiplatform.ui.theme.dialogButtonPrimaryColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.dialogButtonSecondaryColors
-import com.gustate.uotan.uotan_multiplatform.ui.theme.elevatedButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
@@ -55,12 +53,15 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.button.RoundedIconButton
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.BaseDialog
 import com.gustate.uotan.uotan_multiplatform.ui.widget.dialog.DialogButtonConfig
 import com.gustate.uotan.uotan_multiplatform.ui.widget.text.pwKeyboardOptions
-import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDestination
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.addSingleTop
+import com.gustate.uotan.uotan_multiplatform.utils.nav.replaceRoot
 import com.gustate.uotan.uotan_multiplatform.utils.toClipEntry
 import com.kyant.capsule.ContinuousRoundedRectangle
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -74,6 +75,7 @@ import uotan_multiplatform.composeapp.generated.resources.login
 import uotan_multiplatform.composeapp.generated.resources.login_icon_qq
 import uotan_multiplatform.composeapp.generated.resources.login_icon_weibo
 import uotan_multiplatform.composeapp.generated.resources.login_icon_xiaomi
+import uotan_multiplatform.composeapp.generated.resources.login_successful
 import uotan_multiplatform.composeapp.generated.resources.ok
 import uotan_multiplatform.composeapp.generated.resources.password
 import uotan_multiplatform.composeapp.generated.resources.please_press_password
@@ -82,6 +84,8 @@ import uotan_multiplatform.composeapp.generated.resources.please_press_username_
 import uotan_multiplatform.composeapp.generated.resources.privacy_policy
 import uotan_multiplatform.composeapp.generated.resources.service_agreement
 import uotan_multiplatform.composeapp.generated.resources.third_party_login
+import uotan_multiplatform.composeapp.generated.resources.two_step_hint_totp
+import uotan_multiplatform.composeapp.generated.resources.two_step_snackbar
 import uotan_multiplatform.composeapp.generated.resources.user_agreement
 import uotan_multiplatform.composeapp.generated.resources.username_or_email
 
@@ -89,7 +93,7 @@ import uotan_multiplatform.composeapp.generated.resources.username_or_email
 fun LoginPage(
     modifier: Modifier = Modifier,
     viewModel: LoginViewModel,
-    navController: NavController
+    navBackStack: UotanNavBackStack
 ) {
     val loginState by viewModel.uiState.collectAsState()
     val shadingContext = rememberShadingContext()
@@ -113,7 +117,7 @@ fun LoginPage(
             height = 22.dp
         )
         LoginForm(
-            navController = navController,
+            navBackStack = navBackStack,
             onLoginClick = { account, password ->
                 viewModel.login(account, password)
             }
@@ -124,7 +128,7 @@ fun LoginPage(
     )
     HandleLoginEffect(
         viewModel = viewModel,
-        navController = navController
+        navBackStack = navBackStack
     )
     LoginOverlayHost(
         uiState = loginState,
@@ -137,7 +141,7 @@ fun LoginPage(
 
 @Composable
 fun LoginForm(
-    navController: NavController,
+    navBackStack: UotanNavBackStack,
     onLoginClick: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -255,7 +259,7 @@ fun LoginForm(
                                 annotatedText.getStringAnnotations(position, position)
                                     .firstOrNull()?.let { annotation ->
                                         openPolicyPage(
-                                            navController = navController,
+                                            navBackStack = navBackStack,
                                             annotation = annotation
                                         )
                                     }
@@ -376,35 +380,30 @@ private fun handleLogin(
 
 /**
  * 打开一些文档页面
- * @param navController 导航控制器
+ * @param navBackStack 应用返回栈
  * @param annotation 超链接文本
  */
 private fun openPolicyPage(
-    navController: NavController,
+    navBackStack: UotanNavBackStack,
     annotation: AnnotatedString.Range<String>
 ) {
-    when (annotation.tag) {
-        // 服务协议
-        "service" ->
-            navController.navigate(
-                route = NavDestination.Privacy(type = "service_agreement")
-            )
-        // 隐私政策
-        "privacy" ->
-            navController.navigate(
-                route = NavDestination.Privacy(type = "privacy_policy")
-            )
-        // 用户协议
-        "user" ->
-            navController.navigate(
-                route = NavDestination.Privacy(type = "user_agreement")
-            )
-        // 免责声明
-        "disclaimer" ->
-            navController.navigate(
-                route = NavDestination.Privacy(type = "disclaimers")
-            )
-    }
+    navBackStack.addSingleTop(
+        destination = UotanNavDestination.Privacy(
+            type = when (annotation.tag) {
+                // 服务协议
+                "service" -> PrivacyType.SERVICE_AGREEMENT
+                // 隐私政策
+                "privacy" -> PrivacyType.PRIVACY_POLICY
+                // 用户协议
+                "user" -> PrivacyType.USER_AGREEMENT
+                // 免责声明
+                "disclaimer" -> PrivacyType.DISCLAIMERS
+                // TODO(写报错)
+                else -> PrivacyType.PRIVACY_POLICY
+            }
+        )
+    )
+
 }
 
 /**
@@ -469,26 +468,35 @@ fun LoginOverlayHost(
 /**
  * 处理登录情况
  * @param viewModel 登录 ViewModel
- * @param navController 导航控制器
+ * @param navBackStack 应用返回栈
  */
 @Composable
 fun HandleLoginEffect(
     viewModel: LoginViewModel,
-    navController: NavController
+    navBackStack: UotanNavBackStack
 ) {
     LaunchedEffect(key1 = Unit) {
         viewModel.effect.collect { effect ->
             when (effect) {
                 is LoginEffect.NavigateToHome -> {
-                    SnackbarManager.show(message = "success")
-                    navController.navigate(route = NavDestination.Home.route) {
-                        popUpTo(id = navController.graph.id) { inclusive = true }
-                        launchSingleTop = true
-                    }
+                    SnackbarManager.show(
+                        message = getString(
+                            resource = Res.string.login_successful
+                        )
+                    )
+                    navBackStack.replaceRoot(
+                        destination = UotanNavDestination.Home
+                    )
                 }
                 is LoginEffect.NavigateToTwoStep -> {
-                    SnackbarManager.show(message = "两步验证")
-                    navController.navigate(route = NavDestination.LoginTwoStep.route)
+                    SnackbarManager.show(
+                        message = getString(
+                            resource = Res.string.two_step_snackbar
+                        )
+                    )
+                    navBackStack.addSingleTop(
+                        destination = UotanNavDestination.LoginTwoStep
+                    )
                 }
             }
         }

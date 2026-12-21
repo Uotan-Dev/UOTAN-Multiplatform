@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,22 +27,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.shadingSource
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
-import dev.chrisbanes.haze.HazeState
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.addSingleTop
+import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
 
 /** 原生版块详情展示真实主题分页；旧 canonical 网页点击改接主题详情路由。 */
 @Composable
 fun SectionDetailScreen(
-    navController: NavController,
+    modifier: Modifier = Modifier,
     nodeId: Long,
     title: String,
-    onOpenThread: (Long) -> Unit,
+    navBackStack: UotanNavBackStack
 ) {
     val viewModel = viewModel(
         key = "section-$nodeId"
@@ -55,7 +56,7 @@ fun SectionDetailScreen(
     }
     val state by viewModel.uiState.collectAsState()
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(
                 color = uotanColors.background
@@ -85,7 +86,14 @@ fun SectionDetailScreen(
                 Card(
                     modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = uotanColors.card),
-                    onClick = { onOpenThread(thread.threadId) },
+                    onClick = {
+                        navBackStack.addSingleTop(
+                            destination = UotanNavDestination
+                                .ThreadDetail(
+                                    threadId = thread.threadId
+                                )
+                        )
+                    },
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(thread.title, color = uotanColors.onCardPrimary, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -111,7 +119,7 @@ fun SectionDetailScreen(
             title = state.title,
             expandHeight = scrollableHeight,
             onLeftIconClick = {
-                navController.popBackStack()
+                navBackStack.popBack()
             }
         )
     }

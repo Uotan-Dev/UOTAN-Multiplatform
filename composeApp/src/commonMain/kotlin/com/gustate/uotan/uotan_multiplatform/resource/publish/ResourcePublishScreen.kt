@@ -1,6 +1,5 @@
 package com.gustate.uotan.uotan_multiplatform.resource.publish
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import com.gustate.uotan.uotan_multiplatform.resource.data.PublishResourceType
 import com.gustate.uotan.uotan_multiplatform.ui.theme.filledButtonColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.rememberShadingContext
@@ -44,15 +42,19 @@ import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.TopAppBar
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.scrollableHeight
 import com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar.SnackbarManager
-import com.gustate.uotan.uotan_multiplatform.utils.nav.NavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavBackStack
+import com.gustate.uotan.uotan_multiplatform.utils.nav.UotanNavDestination
+import com.gustate.uotan.uotan_multiplatform.utils.nav.addSingleTop
+import com.gustate.uotan.uotan_multiplatform.utils.nav.navigateAndPopUpTo
+import com.gustate.uotan.uotan_multiplatform.utils.nav.popBack
 import com.kyant.capsule.ContinuousRoundedRectangle
-import dev.chrisbanes.haze.HazeState
 
 /** 资源发布页：按分类配置动态展示类型字段与本地附件入口。 */
 @Composable
 fun ResourcePublishScreen(
-    navController: NavController,
+    modifier: Modifier = Modifier,
     viewModel: ResourcePublishViewModel,
+    navBackStack: UotanNavBackStack
 ) {
     val state by viewModel.uiState.collectAsState()
     val topBarState = rememberTopBarState()
@@ -61,12 +63,14 @@ fun ResourcePublishScreen(
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                ResourcePublishEffect.RequireLogin -> navController.navigate(NavDestination.Login.route)
+                ResourcePublishEffect.RequireLogin -> navBackStack.addSingleTop(UotanNavDestination.Login)
                 is ResourcePublishEffect.Published -> {
                     SnackbarManager.show(if (effect.state == "visible") "资源发布成功" else "资源已提交，等待审核")
-                    navController.navigate(NavDestination.ResourceDetail(effect.resourceId)) {
-                        popUpTo(NavDestination.ResourcePublish.route) { inclusive = true }
-                    }
+                    navBackStack.navigateAndPopUpTo(
+                        destination = UotanNavDestination.ResourceDetail(effect.resourceId),
+                        popUpTo = UotanNavDestination.ResourcePublish,
+                        inclusive = true
+                    )
                 }
             }
         }
@@ -112,7 +116,7 @@ fun ResourcePublishScreen(
             topBarState = topBarState,
             title = "发布资源",
             expandHeight = scrollableHeight,
-            onLeftIconClick = { navController.popBackStack() },
+            onLeftIconClick = { navBackStack.popBack() },
         )
     }
 }
