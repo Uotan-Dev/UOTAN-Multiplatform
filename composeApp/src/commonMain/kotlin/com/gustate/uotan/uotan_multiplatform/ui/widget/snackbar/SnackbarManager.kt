@@ -1,6 +1,7 @@
 package com.gustate.uotan.uotan_multiplatform.ui.widget.snackbar
 
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.runtime.Composable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow

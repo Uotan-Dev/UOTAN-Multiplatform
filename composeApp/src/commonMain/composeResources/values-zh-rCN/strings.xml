@@ -72,6 +72,7 @@
     <string name="copy">复制</string>
 
     <!-- 两步验证相关 -->
+    <string name="two_step_snackbar">您需要进行两步验证</string>
     <string name="two_step_hint_email">我们已经用 service@uotan.cn 向您的电子邮件地址发送了一封包含六位一次性代码的电子邮件，请输入一次性代码继续。</string>
     <string name="two_step_hint_totp">您的账号开启了两步验证，请输入身份验证器应用程序中生成的六位一次性密码以继续。</string>
     <string name="two_step_hint_backup">在您进行两步验证设置时，我们为您自动生成十个九位两步验证备份代码，每个两步验证备份代码只能使用一次，请您输入任意一个两步验证备份代码以继续。完成后，我们将发送一封电子邮件告知账户所有者该账号被使用了两步验证备份代码。</string>

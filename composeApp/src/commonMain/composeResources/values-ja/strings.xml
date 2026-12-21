@@ -73,6 +73,7 @@
     <string name="copy">コピー</string>
 
     <!-- 两步验证相关 -->
+    <string name="two_step_snackbar">2段階認証が必要です</string>
     <string name="two_step_hint_email">私たちはすでに service@uotan.cn 6ビットの使い捨てコードを含む電子メールアドレスを送信しました。使い捨てコードを入力して続行してください。</string>
     <string name="two_step_hint_totp">お客様のアカウントでは2段階認証が有効になっております。続行するには、認証アプリケーションで生成された6桁のワンタイムパスワードを入力してください。</string>
     <string name="two_step_hint_backup">二段階認証の設定時に、自動的に10個の9桁の二段階認証バックアップコードを生成します。各コードは1回のみ使用可能ですので、任意のコードを入力して続行してください。完了後、アカウント所有者宛にメールを送信し、当該アカウントで二段階認証バックアップコードが使用されたことを通知します。</string>

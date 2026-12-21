@@ -73,6 +73,7 @@
     <string name="copy">Copy</string>
 
     <!-- 两步验证相关 -->
+    <string name="two_step_snackbar">Two-step verification is required</string>
     <string name="two_step_hint_email">We have already used service@uotan.cn I have emailed your email address containing a six digit one-time code. Please enter a one-time code to continue.</string>
     <string name="two_step_hint_totp">Your account has enabled two-step verification. Please enter the six-digit one-time password generated in the authenticator app to continue.</string>
     <string name="two_step_hint_backup">When you set up two-step verification, we will automatically generate ten nine-digit two-step verification backup codes for you. Each two-step verification backup code can only be used once. Please enter any one of the two-step verification backup codes to continue. After completion, we will email inform the account owner that the account has been used with a two-step verification backup code.</string>

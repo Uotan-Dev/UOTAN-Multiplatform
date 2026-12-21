@@ -52,7 +52,8 @@ fun NavigationItem(
                 label = { Text(text = label) },
                 colors = WideNavigationRailItemDefaults.colors(
                     selectedIconColor = uotanColors.onFilledTonalButton,
-                    selectedTextColor = uotanColors.onBackgroundPrimary,
+                    selectedTextColorTopIconPosition = uotanColors.onBackgroundPrimary,
+                    selectedTextColorStartIconPosition = uotanColors.onBackgroundPrimary,
                     selectedIndicatorColor = uotanColors.filledTonalButton,
                     unselectedIconColor = uotanColors.onBackgroundSecondary,
                     unselectedTextColor = uotanColors.onBackgroundSecondary
