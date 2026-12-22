@@ -95,14 +95,18 @@ fun UotanNavDisplay(
         adaptiveInfo = adaptiveInfo
     )
     val isNavigationBar = navigationSuiteType.isNavigationBar
-    val listDetailSceneStrategy = rememberThreadResDetailSceneStrategy()
     val mainTabs = MainNavigation.entries
     // 使用 State 对象传进 NavEntry, 防止 Nav3 缓存 entry 后把普通 Int 值拍死成旧快照
     val selectedTabIndexState = rememberSaveable { mutableIntStateOf(value = 0) }
     val selectedTabIndex by selectedTabIndexState
 
-    // 决定全局导航栏显隐: 首页常驻, 宽屏侧栏下看帖子/资源详情保持侧栏方便切 Tab, 手机进详情或独立二级页自动收起
+    // 决定全局导航栏显隐与双栏锚点态: 首页常驻, 宽屏侧栏下看帖子/资源详情保持侧栏方便切 Tab, 手机进详情或独立二级页自动收起
     val currentDestination = navBackStack.lastOrNull()
+    val hasDetailOnTop = currentDestination is UotanNavDestination.ThreadDetail ||
+        currentDestination is UotanNavDestination.ResourceDetail
+    val listDetailSceneStrategy = rememberThreadResDetailSceneStrategy(
+        hasDetailOnTop = hasDetailOnTop
+    )
     val shouldShowNavigation = when (currentDestination) {
         UotanNavDestination.Home -> true
         is UotanNavDestination.ThreadDetail,

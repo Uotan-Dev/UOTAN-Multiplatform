@@ -7,10 +7,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
@@ -90,16 +94,18 @@ fun TopAppBar(
     collapseTitleSize: TextUnit = 20.sp,
     iconMargin: Dp = 14.dp,
     iconPadding: Dp = 6.dp,
-    rightIcon: @Composable () -> Unit = { },
-    onLeftIconClick: () -> Unit = { },
-    onRightIconClick: () -> Unit = { },
     leftIcon: @Composable () -> Unit = {
         Icon(
             painter = painterResource(resource = Res.drawable.topbar_icon_back),
             contentDescription = stringResource(resource = Res.string.back),
             tint = uotanColors.onBackgroundPrimary
         )
-    }
+    },
+    rightIcon: @Composable () -> Unit = { },
+    onLeftIconClick: () -> Unit = { },
+    onRightIconClick: () -> Unit = { },
+    windowInsets: WindowInsets = WindowInsets.safeDrawing
+        .only(sides = WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
 ) {
 
     val density = LocalDensity.current

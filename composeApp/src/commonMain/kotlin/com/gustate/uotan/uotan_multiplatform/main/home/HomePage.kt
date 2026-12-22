@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Button
@@ -189,21 +192,33 @@ private fun HomeThreadList(
     modifier: Modifier = Modifier,
     onOpenThread: (Long) -> Unit,
 ) {
-    LazyColumn(
+    LazyVerticalStaggeredGrid(
         modifier = modifier,
-        contentPadding = contentPadding,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        columns = StaggeredGridCells
+            .Adaptive(minSize = 280.dp),
+        horizontalArrangement = Arrangement
+            .spacedBy(space = 12.dp),
+        verticalItemSpacing = 12.dp,
+        contentPadding = contentPadding
     ) {
-        item(key = "refresh-state") {
-            when (items.loadState.refresh) {
-                is LoadState.Loading -> HomeLoadingState()
-                is LoadState.Error -> HomeErrorState(onRetry = items::retry)
-                is LoadState.NotLoading -> if (items.itemCount == 0) {
-                    Text(
-                        text = stringResource(resource = Res.string.none_post),
-                        modifier = Modifier.padding(all = 32.dp),
-                        color = uotanColors.onBackgroundSecondary,
-                    )
+        item(
+            key = "refresh-state",
+            span = StaggeredGridItemSpan.FullLine
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                when (items.loadState.refresh) {
+                    is LoadState.Loading -> HomeLoadingState()
+                    is LoadState.Error -> HomeErrorState(onRetry = items::retry)
+                    is LoadState.NotLoading -> if (items.itemCount == 0) {
+                        Text(
+                            text = stringResource(resource = Res.string.none_post),
+                            modifier = Modifier.padding(all = 32.dp),
+                            color = uotanColors.onBackgroundSecondary,
+                        )
+                    }
                 }
             }
         }
@@ -213,7 +228,9 @@ private fun HomeThreadList(
         ) { index ->
             items[index]?.let { item ->
                 Thread(
-                    modifier = Modifier.widthIn(max = 960.dp),
+                    modifier = Modifier
+                        .widthIn(max = 960.dp)
+                        .animateItem(),
                     title = item.title,
                     description = item.description,
                     coverUrl = item.coverUrl,
@@ -228,11 +245,19 @@ private fun HomeThreadList(
                 )
             }
         }
-        item(key = "append-state") {
-            when (items.loadState.append) {
-                is LoadState.Loading -> HomeLoadingState()
-                is LoadState.Error -> HomeErrorState(onRetry = items::retry)
-                is LoadState.NotLoading -> Spacer(modifier = Modifier.height(height = 8.dp))
+        item(
+            key = "append-state",
+            span = StaggeredGridItemSpan.FullLine
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                when (items.loadState.append) {
+                    is LoadState.Loading -> HomeLoadingState()
+                    is LoadState.Error -> HomeErrorState(onRetry = items::retry)
+                    is LoadState.NotLoading -> Spacer(modifier = Modifier.height(height = 8.dp))
+                }
             }
         }
     }

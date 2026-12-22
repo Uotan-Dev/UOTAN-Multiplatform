@@ -139,7 +139,7 @@ class TopBarState(
 @Composable
 fun rememberTopBarState(
     maxScrollableHeightDp: Dp = scrollableHeight,
-    toolbarHeightDp: Dp = 56.dp
+    toolbarHeightDp: Dp = collapsedTopBarHeight
 ): TopBarState {
     val density = LocalDensity.current
     val to = rememberSaveable { mutableFloatStateOf(value = 0f) }
@@ -162,3 +162,4 @@ fun rememberTopBarState(
 }
 
 val scrollableHeight = 116.dp
+val collapsedTopBarHeight = 60.dp
