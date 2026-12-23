@@ -104,7 +104,7 @@ fun UotanNavDisplay(
     val currentDestination = navBackStack.lastOrNull()
     val hasDetailOnTop = currentDestination is UotanNavDestination.ThreadDetail ||
         currentDestination is UotanNavDestination.ResourceDetail
-    val listDetailSceneStrategy = rememberThreadResDetailSceneStrategy(
+    val paneSceneController = rememberUotanPaneSceneController(
         hasDetailOnTop = hasDetailOnTop
     )
     val shouldShowNavigation = when (currentDestination) {
@@ -204,7 +204,7 @@ fun UotanNavDisplay(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator()
                 ),
-                sceneStrategies = listOf(listDetailSceneStrategy),
+                sceneStrategies = listOf(paneSceneController.strategy),
                 onBack = { navBackStack.popBack() },
                 entryProvider = entryProvider {
                     startupEntries(
@@ -214,7 +214,8 @@ fun UotanNavDisplay(
                     mainEntries(
                         navBackStack = navBackStack,
                         selectedTabIndexState = selectedTabIndexState,
-                        mainContentPaddingState = mainContentPaddingState
+                        mainContentPaddingState = mainContentPaddingState,
+                        isPaneTransitioningState = paneSceneController.isTransitioningState
                     )
                     resourceEntries(
                         navBackStack = navBackStack
@@ -288,22 +289,31 @@ fun UotanEntryProviderScope.startupEntries(
  * @param navBackStack 全局导航返回栈
  * @param selectedTabIndexState 当前选中的全局主导航 Tab 状态 (按 [State] 透传以穿透 Nav3 的 entry 缓存)
  * @param mainContentPaddingState 供主页内容避让全局导航栏的实时内边距状态
+ * @param isPaneTransitioningState 分栏拖拽与锚点过渡状态, 用于过渡期冻结子树约束免除每帧重测
  */
 fun UotanEntryProviderScope.mainEntries(
     navBackStack: UotanNavBackStack,
     selectedTabIndexState: State<Int>,
-    mainContentPaddingState: State<PaddingValues>
+    mainContentPaddingState: State<PaddingValues>,
+    isPaneTransitioningState: State<Boolean>
 ) {
     entry<UotanNavDestination.Home>(
         metadata = ThreadResDetailSceneStrategy.listPane()
     ) {
-        MainScreen(
+        AdaptivePaneFreezeContainer(
             modifier = Modifier
                 .fillMaxSize(),
-            selectedTabIndex = selectedTabIndexState.value,
-            contentPadding = mainContentPaddingState.value,
-            navBackStack = navBackStack
-        )
+            isTransitioning = isPaneTransitioningState.value,
+            foldEdge = PaneFoldEdge.End
+        ) {
+            MainScreen(
+                modifier = Modifier
+                    .fillMaxSize(),
+                selectedTabIndex = selectedTabIndexState.value,
+                contentPadding = mainContentPaddingState.value,
+                navBackStack = navBackStack
+            )
+        }
     }
 
     entry<UotanNavDestination.ThreadDetail>(
