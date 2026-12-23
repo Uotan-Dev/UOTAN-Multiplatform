@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gustate.uotan.uotan_multiplatform.main.home.model.HomeTab
 import com.gustate.uotan.uotan_multiplatform.ui.theme.ThemeType
+import com.gustate.uotan.uotan_multiplatform.ui.theme.isIosTheme
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.ShadingContext
 import com.gustate.uotan.uotan_multiplatform.ui.theme.shading.model.shading
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
@@ -93,26 +95,18 @@ fun HomeTopBar(
     onTabChange: (Int) -> Unit = {},
     onEditPinnedClick: () -> Unit = {},
 ) {
-    val isIosTheme = uotanThemes.themeType is ThemeType.Ios
-
-    // 去掉先前糊死毛玻璃的实色 background, 把底色透明度与模糊全权交给 topBarShading
     Box(
         modifier = modifier
             .fillMaxWidth()
             .shading(
                 style = uotanShadingStyles.topBarShading(
                     context = shadingContext
-                ),
-                shape = ContinuousRoundedRectangle(size = 16.dp)
+                )
             ),
     ) {
         Column(
-            modifier = Modifier.padding(
-                top = paddingValues.calculateTopPadding(),
-                bottom = 6.dp,
-                start = 12.dp,
-                end = 12.dp,
-            )
+            modifier = Modifier
+                .statusBarsPadding()
         ) {
             // 沉浸下滑时只收起顶栏主体 (TopAppBar 或搜索发帖行), 保留下方 UotanTabRow 方便随时切版块
             AnimatedVisibility(
@@ -132,7 +126,8 @@ fun HomeTopBar(
             ) {
                 Column {
                     if (isIosTheme) {
-                        // iOS 主题下顶栏换成标准可折叠 TopAppBar, 搜索与发帖交给底部悬浮 HomeTaskBar
+                        // iOS 主题下顶栏换成标准可折叠 TopAppBar
+                        // 搜索与发帖交给底部悬浮 HomeTaskBar
                         TopAppBar(
                             shadingContext = shadingContext,
                             topBarState = topBarState,
@@ -141,9 +136,9 @@ fun HomeTopBar(
                             showLeftIcon = false,
                             enableShading = false,
                             windowInsets = WindowInsets(
-                                left = 0.dp,
+                                left = 12.dp,
                                 top = 0.dp,
-                                right = 0.dp,
+                                right = 12.dp,
                                 bottom = 0.dp
                             )
                         )
@@ -151,6 +146,7 @@ fun HomeTopBar(
                         Row {
                             Row(
                                 modifier = Modifier
+                                    .padding(start = 12.dp)
                                     .height(height = 48.dp)
                                     .weight(weight = 1f)
                                     .clip(shape = ContinuousRoundedRectangle(size = 16.dp))
@@ -187,7 +183,7 @@ fun HomeTopBar(
                             }
                             Box(
                                 modifier = Modifier
-                                    .padding(start = 10.dp)
+                                    .padding(start = 10.dp, end = 12.dp)
                                     .size(size = 48.dp)
                                     .clip(shape = ContinuousRoundedRectangle(size = 16.dp))
                                     .shading(
@@ -209,7 +205,7 @@ fun HomeTopBar(
                         }
                         Spacer(
                             modifier = Modifier
-                                .height(height = 8.dp)
+                                .height(height = 4.dp)
                         )
                     }
                 }
@@ -219,7 +215,7 @@ fun HomeTopBar(
                 selectedTabIndex = selectedTabIndex
                     .coerceIn(range = tabs.indices),
                 containerColor = Color.Transparent,
-                edgePadding = 0.dp,
+                edgePadding = 12.dp,
                 minTabWidth = 0.dp,
                 shadingContext = shadingContext,
                 actionIcon = painterResource(
@@ -262,7 +258,7 @@ fun HomeTopBar(
                                 vertical = when (uotanThemes.themeType) {
                                     is ThemeType.Uotan -> 4.dp
                                     is ThemeType.Ios -> 8.dp
-                                    is ThemeType.Material -> 4.dp
+                                    is ThemeType.Material -> 2.dp
                                 }
                             ),
                         text = title,
