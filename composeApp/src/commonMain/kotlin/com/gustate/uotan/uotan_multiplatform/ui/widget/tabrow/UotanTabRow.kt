@@ -94,6 +94,7 @@ import com.kyant.backdrop.drawBackdrop
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * Uotan 可滚动选项卡
@@ -132,7 +133,11 @@ fun UotanTabRow(
     edgePadding: Dp = UotanTabRowDefaults.EdgePadding,
     tabSpacing: Dp = UotanTabRowDefaults.HorizontalTabSpacing,
     indicator: @Composable (TabIndicatorScope.() -> Unit)? = null,
-    divider: @Composable () -> Unit = @Composable { HorizontalDivider() },
+    divider: @Composable () -> Unit = @Composable {
+        HorizontalDivider(
+            color = uotanColors.switchThumbUnchecked
+        )
+    },
     minTabWidth: Dp = UotanTabRowDefaults.MinTabWidth,
     actionIcon: Painter? = null,
     actionIconDes: String? = null,
@@ -203,6 +208,7 @@ interface TabIndicatorScope {
 internal interface TabPositionsHolder {
 
     fun setTabPositions(positions: List<TabPosition>)
+
 }
 
 @Composable
@@ -226,6 +232,7 @@ private fun UotanTabRowImpl(
     onActionClick: () -> Unit,
     tabs: @Composable () -> Unit
 ) {
+    val iosTheme = isIosTheme
     Surface(
         modifier = modifier,
         color = containerColor,
@@ -329,7 +336,7 @@ private fun UotanTabRowImpl(
                         )
                     }
                 )
-            ) { (tabMeasurables, indicatorMeasurables, backgroundMeasurables), constraints ->
+            ) { [tabMeasurables, indicatorMeasurables, backgroundMeasurables], constraints ->
                 /** 初始化布局参数 */
                 val startPaddingPx = edgePadding.roundToPx()
                 val spacingPx = tabSpacing.roundToPx()
@@ -341,7 +348,7 @@ private fun UotanTabRowImpl(
                 val minTabWidthPx = minTabWidth.roundToPx()
                 val tabCount = tabMeasurables.size
                 // 获取所有 Tab 的最大固有高度 (保证所有 Tab 使用一致的高度)
-                val layoutHeight = tabMeasurables
+                val tabMaxHeight = tabMeasurables
                     .fastFold(initial = 0) { curr, measurable ->
                         maxOf(
                             a = curr,
@@ -350,6 +357,13 @@ private fun UotanTabRowImpl(
                             )
                         )
                     }
+                val actionHeightPx = if (actionIcon != null) {
+                    actionButtonSize.roundToPx()
+                } else 0
+                val layoutHeight = maxOf(
+                    a = tabMaxHeight,
+                    b = actionHeightPx
+                )
                 // 初始化 TabRow 的总宽度 (包含左侧起始边距与右侧避让边距)
                 var layoutWidth = startPaddingPx + endPaddingPx
                 // 创建 Tab 的测量约束
@@ -357,7 +371,7 @@ private fun UotanTabRowImpl(
                     // 每个 Tab 至少具有 minTabWidth 的宽度
                     minWidth = minTabWidthPx,
                     // 所有 Tab 使用相同且固定的高度
-                    minHeight = layoutHeight,
+                    minHeight = 0,
                     maxHeight = layoutHeight
                 )
 
@@ -387,7 +401,8 @@ private fun UotanTabRowImpl(
                 val naturalTotal = startPaddingPx + endPaddingPx + naturalWidths.sum() + spacingTotal
                 // null 表示不填充 (视口宽度无界或自然宽度已超出可用空间)
                 val fillWidths: IntArray? =
-                    if (tabCount > 0 && viewportWidth != Constraints.Infinity && naturalTotal <= viewportWidth) {
+                    if (tabCount > 0 && viewportWidth != Constraints.Infinity &&
+                        naturalTotal <= viewportWidth && iosTheme) {
                         // 扣除左右边距 (含右侧按钮避让) 和 Tab 间距后 可分配给所有 Tab 的总宽度
                         val available = viewportWidth - startPaddingPx - endPaddingPx - spacingTotal
                         val equal = available / tabCount
@@ -411,9 +426,11 @@ private fun UotanTabRowImpl(
                 val tabPlaceables = tabMeasurables.fastMapIndexed { index, measurable ->
                     if (fillWidths != null) {
                         measurable.measure(
-                            constraints = Constraints.fixed(
-                                width = fillWidths[index],
-                                height = layoutHeight
+                            constraints = Constraints(
+                                minWidth = fillWidths[index],
+                                maxWidth = fillWidths[index],
+                                minHeight = 0,
+                                maxHeight = layoutHeight
                             )
                         )
                     } else {
@@ -488,7 +505,9 @@ private fun UotanTabRowImpl(
                                 },
                                 // Indicator 高度可以自行决定 (不能超过 TabRow 高度)
                                 minHeight = 0,
-                                maxHeight = layoutHeight
+                                maxHeight = if (isMaterialTheme) {
+                                    3.dp.toPx().roundToInt()
+                                } else layoutHeight
                             )
                         )
                     }
@@ -537,8 +556,8 @@ private fun UotanTabRowImpl(
                         placeable.placeRelative(
                             // 直接使用前面计算好的 TabPosition.left
                             x = positions[index].left.roundToPx(),
-                            // 靠左上角放置
-                            y = 0
+                            // 垂直居中放置
+                            y = (layoutHeight - placeable.height) / 2
                         )
                     }
                     // 更新滚动状态
@@ -561,8 +580,8 @@ private fun UotanTabRowImpl(
                             .drawBackdrop(
                                 // 合并页面背景与横向滚动的 Tab 图层, 使按钮同时折射模糊页面与下方滑过的 Tab
                                 backdrop = rememberCombinedBackdrop(
-                                    shadingContext.backdrop,
-                                    tabsBackdrop
+                                    backdrop1 = shadingContext.backdrop,
+                                    backdrop2 = tabsBackdrop
                                 ),
                                 shape = { actionShape },
                                 effects = actionStyle.style.effects,
