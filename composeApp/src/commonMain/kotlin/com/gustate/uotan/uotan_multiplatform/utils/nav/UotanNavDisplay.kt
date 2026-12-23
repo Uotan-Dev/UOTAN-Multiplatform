@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -65,10 +66,12 @@ import com.gustate.uotan.uotan_multiplatform.thread.detail.ThreadDetailScreen
 import com.gustate.uotan.uotan_multiplatform.thread.detail.ThreadDetailViewModel
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.navigation.NavigationItem
+import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.LocalImmersiveScrollState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.NavigationScaffold
 import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.NavigationSuiteScaffoldDefaults
 import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.NavigationSuiteScaffoldValue
 import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.isNavigationBar
+import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.rememberImmersiveScrollState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.rememberNavigationSuiteScaffoldState
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -100,15 +103,22 @@ fun UotanNavDisplay(
     val selectedTabIndexState = rememberSaveable { mutableIntStateOf(value = 0) }
     val selectedTabIndex by selectedTabIndexState
 
-    // 决定全局导航栏显隐与双栏锚点态: 首页常驻, 宽屏侧栏下看帖子/资源详情保持侧栏方便切 Tab, 手机进详情或独立二级页自动收起
+    // 决定全局导航栏显隐与双栏锚点态: 首页在手机沉浸下滑时联动隐藏底栏, 宽屏侧栏保持常驻避免触发瀑布流重排
+    val immersiveScrollState = rememberImmersiveScrollState()
     val currentDestination = navBackStack.lastOrNull()
     val hasDetailOnTop = currentDestination is UotanNavDestination.ThreadDetail ||
         currentDestination is UotanNavDestination.ResourceDetail
     val paneSceneController = rememberUotanPaneSceneController(
         hasDetailOnTop = hasDetailOnTop
     )
+    // 离开首页或切换一级 Tab 时自动退出沉浸态, 避免新页面继承旧的隐藏状态
+    LaunchedEffect(key1 = currentDestination, key2 = selectedTabIndex) {
+        if (currentDestination != UotanNavDestination.Home || selectedTabIndex != 0) {
+            immersiveScrollState.expand()
+        }
+    }
     val shouldShowNavigation = when (currentDestination) {
-        UotanNavDestination.Home -> true
+        UotanNavDestination.Home -> !(isNavigationBar && immersiveScrollState.isImmersed)
         is UotanNavDestination.ThreadDetail,
         is UotanNavDestination.ResourceDetail -> !isNavigationBar
         else -> false
@@ -146,86 +156,88 @@ fun UotanNavDisplay(
         }
     }
 
-    NavigationScaffold(
-        modifier = modifier
-            .background(color = containerColor)
-            .fillMaxSize(),
-        containerColor = containerColor,
-        navigationSuiteType = navigationSuiteType,
-        navigationItems = {
-            mainTabs.forEachIndexed { index, navigate ->
-                NavigationItem(
-                    modifier = Modifier,
-                    selected = selectedTabIndex == index,
-                    navigationSuiteType = navigationSuiteType,
-                    icon = painterResource(resource = navigate.icon),
-                    contentDestination = stringResource(resource = navigate.label),
-                    label = stringResource(resource = navigate.label),
-                    onClick = { onSelectMainTab(index) }
-                )
-            }
-        },
-        state = navigationScaffoldState,
-        selectedTabIndex = { selectedTabIndex },
-        onTabSelected = onSelectMainTab,
-        backdrop = navBackdrop,
-        hazeState = navHazeState,
-        tabsCount = mainTabs.size
-    ) { scaffoldPadding ->
-        // 侧栏模式下由 NavDisplay 整体避让左侧宽度, 避免侧栏盖住 ListDetail 左栏; 底栏模式下保持铺满以保留毛玻璃采样
-        val railStartPadding = if (isNavigationBar) {
-            0.dp
-        } else {
-            scaffoldPadding.calculateStartPadding(layoutDirection = layoutDirection)
-        }
-        val mainContentPadding = if (isNavigationBar) {
-            scaffoldPadding
-        } else {
-            PaddingValues(
-                top = scaffoldPadding.calculateTopPadding(),
-                bottom = scaffoldPadding.calculateBottomPadding(),
-                end = scaffoldPadding.calculateEndPadding(layoutDirection = layoutDirection)
-            )
-        }
-        val mainContentPaddingState = rememberUpdatedState(newValue = mainContentPadding)
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .hazeSource(state = navHazeState)
-                .layerBackdrop(backdrop = navBackdrop)
-        ) {
-            NavDisplay(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = railStartPadding),
-                backStack = navBackStack,
-                entryDecorators = listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator()
-                ),
-                sceneStrategies = listOf(paneSceneController.strategy),
-                onBack = { navBackStack.popBack() },
-                entryProvider = entryProvider {
-                    startupEntries(
-                        navBackStack = navBackStack,
-                        loginViewModelOwner = hostViewModelStoreOwner
-                    )
-                    mainEntries(
-                        navBackStack = navBackStack,
-                        selectedTabIndexState = selectedTabIndexState,
-                        mainContentPaddingState = mainContentPaddingState,
-                        isPaneTransitioningState = paneSceneController.isTransitioningState
-                    )
-                    resourceEntries(
-                        navBackStack = navBackStack
-                    )
-                    systemEntries(
-                        navBackStack = navBackStack,
-                        settingsManager = settingsManager
+    CompositionLocalProvider(LocalImmersiveScrollState provides immersiveScrollState) {
+        NavigationScaffold(
+            modifier = modifier
+                .background(color = containerColor)
+                .fillMaxSize(),
+            containerColor = containerColor,
+            navigationSuiteType = navigationSuiteType,
+            navigationItems = {
+                mainTabs.forEachIndexed { index, navigate ->
+                    NavigationItem(
+                        modifier = Modifier,
+                        selected = selectedTabIndex == index,
+                        navigationSuiteType = navigationSuiteType,
+                        icon = painterResource(resource = navigate.icon),
+                        contentDestination = stringResource(resource = navigate.label),
+                        label = stringResource(resource = navigate.label),
+                        onClick = { onSelectMainTab(index) }
                     )
                 }
-            )
+            },
+            state = navigationScaffoldState,
+            selectedTabIndex = { selectedTabIndex },
+            onTabSelected = onSelectMainTab,
+            backdrop = navBackdrop,
+            hazeState = navHazeState,
+            tabsCount = mainTabs.size
+        ) { scaffoldPadding ->
+            // 侧栏模式下由 NavDisplay 整体避让左侧宽度, 避免侧栏盖住 ListDetail 左栏; 底栏模式下保持铺满以保留毛玻璃采样
+            val railStartPadding = if (isNavigationBar) {
+                0.dp
+            } else {
+                scaffoldPadding.calculateStartPadding(layoutDirection = layoutDirection)
+            }
+            val mainContentPadding = if (isNavigationBar) {
+                scaffoldPadding
+            } else {
+                PaddingValues(
+                    top = scaffoldPadding.calculateTopPadding(),
+                    bottom = scaffoldPadding.calculateBottomPadding(),
+                    end = scaffoldPadding.calculateEndPadding(layoutDirection = layoutDirection)
+                )
+            }
+            val mainContentPaddingState = rememberUpdatedState(newValue = mainContentPadding)
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeSource(state = navHazeState)
+                    .layerBackdrop(backdrop = navBackdrop)
+            ) {
+                NavDisplay(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = railStartPadding),
+                    backStack = navBackStack,
+                    entryDecorators = listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberViewModelStoreNavEntryDecorator()
+                    ),
+                    sceneStrategies = listOf(paneSceneController.strategy),
+                    onBack = { navBackStack.popBack() },
+                    entryProvider = entryProvider {
+                        startupEntries(
+                            navBackStack = navBackStack,
+                            loginViewModelOwner = hostViewModelStoreOwner
+                        )
+                        mainEntries(
+                            navBackStack = navBackStack,
+                            selectedTabIndexState = selectedTabIndexState,
+                            mainContentPaddingState = mainContentPaddingState,
+                            isPaneTransitioningState = paneSceneController.isTransitioningState
+                        )
+                        resourceEntries(
+                            navBackStack = navBackStack
+                        )
+                        systemEntries(
+                            navBackStack = navBackStack,
+                            settingsManager = settingsManager
+                        )
+                    }
+                )
+            }
         }
     }
 }

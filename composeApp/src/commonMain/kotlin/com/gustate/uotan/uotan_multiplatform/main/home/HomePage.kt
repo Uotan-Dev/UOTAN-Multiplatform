@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Button
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -53,7 +55,9 @@ import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanColors
 import com.gustate.uotan.uotan_multiplatform.ui.theme.uotanThemes
 import com.gustate.uotan.uotan_multiplatform.ui.widget.appbar.rememberTopBarState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.card.Thread
+import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.LocalImmersiveScrollState
 import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.UotanScaffold
+import com.gustate.uotan.uotan_multiplatform.ui.widget.scaffold.rememberImmersiveScrollState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import uotan_multiplatform.composeapp.generated.resources.Res
@@ -89,6 +93,7 @@ fun HomePage(
         pageCount = { tabs.size.coerceAtLeast(minimumValue = 1) }
     )
     val topBarState = rememberTopBarState()
+    val immersiveScrollState = LocalImmersiveScrollState.current ?: rememberImmersiveScrollState()
     val isIosTheme = uotanThemes.themeType is ThemeType.Ios
     var showEditPinnedSheet by remember { mutableStateOf(value = false) }
     val scope = rememberCoroutineScope()
@@ -105,18 +110,36 @@ fun HomePage(
         }
     }
 
-    // 仅在 iOS 可折叠顶栏主题下切 Tab 时顺手舒展顶栏, 切回非 iOS 主题也清零偏移防残留
+    // 切换首页子 Tab 或主题时统一恢复顶栏与悬浮玻璃展开态
     LaunchedEffect(key1 = pagerState.currentPage, key2 = isIosTheme) {
         topBarState.reset()
+        immersiveScrollState.expand()
     }
 
-    val scaffoldModifier = if (isIosTheme) {
-        Modifier
-            .fillMaxSize()
-            .nestedScroll(connection = topBarState.nestedScrollConnection)
-    } else {
-        Modifier.fillMaxSize()
-    }
+    // 以屏幕高度的三分之一作为下滑进入沉浸态的阈值
+    val scaffoldModifier = Modifier
+        .fillMaxSize()
+        .onSizeChanged { size ->
+            immersiveScrollState
+                .updateViewportHeight(
+                    heightPx = size.height / 3
+                )
+        }
+        .nestedScroll(
+            connection = immersiveScrollState
+                .nestedScrollConnection
+        )
+        .then(
+            other = if (isIosTheme) {
+                Modifier
+                    .nestedScroll(
+                        connection = topBarState
+                            .nestedScrollConnection
+                    )
+            } else {
+                Modifier
+            }
+        )
 
     UotanScaffold(
         modifier = scaffoldModifier,
@@ -137,6 +160,7 @@ fun HomePage(
                 shadingContext = shadingContext,
                 paddingValues = PaddingValues(top = topPadding),
                 topBarState = topBarState,
+                isHeaderHidden = immersiveScrollState.isImmersed,
                 tabs = tabs,
                 selectedTabIndex = pagerState.currentPage,
                 onSearchClick = onSearch,
@@ -161,6 +185,7 @@ fun HomePage(
                     bottom = bottomPadding + 8.dp,
                 ),
                 backdrop = shadingContext.backdrop,
+                isCompact = immersiveScrollState.isImmersed,
                 onSearchBoxClick = onSearch,
                 onPostButtonClick = onPost,
             )
@@ -194,18 +219,25 @@ fun HomePage(
                 }
             }
         ) { page ->
+            val isCurrentPage = page == pagerState.currentPage
             when (val tab = tabs.getOrNull(index = page)) {
                 HomeTab.Latest -> HomeThreadList(
                     items = latest,
                     contentPadding = scaffoldPadding,
                     modifier = Modifier.fillMaxSize(),
-                    onOpenThread = onOpenThread
+                    onOpenThread = onOpenThread,
+                    onReachTop = {
+                        if (isCurrentPage) immersiveScrollState.expand()
+                    }
                 )
                 HomeTab.Recommended -> HomeThreadList(
                     items = recommended,
                     contentPadding = scaffoldPadding,
                     modifier = Modifier.fillMaxSize(),
-                    onOpenThread = onOpenThread
+                    onOpenThread = onOpenThread,
+                    onReachTop = {
+                        if (isCurrentPage) immersiveScrollState.expand()
+                    }
                 )
                 is HomeTab.PinnedForum -> {
                     val forumItems = remember(key1 = tab.forum.nodeId) {
@@ -215,7 +247,10 @@ fun HomePage(
                         items = forumItems,
                         contentPadding = scaffoldPadding,
                         modifier = Modifier.fillMaxSize(),
-                        onOpenThread = onOpenThread
+                        onOpenThread = onOpenThread,
+                        onReachTop = {
+                            if (isCurrentPage) immersiveScrollState.expand()
+                        }
                     )
                 }
                 null -> Unit
@@ -224,16 +259,32 @@ fun HomePage(
     }
 }
 
-/** 显示统一主题卡片，并分别处理首次加载、空态、追加加载及可重试错误。 */
+/**
+ * 首页瀑布流帖子列表, 统一承载首次加载、空态、追加分页与触顶恢复回调
+ * @param items Paging 3 帖子分页数据流
+ * @param contentPadding 来自 [UotanScaffold] 的合并安全区与顶底栏避让内边距
+ * @param modifier 外部修饰符
+ * @param onOpenThread 点击帖子卡片回调
+ * @param onReachTop 列表通过惯性快速滚回最顶部时的兜底回调, 确保沉浸态不会卡死
+ */
 @Composable
 private fun HomeThreadList(
     items: LazyPagingItems<HomeThread>,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     onOpenThread: (Long) -> Unit,
+    onReachTop: () -> Unit = {}
 ) {
+    val gridState = rememberLazyStaggeredGridState()
+    LaunchedEffect(key1 = gridState.canScrollBackward) {
+        if (!gridState.canScrollBackward) {
+            onReachTop()
+        }
+    }
+
     LazyVerticalStaggeredGrid(
         modifier = modifier,
+        state = gridState,
         columns = StaggeredGridCells
             .Adaptive(minSize = 280.dp),
         horizontalArrangement = Arrangement

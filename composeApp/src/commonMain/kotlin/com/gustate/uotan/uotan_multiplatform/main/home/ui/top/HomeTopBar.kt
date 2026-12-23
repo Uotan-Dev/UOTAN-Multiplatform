@@ -1,5 +1,11 @@
 package com.gustate.uotan.uotan_multiplatform.main.home.ui.top
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -63,6 +69,7 @@ import uotan_multiplatform.composeapp.generated.resources.search_bar_icon
  * @param shadingContext 光影效果的上下文
  * @param paddingValues 针对首页顶栏根可组函数的 [PaddingValues]
  * @param topBarState 供 [ThemeType.Ios] 内嵌可折叠 [TopAppBar] 使用的滚动状态
+ * @param isHeaderHidden 沉浸滚动时是否收起顶栏主体 (仅保留下方 `UotanTabRow`)
  * @param searchHint 搜索框提示词
  * @param tabs 标签页中所包含的项目, [HomeTab] 实例 [List]
  * @param selectedTabIndex 被选中的标签项
@@ -77,6 +84,7 @@ fun HomeTopBar(
     shadingContext: ShadingContext,
     paddingValues: PaddingValues,
     topBarState: TopBarState = rememberTopBarState(),
+    isHeaderHidden: Boolean = false,
     searchHint: String = "",
     tabs: List<HomeTab>,
     selectedTabIndex: Int = 0,
@@ -106,86 +114,105 @@ fun HomeTopBar(
                 end = 12.dp,
             )
         ) {
-            if (isIosTheme) {
-                // iOS 主题下顶栏换成标准可折叠 TopAppBar, 搜索与发帖交给底部悬浮 HomeTaskBar
-                TopAppBar(
-                    shadingContext = shadingContext,
-                    topBarState = topBarState,
-                    title = stringResource(resource = Res.string.home),
-                    expandTitleMarginStart = 12.dp,
-                    showLeftIcon = false,
-                    enableShading = false,
-                    windowInsets = WindowInsets(
-                        left = 0.dp,
-                        top = 0.dp,
-                        right = 0.dp,
-                        bottom = 0.dp
-                    )
+            // 沉浸下滑时只收起顶栏主体 (TopAppBar 或搜索发帖行), 保留下方 UotanTabRow 方便随时切版块
+            AnimatedVisibility(
+                visible = !isHeaderHidden,
+                enter = expandVertically(
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
+                    expandFrom = Alignment.Top
+                ) + fadeIn(
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f)
+                ),
+                exit = shrinkVertically(
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
+                    shrinkTowards = Alignment.Top
+                ) + fadeOut(
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f)
                 )
-            } else {
-                Row {
-                    Row(
-                        modifier = Modifier
-                            .height(height = 48.dp)
-                            .weight(weight = 1f)
-                            .clip(shape = ContinuousRoundedRectangle(size = 16.dp))
-                            .shading(
-                                style = uotanShadingStyles.cardShading(
-                                    context = shadingContext
-                                ),
-                                shape = ContinuousRoundedRectangle(size = 16.dp)
+            ) {
+                Column {
+                    if (isIosTheme) {
+                        // iOS 主题下顶栏换成标准可折叠 TopAppBar, 搜索与发帖交给底部悬浮 HomeTaskBar
+                        TopAppBar(
+                            shadingContext = shadingContext,
+                            topBarState = topBarState,
+                            title = stringResource(resource = Res.string.home),
+                            expandTitleMarginStart = 12.dp,
+                            showLeftIcon = false,
+                            enableShading = false,
+                            windowInsets = WindowInsets(
+                                left = 0.dp,
+                                top = 0.dp,
+                                right = 0.dp,
+                                bottom = 0.dp
                             )
-                            .clickable(onClick = onSearchClick)
-                            .padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            painter = painterResource(resource = Res.drawable.search_bar_icon),
-                            modifier = Modifier.padding(end = 12.dp),
-                            contentDescription = stringResource(resource = Res.string.search),
-                            tint = uotanColors.onBackgroundSecondary,
                         )
-                        Text(
-                            text = searchHint.ifEmpty {
-                                stringResource(resource = Res.string.search_all)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = if (searchHint.isNotEmpty()) {
-                                uotanColors.onBackgroundPrimary
-                            } else {
-                                uotanColors.onBackgroundSecondary
-                            },
-                            fontSize = 15.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .padding(start = 10.dp)
-                            .size(size = 48.dp)
-                            .clip(shape = ContinuousRoundedRectangle(size = 16.dp))
-                            .shading(
-                                style = uotanShadingStyles
-                                    .filledButtonShading(
-                                        context = shadingContext
-                                    ),
-                                shape = ContinuousRoundedRectangle(size = 16.dp)
-                            )
-                            .clickable(onClick = onNewPostClick),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(resource = Res.drawable.home_new_post),
-                            contentDescription = stringResource(resource = Res.string.post),
-                            tint = uotanColors.onFilledButton,
+                    } else {
+                        Row {
+                            Row(
+                                modifier = Modifier
+                                    .height(height = 48.dp)
+                                    .weight(weight = 1f)
+                                    .clip(shape = ContinuousRoundedRectangle(size = 16.dp))
+                                    .shading(
+                                        style = uotanShadingStyles.cardShading(
+                                            context = shadingContext
+                                        ),
+                                        shape = ContinuousRoundedRectangle(size = 16.dp)
+                                    )
+                                    .clickable(onClick = onSearchClick)
+                                    .padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    painter = painterResource(resource = Res.drawable.search_bar_icon),
+                                    modifier = Modifier.padding(end = 12.dp),
+                                    contentDescription = stringResource(resource = Res.string.search),
+                                    tint = uotanColors.onBackgroundSecondary,
+                                )
+                                Text(
+                                    text = searchHint.ifEmpty {
+                                        stringResource(resource = Res.string.search_all)
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = if (searchHint.isNotEmpty()) {
+                                        uotanColors.onBackgroundPrimary
+                                    } else {
+                                        uotanColors.onBackgroundSecondary
+                                    },
+                                    fontSize = 15.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .padding(start = 10.dp)
+                                    .size(size = 48.dp)
+                                    .clip(shape = ContinuousRoundedRectangle(size = 16.dp))
+                                    .shading(
+                                        style = uotanShadingStyles
+                                            .filledButtonShading(
+                                                context = shadingContext
+                                            ),
+                                        shape = ContinuousRoundedRectangle(size = 16.dp)
+                                    )
+                                    .clickable(onClick = onNewPostClick),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(resource = Res.drawable.home_new_post),
+                                    contentDescription = stringResource(resource = Res.string.post),
+                                    tint = uotanColors.onFilledButton,
+                                )
+                            }
+                        }
+                        Spacer(
+                            modifier = Modifier
+                                .height(height = 8.dp)
                         )
                     }
                 }
-                Spacer(
-                    modifier = Modifier
-                        .height(height = 8.dp)
-                )
             }
             UotanTabRow(
                 modifier = Modifier,
