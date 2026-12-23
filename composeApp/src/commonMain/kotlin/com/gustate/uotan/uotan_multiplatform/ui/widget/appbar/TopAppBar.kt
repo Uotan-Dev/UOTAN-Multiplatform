@@ -1,12 +1,12 @@
 package com.gustate.uotan.uotan_multiplatform.ui.widget.appbar
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -75,8 +75,11 @@ import kotlin.math.roundToInt
  * @param iconPadding 导航图标内部留白, 用于控制可点击区域大小
  * @param rightIcon 右侧操作区内容插槽 (如更多按钮、菜单)
  * @param onLeftIconClick 左侧按钮点击回调
- * @param onRightIconClick 左侧按钮点击回调
+ * @param onRightIconClick 右侧按钮点击回调
  * @param leftIcon 左侧导航图标插槽, 默认显示返回箭头
+ * @param showLeftIcon 是否渲染可点击的左侧图标按钮, 为 false 时保留等宽占位保持标题居中且不产生隐形水波纹
+ * @param enableShading 是否在顶栏最外层应用毛玻璃着色, 嵌入自带外层毛玻璃的复合顶栏 (如 `HomeTopBar`) 时应设为 false
+ * @param windowInsets 顶栏自身消费的系统栏安全区, 默认仅避让顶部与左右边 (绝不吃底部手势条), 嵌套进已吃状态栏的容器时传全 0 的 `WindowInsets`
  */
 @Composable
 fun TopAppBar(
@@ -104,6 +107,8 @@ fun TopAppBar(
     rightIcon: @Composable () -> Unit = { },
     onLeftIconClick: () -> Unit = { },
     onRightIconClick: () -> Unit = { },
+    showLeftIcon: Boolean = true,
+    enableShading: Boolean = true,
     windowInsets: WindowInsets = WindowInsets.safeDrawing
         .only(sides = WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
 ) {
@@ -115,7 +120,8 @@ fun TopAppBar(
     var titleHeightPx by remember { mutableIntStateOf(value = 0) }
 
     val maxOffsetPx = with(receiver = density) {
-        expandHeight.roundToPx() - collapseHeight.roundToPx()
+        (expandHeight.roundToPx() - collapseHeight.roundToPx())
+            .coerceAtLeast(minimumValue = 1)
     }.toFloat()
 
     val rawFraction =
@@ -172,23 +178,26 @@ fun TopAppBar(
             fraction = fraction
         )
 
-    Box(
-        modifier = modifier
-            .shading(
-                style = uotanShadingStyles
-                    .topBarShading(
-                        context = shadingContext
-                    ),
-                shape = RectangleShape,
-                alpha = blurBkgAlpha
-            )
-    ) {
+    val containerModifier = if (enableShading) {
+        modifier.shading(
+            style = uotanShadingStyles
+                .topBarShading(
+                    context = shadingContext
+                ),
+            shape = RectangleShape,
+            alpha = blurBkgAlpha
+        )
+    } else {
+        modifier
+    }
+
+    Box(modifier = containerModifier) {
+        // 用 windowInsetsPadding 消费入参安全区并干掉与弹簧插值互殴的 animateContentSize
         Box(
             modifier = Modifier
-                .statusBarsPadding()
-                .height(appBarHeight)
+                .windowInsetsPadding(insets = windowInsets)
+                .height(height = appBarHeight)
                 .fillMaxWidth()
-                .animateContentSize()
         ) {
             if (backgroundPainter != null)
                 Image(
@@ -199,7 +208,7 @@ fun TopAppBar(
             // 自定义应用栏
             Row(
                 modifier = Modifier
-                    .height(collapseHeight)
+                    .height(height = collapseHeight)
                     .fillMaxWidth()
                     .onSizeChanged {
                         toolBarWidthPx = it.width
@@ -208,14 +217,22 @@ fun TopAppBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // 导航图标
-                IconButton(
-                    modifier = Modifier
-                        .padding(start = iconMargin)
-                        .size(size = collapseHeight - iconPadding),
-                    onClick = { onLeftIconClick() }
-                ) {
-                    leftIcon()
+                // 导航图标 (首页等无返回键场景用等宽空白占位, 保证折叠态标题依然正中对齐)
+                if (showLeftIcon) {
+                    IconButton(
+                        modifier = Modifier
+                            .padding(start = iconMargin)
+                            .size(size = collapseHeight - iconPadding),
+                        onClick = { onLeftIconClick() }
+                    ) {
+                        leftIcon()
+                    }
+                } else {
+                    Spacer(
+                        modifier = Modifier
+                            .padding(start = iconMargin)
+                            .size(size = collapseHeight - iconPadding)
+                    )
                 }
                 Text(
                     text = title,

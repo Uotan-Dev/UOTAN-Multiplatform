@@ -45,7 +45,13 @@ class TopBarState(
         }
     }
 
-    val vibrateIntervalMs = 500L // 两次震动之间的最小间隔时间（毫秒）
+    /** 重置顶栏滚动偏移与阻力计数, 供切换 Tab 等场景恢复展开态 */
+    fun reset() {
+        toolbarOffsetPx.floatValue = 0f
+        resistanceAccumulator = 0f
+    }
+
+    val vibrateIntervalMs = 500L // 两次震动之间的最小间隔时间 (毫秒)
 
     val nestedScrollConnection = object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -136,6 +142,12 @@ class TopBarState(
     }
 }
 
+/**
+ * 创建并记住跨配置变更持久化的 [TopBarState]
+ * @param maxScrollableHeightDp 顶栏完全展开时的高度
+ * @param toolbarHeightDp 顶栏折叠后的最小工具栏高度
+ * @return 可绑定至 `nestedScroll` 与 `TopAppBar` 的 [TopBarState]
+ */
 @Composable
 fun rememberTopBarState(
     maxScrollableHeightDp: Dp = scrollableHeight,
@@ -144,10 +156,14 @@ fun rememberTopBarState(
     val density = LocalDensity.current
     val to = rememberSaveable { mutableFloatStateOf(value = 0f) }
     val haptic = LocalHapticFeedback.current
-    val maxResistancePx = with(receiver = LocalDensity.current) { 60.dp.toPx() }
+    val maxResistancePx = with(receiver = density) { 60.dp.toPx() }
     var lastVibrateTime by remember { mutableLongStateOf(value = 0L) }
     var resistanceAccumulator by remember { mutableFloatStateOf(value = 0f) }
-    return remember {
+    return remember(
+        key1 = density,
+        key2 = maxScrollableHeightDp,
+        key3 = toolbarHeightDp
+    ) {
         TopBarState(
             density = density,
             haptic = haptic,
