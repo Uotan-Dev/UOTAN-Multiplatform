@@ -1,5 +1,6 @@
 package com.gustate.uotan.uotan_multiplatform.main.home
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
@@ -122,7 +123,7 @@ fun HomePage(
         .onSizeChanged { size ->
             immersiveScrollState
                 .updateViewportHeight(
-                    heightPx = size.height / 3
+                    heightPx = size.height / 2
                 )
         }
         .nestedScroll(
@@ -178,17 +179,19 @@ fun HomePage(
             )
         },
         bottomBar = { shadingContext ->
-            HomeTaskBar(
-                modifier = Modifier.padding(
-                    start = startPadding + 14.dp,
-                    end = endPadding + 14.dp,
-                    bottom = bottomPadding + 8.dp,
-                ),
-                backdrop = shadingContext.backdrop,
-                isCompact = immersiveScrollState.isImmersed,
-                onSearchBoxClick = onSearch,
-                onPostButtonClick = onPost,
-            )
+            if (isIosTheme) {
+                HomeTaskBar(
+                    modifier = Modifier.padding(
+                        start = startPadding + 14.dp,
+                        end = endPadding + 14.dp,
+                        bottom = bottomPadding + 8.dp,
+                    ),
+                    backdrop = shadingContext.backdrop,
+                    isCompact = immersiveScrollState.isImmersed,
+                    onSearchBoxClick = onSearch,
+                    onPostButtonClick = onPost,
+                )
+            }
         },
         overlay = { shadingContext ->
             if (showEditPinnedSheet) {
