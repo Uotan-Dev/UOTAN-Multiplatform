@@ -399,7 +399,7 @@ private fun ThreadPostList(
             ThreadHeading(
                 thread = state.thread,
                 isLoading = state.isLoading,
-                onAuthor = {
+                onAuthorClick = {
                     val authorUrl = state.thread?.author?.viewUrl?.takeIf(String::isNotBlank)
                     if (authorUrl != null) openUrl(absoluteForumUrl(authorUrl)) else onAuthor()
                 },
@@ -538,7 +538,7 @@ private fun GustatePadLayout(
                 ThreadHeading(
                     thread = state.thread,
                     isLoading = state.isLoading,
-                    onAuthor = onAuthor,
+                    onAuthorClick = onAuthor,
                     onMore = onMore,
                     isMoreMenuVisible = isMoreMenuVisible,
                     onDismissMore = onDismissMore,
@@ -612,12 +612,17 @@ private fun GustatePadLayout(
     }
 }
 
-/** 主题标题、作者入口和讨论统计统一呈现，Pad 与手机共用。 */
+/**
+ * 帖子头部内容可组函数
+ * @param thread 当前帖子数据
+ * @param isLoading 加载状态
+ * @param onAuthorClick 作者被点击时
+ */
 @Composable
 private fun ThreadHeading(
     thread: ThreadDetail?,
     isLoading: Boolean,
-    onAuthor: () -> Unit,
+    onAuthorClick: () -> Unit,
     onMore: () -> Unit,
     isMoreMenuVisible: Boolean,
     onDismissMore: () -> Unit,
@@ -630,10 +635,15 @@ private fun ThreadHeading(
         modifier = Modifier
             .widthIn(max = maxWidth)
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(
+                horizontal = 16.dp,
+                vertical = 14.dp
+            ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             ContentAuthorInfo(
                 modifier = Modifier.weight(1f),
                 avatarUrls = thread?.author?.avatarUrls,
@@ -641,7 +651,7 @@ private fun ThreadHeading(
                     ?:stringResource(resource = Res.string.loading),
                 publishTime = thread?.postDate,
                 isLoading = isLoading,
-                onClick = onAuthor
+                onClick = onAuthorClick
             )
         }
         thread?.prefix?.takeIf(String::isNotBlank)?.let {
